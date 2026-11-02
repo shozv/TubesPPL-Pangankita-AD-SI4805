@@ -11,6 +11,22 @@
 @endpush
 
 @section('content')
+    @if($merchant && ! $merchant->isVerified())
+        {{-- PBI-13: merchant pending/rejected tahu kenapa menu jual terkunci. --}}
+        @if($merchant->isRejected())
+            <div class="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800" role="status">
+                <p class="font-semibold">Pengajuan toko ditolak Admin.</p>
+                <p class="mt-1">Alasan: {{ $merchant->rejection_reason }}</p>
+                <p class="mt-1 text-xs text-rose-700">Menu Inventaris tetap terkunci. Hubungi Admin untuk mengajukan ulang.</p>
+            </div>
+        @else
+            <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800" role="status">
+                <p class="font-semibold">Toko sedang menunggu verifikasi Admin.</p>
+                <p class="mt-1 text-xs">Menu Inventaris terbuka setelah dokumen legalitas disetujui.</p>
+            </div>
+        @endif
+    @endif
+
     @if($merchant)
         {{-- Summary cards --}}
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

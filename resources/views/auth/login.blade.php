@@ -46,6 +46,10 @@
                 <h2 class="text-2xl font-bold text-slate-900">Masuk ke akun</h2>
                 <p class="mt-1 text-sm text-slate-600">Gunakan akun penjual, pembeli, atau admin.</p>
 
+                @if (session('status'))
+                    <div class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('status') }}</div>
+                @endif
+
                 @if ($errors->any())
                     <div class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ $errors->first() }}</div>
                 @endif
@@ -90,7 +94,7 @@
 
                 <p class="mt-6 text-center text-sm text-slate-600">
                     Belum punya akun?
-                    <a href="#" class="font-medium text-emerald-700 hover:underline">Daftar sebagai merchant</a>
+                    <a href="{{ route('merchant.register') }}" class="font-medium text-emerald-700 hover:underline">Daftar sebagai merchant</a>
                 </p>
             </div>
         </section>

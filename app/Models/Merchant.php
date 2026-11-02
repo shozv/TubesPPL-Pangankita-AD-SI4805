@@ -26,8 +26,11 @@ class Merchant extends Model
         'phone',
         'operating_hours',
         'legal_doc_path',
+        'store_photo_path',
         'verification_status',
+        'rejection_reason',
         'verified_at',
+        'verified_by',
     ];
 
     protected function casts(): array
@@ -59,8 +62,23 @@ class Merchant extends Model
         return $this->hasMany(Order::class);
     }
 
+    public function verifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
+    }
+
     public function isVerified(): bool
     {
         return $this->verification_status === self::STATUS_VERIFIED;
+    }
+
+    public function isPending(): bool
+    {
+        return $this->verification_status === self::STATUS_PENDING;
+    }
+
+    public function isRejected(): bool
+    {
+        return $this->verification_status === self::STATUS_REJECTED;
     }
 }
