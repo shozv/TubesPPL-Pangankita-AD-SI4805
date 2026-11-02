@@ -1,0 +1,46 @@
+# Dokumentasi PanganKita
+
+Folder ini berisi acuan kerja tim. Yang dinilai dosen tetap proposal (Bab 1–5), bukan folder ini.
+
+## Isi
+
+| Path | Isi |
+|---|---|
+| `backlog/PBI-01..15-*.md` | 15 dokumen PBI: sprint, pemilik, prioritas, kebutuhan fungsional, entitas, dependency, tujuan, ruang lingkup, kriteria penerimaan, di luar cakupan |
+| `backlog/README.md` | Indeks dan aturan penulisan PBI |
+| `PRD.md` | Dokumen internal acuan desain (aktor, alur, skema per tabel di bagian 8.3). Bukan dokumen yang dinilai |
+
+Dokumen PBI adalah sumber kebenaran untuk batas kerja. Kalau kode dan dokumen berbeda, yang benar
+dokumen — dan perbedaannya dicatat di issue/commit, bukan diam-diam.
+
+## Status per 2 November 2026
+
+| PBI | Sprint | Pemilik | Status | Bukti |
+|---|---|---|---|---|
+| PBI-01 Pengelolaan batch & masa simpan | 1 | Ahmad | Selesai | commit 615bc30, 12 test lulus, halaman bisa didemokan |
+| PBI-02 Alokasi stok FEFO | 1 | Ahmad | Belum mulai | — |
+| PBI-03 Notifikasi kedaluwarsa | 2 | Ahmad | Belum mulai | termasuk job harian hitung ulang status batch |
+| PBI-04 Aturan diskon bertingkat | 2 | Andhika | Belum mulai | menunggu keputusan aturan 25/50/70 |
+| PBI-05 Publikasi katalog clearance | 2 | Andhika | Belum mulai | butuh PBI-04 |
+| PBI-06 Auto-delisting | 2 | Andhika | Belum mulai | butuh PBI-03 |
+| PBI-07 Cari & filter toko terdekat | 2 | Aqil | Belum mulai | butuh katalog dari PBI-05 |
+| PBI-08 Keranjang & checkout | 3 | Aqil | Belum mulai | — |
+| PBI-09 Payment gateway & webhook | 3 | Aqil | Belum mulai | — |
+| PBI-10 Serah terima QR/OTP | 3 | Arvi | Belum mulai | — |
+| PBI-11 Auto-cancel timeout | 3 | Arvi | Belum mulai | — |
+| PBI-12 Ulasan & dispute | 4 | Arvi | Belum mulai | — |
+| PBI-13 Verifikasi merchant | 1 | Farha | Belum mulai | butuh storage:link untuk upload dokumen |
+| PBI-14 Laporan finansial | 4 | Farha | Belum mulai | — |
+| PBI-15 Metrik penyelamatan pangan | 4 | Farha | Belum mulai | — |
+
+Status hanya boleh naik ke "Selesai" kalau memenuhi empat syarat: sudah merge ke `main`, bisa
+didemokan di browser, semua kriteria penerimaan di dokumen PBI tercentang, dan ada bukti
+(commit hash, hasil test, atau tangkapan layar).
+
+## Aturan kerja
+
+- Satu PBI satu branch: `feat/pbi-XX-nama-singkat`
+- Merge ke `main` hanya lewat pull request yang test-nya lulus
+- Nomor kebutuhan fungsional (SKF) tidak mengikuti urutan PBI — lihat tabel di dokumen masing-masing,
+  jangan diasumsikan salah ketik
+- Laporan harian dikirim sebelum pukul 12.00
