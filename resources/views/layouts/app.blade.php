@@ -59,6 +59,13 @@
                     <p class="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Admin</p>
                     <div class="space-y-1" role="group" aria-label="Menu Admin">
                         <a href="{{ url('/dashboard') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('dashboard') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Dashboard</a>
+                        @php $pendingMerchants = \App\Models\Merchant::where('verification_status', \App\Models\Merchant::STATUS_PENDING)->count(); @endphp
+                        <a href="{{ route('admin.merchants.index') }}" class="flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('admin/verifikasi-merchant*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">
+                            <span>Verifikasi Merchant</span>
+                            @if($pendingMerchants > 0)
+                                <span class="status-chip bg-amber-100 text-amber-800" aria-label="{{ $pendingMerchants }} menunggu">{{ $pendingMerchants }}</span>
+                            @endif
+                        </a>
                     </div>
                 </div>
                 @endif

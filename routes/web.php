@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\MerchantVerificationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Merchant\BatchController;
 use App\Http\Controllers\Merchant\ProductController;
+use App\Http\Controllers\MerchantRegistrationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -15,6 +17,10 @@ Route::get('/', function () {
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login')->middleware('guest');
 Route::post('/login', [AuthController::class, 'login'])->middleware('guest');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth');
+
+// PBI-13 — pendaftaran merchant (status awal pending).
+Route::get('/daftar-merchant', [MerchantRegistrationController::class, 'create'])->name('merchant.register')->middleware('guest');
+Route::post('/daftar-merchant', [MerchantRegistrationController::class, 'store'])->middleware('guest');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('auth');
 
@@ -29,6 +35,15 @@ Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant
     Route::get('/inventaris/{batch}/ubah', [BatchController::class, 'edit'])->name('inventory.edit');
     Route::put('/inventaris/{batch}', [BatchController::class, 'update'])->name('inventory.update');
     Route::delete('/inventaris/{batch}', [BatchController::class, 'destroy'])->name('inventory.destroy');
+});
+
+// PBI-13 — Admin memverifikasi legalitas mitra toko.
+Route::prefix('admin/verifikasi-merchant')->name('admin.merchants.')->middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('/', [MerchantVerificationController::class, 'index'])->name('index');
+    Route::post('/{merchant}/setujui', [MerchantVerificationController::class, 'approve'])->name('approve');
+    Route::post('/{merchant}/tolak', [MerchantVerificationController::class, 'reject'])->name('reject');
+    Route::get('/{merchant}/dokumen/{type}', [MerchantVerificationController::class, 'document'])
+        ->whereIn('type', ['legal', 'photo'])->name('document');
 });
 
 // Rute penjaga peran untuk membuktikan middleware CheckRole bekerja.
