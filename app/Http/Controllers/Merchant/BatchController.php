@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateBatchRequest;
 use App\Models\Batch;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\FefoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -25,14 +26,8 @@ class BatchController extends MerchantController
     {
         $merchant = $this->currentMerchant($request);
 
-        $productIds = $merchant->products()->pluck('id');
-
-        $batches = Batch::query()
-            ->with('product')
-            ->whereIn('product_id', $productIds)
-            ->orderBy('expiry_date')
-            ->orderBy('id')
-            ->get();
+        // Urutan FEFO dipusatkan di FefoService (PBI-02), bukan diulang di controller.
+        $batches = app(FefoService::class)->orderedBatchesForMerchant($merchant);
 
         return view('merchant.inventory.index', [
             'merchant' => $merchant,
