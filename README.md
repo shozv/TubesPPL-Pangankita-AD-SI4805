@@ -1,59 +1,109 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# PanganKita 🌾
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+> **Platform Manajemen Inventaris FEFO (First Expired, First Out) & Penjualan Pangan Clearance.**  
+> Misi: Menyelamatkan modal merchant dan menekan pemborosan pangan (*Food Waste*) untuk mendukung **SDG 2 (Zero Hunger)** dan **SDG 12.3 (Food Waste Reduction)**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 🛠️ Prasyarat Lingkungan (Prerequisites)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **PHP:** >= 8.2 (ekstensi: `pdo_mysql`, `mbstring`, `openssl`, `bcmath`, `curl`)
+- **Composer:** >= 2.x
+- **MySQL / MariaDB:** >= 8.0 (Database charset `utf8mb4`)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## 🚀 Panduan Instalasi Cepat (Local Setup)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Ikuti langkah-langkah berikut untuk menjalankan project di komputer lokal:
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 1. Clone & Masuk Direktori
+```bash
+git clone <repository-url>
+cd Pangankita
+```
 
-## Laravel Sponsors
+### 2. Instal Dependensi Composer
+```bash
+composer install
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### 3. Konfigurasi Lingkungan (`.env`)
+Salin file template `.env.example` ke `.env`:
+```bash
+cp .env.example .env
+```
+Pastikan pengaturan database di `.env` sesuai dengan konfigurasi lokal Anda:
+```env
+APP_NAME=PanganKita
+APP_TIMEZONE=Asia/Jakarta
 
-### Premium Partners
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=pangankita
+DB_USERNAME=root
+DB_PASSWORD=
+```
+*(Catatan: Buat database kosong bernama `pangankita` di MySQL jika belum ada)*
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### 4. Generate Application Key
+```bash
+php artisan key:generate
+```
 
-## Contributing
+### 5. Jalankan Migrasi & Seeder Database
+```bash
+php artisan migrate:fresh --seed
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### 6. Buat Symlink Storage Publik
+```bash
+php artisan storage:link
+```
 
-## Code of Conduct
+### 7. Jalankan Server Lokal
+```bash
+php artisan serve
+```
+Aplikasi dapat diakses di: **`http://localhost:8000`**
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## 👥 Akun Demo Siap Pakai
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Semua akun demo di bawah telah otomatis dibuat oleh seeder dengan kata sandi: **`password`**
 
-## License
+| Peran | Nama Akun | Email | Keterangan |
+| :--- | :--- | :--- | :--- |
+| **Merchant (Penjual)** | Ahmad Arif Fadhil | `merchant@pangankita.test` | Toko **Bakery Aneka Roti** (terverifikasi) |
+| **Merchant (Pending)** | Pemilik Frozen Food Makmur | `pending@pangankita.test` | Toko **Frozen Food Makmur**, belum terverifikasi |
+| **Buyer (Pembeli)** | Farha Qotrinnada | `buyer@pangankita.test` | Akun pelanggan |
+| **Admin** | Admin PanganKita | `admin@pangankita.test` | Pengelola platform |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+> 💡 **Tip:** Halaman login menyediakan tombol bantuan **"Masuk sebagai demo"** untuk mengisi email & kata sandi secara instan dengan 1 klik.
+
+---
+
+## 🧪 Pengujian & Kualitas Kode
+
+### Menjalankan Unit & Feature Test
+```bash
+php artisan test
+```
+
+### Memeriksa & Memformat Gaya Kode (Laravel Pint)
+```bash
+./vendor/bin/pint --test   # Cek tanpa mengubah
+./vendor/bin/pint          # Format otomatis sesuai standar PSR-12/Laravel
+```
+
+---
+
+## 📁 Struktur Modul & Fitur Saat Ini
+
+- **PBI-01 — Pengelolaan Data Batch & Masa Simpan:**
+  - Master data produk (`/merchant/produk`)
+  - Inventaris urutan FEFO otomatis (`/merchant/inventaris`)
+  - Form pencatatan batch & lot terpisah (`/merchant/inventaris/buat`)
+  - Perhitungan otomatis status batch (`normal`, `warning`, `critical`, `expired`) berdasarkan tanggal kedaluwarsa.

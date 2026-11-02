@@ -11,9 +11,12 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        // Hanya akun login. Data produk/batch sengaja kosong.
+        // Akun login, profil toko, dan master kategori.
+        // Data produk/batch sengaja tetap kosong: itu diisi lewat fitur PBI-01.
         $this->call([
             UserSeeder::class,
+            MerchantSeeder::class,
+            CategorySeeder::class,
         ]);
     }
 }

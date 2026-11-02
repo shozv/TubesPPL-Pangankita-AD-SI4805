@@ -10,11 +10,17 @@ use Illuminate\Support\Carbon;
 class Batch extends Model
 {
     public const STATUS_NORMAL = 'normal';
+
     public const STATUS_WARNING = 'warning';
+
     public const STATUS_CRITICAL = 'critical';
+
     public const STATUS_CLEARANCE = 'clearance';
+
     public const STATUS_EXPIRED = 'expired';
+
     public const STATUS_SOLD = 'sold';
+
     public const STATUS_WASTED = 'wasted';
 
     protected $fillable = [

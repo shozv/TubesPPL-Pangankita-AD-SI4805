@@ -15,7 +15,9 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     public const ROLE_ADMIN = 'admin';
+
     public const ROLE_MERCHANT = 'merchant';
+
     public const ROLE_BUYER = 'buyer';
 
     protected $fillable = [

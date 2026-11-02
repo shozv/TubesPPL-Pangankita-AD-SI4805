@@ -4,37 +4,109 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'PanganKita')</title>
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
     <style>
         :root { color-scheme: light; }
-        * { box-sizing: border-box; }
-        body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Inter, sans-serif; background: #f8fafc; color: #0f172a; }
-        header { background: #047857; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
-        header strong { font-size: 18px; letter-spacing: .3px; }
-        main { max-width: 760px; margin: 32px auto; padding: 0 20px; }
-        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 24px; }
-        label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
-        input[type=email], input[type=password] { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; }
-        button { margin-top: 18px; background: #047857; color: #fff; border: 0; border-radius: 8px; padding: 11px 18px; font-size: 15px; font-weight: 600; cursor: pointer; }
-        button:hover { background: #065f46; }
-        .error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 10px 12px; border-radius: 8px; font-size: 14px; margin-bottom: 8px; }
-        .muted { color: #64748b; font-size: 14px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
-        th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
-        .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-        .badge-critical { background: #fee2e2; color: #991b1b; }
-        .badge-warning { background: #fef3c7; color: #92400e; }
-        .badge-normal { background: #d1fae5; color: #065f46; }
+        html { -webkit-text-size-adjust: 100%; }
+        body { font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+        :focus-visible { outline: 2px solid #047857; outline-offset: 2px; border-radius: 0.25rem; }
+        .skip-link { position: absolute; left: -9999px; top: 0; z-index: 50; }
+        .skip-link:focus-visible { left: 1rem; top: 1rem; padding: 0.5rem 1rem; border-radius: 0.5rem; background-color: #047857; color: #fff; font-size: 0.875rem; font-weight: 600; }
+        .status-chip { display: inline-flex; align-items: center; gap: 0.25rem; border-radius: 9999px; padding: 0.125rem 0.625rem; font-size: 0.75rem; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+        .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .min-w-batch { min-width: 900px; }
+        .min-w-mini { min-width: 560px; }
+        @media print { .no-print { display: none !important; } }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
     </style>
+    @stack('styles')
 </head>
-<body>
-    <header>
-        <strong>PanganKita</strong>
-        @auth
-            <span class="muted" style="color:#d1fae5">{{ auth()->user()->name }} &middot; {{ auth()->user()->role }}</span>
-        @endauth
-    </header>
-    <main>
-        @yield('content')
-    </main>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+    <a href="#main" class="skip-link">Lewati ke konten utama</a>
+    <div class="flex min-h-screen">
+        {{-- Sidebar --}}
+        <aside class="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
+            {{-- Logo --}}
+            <div class="flex h-16 items-center gap-2 border-b border-slate-200 px-5">
+                <span aria-hidden="true" class="flex size-9 items-center justify-center rounded-lg bg-emerald-700 text-sm font-bold text-white">PK</span>
+                <div class="leading-tight">
+                    <div class="text-base font-semibold text-slate-900">PanganKita</div>
+                    <div class="text-xs text-slate-500">
+                        @if(auth()->user()->role === 'admin') Panel Admin
+                        @else Panel Penjual
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            {{-- Navigation --}}
+            <nav aria-label="Navigasi panel" class="flex-1 space-y-6 overflow-y-auto px-3 py-5">
+                @if(auth()->user()->isMerchant())
+                <div>
+                    <p class="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Penjual</p>
+                    <div class="space-y-1" role="group" aria-label="Menu Penjual">
+                        <a href="{{ url('/dashboard') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('dashboard') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Dashboard</a>
+                        <a href="{{ route('merchant.inventory.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('merchant/inventaris*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Inventaris FEFO</a>
+                        <a href="{{ route('merchant.products.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('merchant/produk*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Produk</a>
+                    </div>
+                </div>
+                @endif
+
+                @if(auth()->user()->role === 'admin')
+                <div>
+                    <p class="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Admin</p>
+                    <div class="space-y-1" role="group" aria-label="Menu Admin">
+                        <a href="{{ url('/dashboard') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('dashboard') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Dashboard</a>
+                    </div>
+                </div>
+                @endif
+            </nav>
+
+            {{-- User info --}}
+            <div class="border-t border-slate-200 p-3">
+                <div class="flex items-center gap-3 rounded-lg px-3 py-2">
+                    <span aria-hidden="true" class="flex size-9 items-center justify-center rounded-full bg-slate-200 text-xs font-semibold text-slate-700">
+                        {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
+                    </span>
+                    <div class="min-w-0 leading-tight">
+                        <div class="truncate text-sm font-medium text-slate-800">{{ auth()->user()->name }}</div>
+                        <div class="truncate text-xs text-slate-500">{{ auth()->user()->role }}</div>
+                    </div>
+                </div>
+                <form method="POST" action="/logout" class="mt-1 px-3">
+                    @csrf
+                    <button type="submit" class="text-xs font-medium text-slate-500 hover:text-slate-700 hover:underline">Keluar</button>
+                </form>
+            </div>
+        </aside>
+
+        {{-- Main content area --}}
+        <div class="flex min-w-0 flex-1 flex-col">
+            {{-- Top header bar --}}
+            <header class="flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 lg:px-6">
+                <span class="flex size-9 items-center justify-center rounded-lg bg-emerald-700 text-sm font-bold text-white lg:hidden">PK</span>
+                <div class="min-w-0">
+                    <p class="truncate text-sm font-semibold text-slate-900">@yield('page-title')</p>
+                    <p class="truncate text-xs text-slate-500">@yield('page-subtitle')</p>
+                </div>
+                <div class="ml-auto flex items-center gap-2">
+                    @stack('header-actions')
+                </div>
+            </header>
+
+            {{-- Page content --}}
+            <main id="main" tabindex="-1" class="flex-1 px-4 py-6 lg:px-6">
+                @if (session('status'))
+                    <div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('status') }}</div>
+                @endif
+                @if (session('error'))
+                    <div class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ session('error') }}</div>
+                @endif
+                @yield('content')
+            </main>
+        </div>
+    </div>
 </body>
 </html>
