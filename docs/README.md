@@ -29,7 +29,7 @@ dokumen — dan perbedaannya dicatat di issue/commit, bukan diam-diam.
 | PBI-10 Serah terima QR/OTP | 3 | Arvi | Belum mulai | — |
 | PBI-11 Auto-cancel timeout | 3 | Arvi | Belum mulai | — |
 | PBI-12 Ulasan & dispute | 4 | Arvi | Belum mulai | — |
-| PBI-13 Verifikasi merchant | 1 | Farha | Belum mulai | butuh storage:link untuk upload dokumen |
+| PBI-13 Verifikasi merchant | 1 | Farha | Selesai | merge ddbd72e, 21 test baru, dokumen legal di disk privat dan dibuka lewat route admin |
 | PBI-14 Laporan finansial | 4 | Farha | Belum mulai | — |
 | PBI-15 Metrik penyelamatan pangan | 4 | Farha | Belum mulai | — |
 
@@ -44,3 +44,15 @@ didemokan di browser, semua kriteria penerimaan di dokumen PBI tercentang, dan a
 - Nomor kebutuhan fungsional (SKF) tidak mengikuti urutan PBI — lihat tabel di dokumen masing-masing,
   jangan diasumsikan salah ketik
 - Laporan harian dikirim sebelum pukul 12.00
+
+## Catatan teknis yang menyimpang dari proposal
+
+- Dokumen legalitas merchant (NIB/foto toko) disimpan di disk privat `storage/app/private` dan hanya
+  bisa dibuka Admin lewat route terotorisasi. Karena itu `php artisan storage:link` tidak dibutuhkan
+  untuk PBI-13. Menyimpang dari catatan awal yang menyebut storage:link; keputusan ini disengaja
+  karena dokumen berisi data usaha.
+- Tiga kolom baru di `merchants`: `store_photo_path`, `rejection_reason`, `verified_by`.
+  ERD di proposal perlu diperbarui agar cocok dengan kode.
+- Utang teknis yang diketahui, jangan diperbaiki diam-diam: `MerchantVerificationDemoSeeder` ikut
+  dipanggil `DatabaseSeeder` (setiap `migrate:fresh --seed` membuat merchant demo), dan alur
+  penolakan mengisi kolom `verified_at` (penamaan janggal).
