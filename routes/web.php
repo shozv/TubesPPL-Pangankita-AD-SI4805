@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\MerchantVerificationController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\ClearanceCatalogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Merchant\BatchController;
@@ -30,6 +31,9 @@ Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('aut
 // PBI-05 & PBI-06 — Katalog Publik Pangan Clearance & Zero-Tolerance Delisting
 Route::get('/katalog-clearance', [ClearanceCatalogController::class, 'index'])->name('catalog.clearance');
 Route::get('/katalog-clearance/{batch}', [ClearanceCatalogController::class, 'show'])->name('catalog.clearance.show');
+
+// PBI-06 & PBI-08 — Tambah ke keranjang belanja dengan validasi zero-tolerance expired batch
+Route::post('/keranjang/tambah/{batch}', [CartController::class, 'add'])->name('cart.add')->middleware('auth');
 
 // PBI-01 — Pengelolaan data batch dan masa simpan (menu Produk + Inventaris).
 Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant'])->group(function () {

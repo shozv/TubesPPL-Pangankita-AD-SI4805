@@ -12,12 +12,13 @@ Artisan::command('inspire', function () {
 |--------------------------------------------------------------------------
 | PBI-05 & PBI-06 — Evaluasi Clearance & Auto-Delisting Pangan Kedaluwarsa
 |--------------------------------------------------------------------------
-| Dijalankan lebih awal (00:01) agar saat scheduler lain berjalan,
-| status clearance sudah final dan tidak ditimpa.
+| Dijalankan setiap hari pukul 00:01 WIB.
+| - PBI-05: Hitung diskon bertingkat & publikasi ke katalog clearance
+| - PBI-06: Zero-tolerance delisting pangan kedaluwarsa (< hari ini)
 |
-| withoutOverlapping()     : mencegah dua instance berjalan bersamaan
-| runInBackground()        : tidak memblokir proses scheduler lain
-| emailOutputOnFailure()   : opsional, aktifkan jika ada mail config
+| withoutOverlapping()     : mencegah race condition
+| runInBackground()        : tidak memblokir antrean tugas lain
+| appendOutputTo()         : mencatat log harian
 */
 Schedule::command('clearance:process')
     ->dailyAt('00:01')
@@ -28,11 +29,23 @@ Schedule::command('clearance:process')
 
 /*
 |--------------------------------------------------------------------------
+| PBI-06 — Standalone Auto-Delisting Produk Kedaluwarsa (Cadangan / Audit)
+|--------------------------------------------------------------------------
+| Dijadwalkan opsional pukul 00:05 WIB atau dijalankan manual saat diperlukan.
+*/
+Schedule::command('batches:delist-expired')
+    ->dailyAt('00:05')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping()
+    ->runInBackground()
+    ->appendOutputTo(storage_path('logs/auto-delist.log'));
+
+/*
+|--------------------------------------------------------------------------
 | PBI-03 — Penyegaran Status Batch & Notifikasi H-7/H-3/H-1
 |--------------------------------------------------------------------------
-| Dijalankan 4 menit setelah clearance:process (00:05) agar status
-| clearance yang baru ditetapkan tidak ditimpa oleh job ini.
-| RefreshBatchStatuses sudah dilindungi agar tidak menimpa STATUS_CLEARANCE.
+| Dijalankan pukul 00:05 WIB. Dilindungi agar tidak menimpa status
+| STATUS_CLEARANCE yang sudah ditentukan oleh DiscountEngine.
 */
 Schedule::command('batches:refresh-status')
     ->dailyAt('00:05')

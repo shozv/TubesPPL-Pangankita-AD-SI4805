@@ -12,35 +12,36 @@ use Illuminate\View\View;
 
 /**
  * Mengelola tampilan publik Katalog Pangan Clearance (PBI-05)
- * dan pemblokiran akses batch kedaluwarsa (PBI-06).
+ * dan pemblokiran akses serta pencarian batch kedaluwarsa (PBI-06).
  */
 class ClearanceCatalogController extends Controller
 {
     /**
      * Menampilkan halaman daftar katalog publik Pangan Clearance.
+     * Mendukung filter kategori dan pencarian kata kunci (PBI-06 & PBI-07).
      *
      * Cache Redis (SKNF-01): halaman di-cache selama 60 menit agar
-     * respons ≤ 2 detik bahkan saat trafik tinggi. Cache di-flush
-     * oleh DiscountEngine setiap kali batch dievaluasi ulang.
+     * respons ≤ 2 detik.
      *
      * Filter yang diterapkan oleh scope Batch::clearance():
      *   - status = 'clearance'
      *   - qty_available > 0
-     *   - expiry_date >= hari ini   (zero-tolerance PBI-06)
+     *   - expiry_date >= hari ini (zero-tolerance PBI-06)
      *   - clearance_price IS NOT NULL
      */
     public function index(Request $request): View
     {
         $page       = max(1, $request->integer('page', 1));
         $categoryId = $request->input('category_id');
+        $search     = trim((string) $request->input('search', $request->input('q', '')));
         $perPage    = 12;
 
-        $cacheKey = DiscountEngine::CACHE_PREFIX . "p{$page}_cat_" . ($categoryId ?? 'all');
+        $searchHash = ! empty($search) ? md5($search) : 'none';
+        $cacheKey   = DiscountEngine::CACHE_PREFIX . "p{$page}_cat_" . ($categoryId ?? 'all') . "_s_{$searchHash}";
 
-        // SKNF-01: Cache respons ≤ 2 detik — simpan data mentah (bukan paginator)
-        // agar bisa di-serialize dengan aman oleh semua cache driver.
+        // SKNF-01: Cache respons ≤ 2 detik
         $cached = Cache::tags(['clearance_catalog'])
-            ->remember($cacheKey, DiscountEngine::CACHE_TTL, function () use ($categoryId, $perPage) {
+            ->remember($cacheKey, DiscountEngine::CACHE_TTL, function () use ($categoryId, $search, $perPage) {
                 $query = Batch::query()
                     ->clearance()
                     ->with(['product.merchant', 'product.category'])
@@ -52,7 +53,15 @@ class ClearanceCatalogController extends Controller
                     });
                 }
 
-                // Simpan sebagai array biasa agar tidak ada masalah serialisasi Paginator
+                if (! empty($search)) {
+                    $query->whereHas('product', function ($q) use ($search) {
+                        $q->where('name', 'like', "%{$search}%")
+                            ->orWhereHas('merchant', function ($mq) use ($search) {
+                                $mq->where('store_name', 'like', "%{$search}%");
+                            });
+                    });
+                }
+
                 $paginator = $query->paginate($perPage);
 
                 return [
@@ -73,10 +82,9 @@ class ClearanceCatalogController extends Controller
             ['path' => route('catalog.clearance'), 'query' => $request->query()]
         );
 
-        // Kategori tidak di-cache karena jarang berubah dan datanya kecil
         $categories = Category::orderBy('name')->get();
 
-        return view('catalog.clearance', compact('batches', 'categories', 'categoryId'));
+        return view('catalog.clearance', compact('batches', 'categories', 'categoryId', 'search'));
     }
 
     /**
@@ -85,18 +93,19 @@ class ClearanceCatalogController extends Controller
      * PBI-06 Zero-Tolerance: tolak akses (404) jika batch:
      *   - sudah kedaluwarsa (isExpired())
      *   - stok habis
-     *   - bukan berstatus clearance
-     * Ini berlaku bahkan jika pembeli mengetahui URL-nya secara langsung.
+     *   - status bukan clearance (misal 'expired', 'normal', 'warning', 'critical')
+     *   - clearance_price kosong
+     *   - expiry_date < hari ini
+     * Ini berlaku meskipun pembeli mengetahui URL-nya secara langsung.
      */
     public function show(Batch $batch): View
     {
-        // Guard PBI-06: blokir akses ke batch yang tidak valid untuk dijual
         if (
             $batch->isExpired()
             || (float) $batch->qty_available <= 0
             || $batch->status !== Batch::STATUS_CLEARANCE
             || ! $batch->clearance_price
-            || Carbon::today()->gt($batch->expiry_date)
+            || Carbon::today('Asia/Jakarta')->gt($batch->expiry_date)
         ) {
             abort(404, 'Produk pangan ini telah kedaluwarsa atau ditarik dari katalog demi kepatuhan keamanan pangan (Zero-Tolerance Expired Delisting).');
         }

@@ -146,36 +146,51 @@
                     </div>
                 </div>
 
-                {{-- Tombol aksi --}}
-                <div class="mt-6 pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-3">
-                    <a href="{{ route('catalog.clearance') }}"
-                       class="rounded-md border border-slate-300 px-4 py-2.5 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
-                        ← Kembali ke Katalog
-                    </a>
-                    {{--
-                        Tombol "Tambah ke Keranjang" akan dihubungkan di PBI-08.
-                        Saat ini ditampilkan disabled agar tampilan lengkap.
-                    --}}
-                    <button
-                        type="button"
-                        class="flex-1 rounded-md bg-emerald-700 py-2.5 text-center text-xs font-semibold text-white hover:bg-emerald-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
-                        title="Fitur keranjang belanja akan tersedia di PBI-08"
-                    >
-                        🛒 Tambah ke Keranjang
-                    </button>
+                {{-- Form Tambah ke Keranjang --}}
+                <div class="mt-6 pt-4 border-t border-slate-100">
+                    @auth
+                        <form method="POST" action="{{ route('cart.add', $batch) }}" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                            @csrf
+                            <div class="flex items-center gap-2">
+                                <label for="qty" class="text-xs font-semibold text-slate-600">Jumlah:</label>
+                                <input
+                                    type="number"
+                                    id="qty"
+                                    name="qty"
+                                    min="1"
+                                    max="{{ (int) $batch->qty_available }}"
+                                    value="1"
+                                    class="w-20 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs text-center font-semibold text-slate-800 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                                >
+                            </div>
+
+                            <button
+                                type="submit"
+                                class="flex-1 rounded-md bg-emerald-700 py-2.5 px-4 text-center text-xs font-semibold text-white hover:bg-emerald-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
+                            >
+                                🛒 Tambah ke Keranjang Belanja
+                            </button>
+                        </form>
+                    @else
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <a href="{{ route('login') }}" class="flex-1 rounded-md bg-emerald-700 py-2.5 text-center text-xs font-semibold text-white hover:bg-emerald-800 transition-colors">
+                                Masuk untuk Membeli
+                            </a>
+                        </div>
+                    @endauth
                 </div>
             </div>
         </div>
     </div>
 
     {{-- ═══════════════════════════════════════════════════════════════════════
-         Catatan kebijakan keamanan pangan
+         Catatan kebijakan keamanan pangan (SKNF-07)
          ════════════════════════════════════════════════════════════════════ --}}
     <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500 leading-relaxed">
-        <strong class="text-slate-700">📋 Kebijakan Keamanan Pangan PanganKita:</strong>
+        <strong class="text-slate-700">📋 Kebijakan Keamanan Pangan PanganKita (SKNF-07):</strong>
         Produk yang telah melampaui tanggal kedaluwarsa secara otomatis ditarik dari katalog
-        dan tidak dapat dibeli (<em>zero-tolerance expired delisting</em>, SKNF-07).
-        Harga clearance dihitung setiap hari oleh sistem berdasarkan sisa masa simpan.
+        dan tidak dapat dibeli (<em>zero-tolerance expired delisting</em>).
+        Data batch tetap tersimpan di dalam sistem untuk keperluan audit dan pelaporan riwayat inventaris.
     </div>
 
 </div>
