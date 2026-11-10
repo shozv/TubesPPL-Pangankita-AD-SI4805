@@ -20,7 +20,7 @@ dokumen — dan perbedaannya dicatat di issue/commit, bukan diam-diam.
 | PBI-01 Pengelolaan batch & masa simpan | 1 | Ahmad | Selesai | commit 615bc30, 12 test lulus, halaman bisa didemokan |
 | PBI-02 Alokasi stok FEFO | 1 | Ahmad | Selesai (layanan) | `App\Services\FefoService`, 9 test, dipakai halaman inventaris & dashboard; pemakaian di checkout menyusul di PBI-08 |
 | PBI-03 Notifikasi kedaluwarsa | 2 | Ahmad | Belum mulai | termasuk job harian hitung ulang status batch |
-| PBI-04 Aturan diskon bertingkat | 2 | Andhika | Belum mulai | menunggu keputusan aturan 25/50/70 |
+| PBI-04 Aturan diskon bertingkat | 2 | Andhika | Belum mulai | aturan sudah diputuskan di docs/DECISIONS-DISKON.md, tinggal implementasi |
 | PBI-05 Publikasi katalog clearance | 2 | Andhika | Belum mulai | butuh PBI-04 |
 | PBI-06 Auto-delisting | 2 | Andhika | Belum mulai | butuh PBI-03 |
 | PBI-07 Cari & filter toko terdekat | 2 | Aqil | Belum mulai | butuh katalog dari PBI-05 |
