@@ -22,11 +22,11 @@ Penjual menerima pemberitahuan otomatis saat persediaan memasuki interval hari k
 
 ## Kriteria Penerimaan
 
-- [ ] Scheduler berjalan dan menghasilkan notifikasi tepat pada H-7, H-3, dan H-1 untuk setiap batch aktif.
-- [ ] Notifikasi menyimpan `batch_id`, `user_id`, `type`, dan `is_read`.
-- [ ] Penjual melihat indikator status visual `normal`/`warning`/`critical` pada daftar stok.
-- [ ] Notifikasi dapat ditandai sudah dibaca.
-- [ ] Pengiriman notifikasi berjalan asinkron lewat queue sehingga tidak memperlambat halaman.
+- [x] Scheduler berjalan dan menghasilkan notifikasi tepat pada H-7, H-3, dan H-1 untuk setiap batch aktif.
+- [x] Notifikasi menyimpan `batch_id`, `user_id`, `type`, dan `is_read`.
+- [x] Penjual melihat indikator status visual `normal`/`warning`/`critical` pada daftar stok.
+- [x] Notifikasi dapat ditandai sudah dibaca.
+- [x] Pengiriman notifikasi berjalan asinkron lewat queue sehingga tidak memperlambat halaman.
 
 ## Di Luar Cakupan
 

@@ -19,7 +19,7 @@ dokumen — dan perbedaannya dicatat di issue/commit, bukan diam-diam.
 |---|---|---|---|---|
 | PBI-01 Pengelolaan batch & masa simpan | 1 | Ahmad | Selesai | commit 615bc30, 12 test lulus, halaman bisa didemokan |
 | PBI-02 Alokasi stok FEFO | 1 | Ahmad | Selesai (layanan) | `App\Services\FefoService`, 9 test, dipakai halaman inventaris & dashboard; pemakaian di checkout menyusul di PBI-08 |
-| PBI-03 Notifikasi kedaluwarsa | 2 | Ahmad | Belum mulai | termasuk job harian hitung ulang status batch |
+| PBI-03 Notifikasi kedaluwarsa | 2 | Ahmad | Selesai | job `RefreshBatchStatuses` + command `batches:refresh-status` (jadwal 00:05 WIB), notifikasi H-7/H-3/H-1 idempoten, halaman blade `merchant.notifications.index` sesuai mockup, endpoint tandai dibaca; 15 test lulus |
 | PBI-04 Aturan diskon bertingkat | 2 | Andhika | Belum mulai | aturan sudah diputuskan di docs/DECISIONS-DISKON.md, tinggal implementasi |
 | PBI-05 Publikasi katalog clearance | 2 | Andhika | Belum mulai | butuh PBI-04 |
 | PBI-06 Auto-delisting | 2 | Andhika | Belum mulai | butuh PBI-03 |
@@ -56,3 +56,6 @@ didemokan di browser, semua kriteria penerimaan di dokumen PBI tercentang, dan a
 - Utang teknis yang diketahui, jangan diperbaiki diam-diam: `MerchantVerificationDemoSeeder` ikut
   dipanggil `DatabaseSeeder` (setiap `migrate:fresh --seed` membuat merchant demo), dan alur
   penolakan mengisi kolom `verified_at` (penamaan janggal).
+- PBI-03 memakai queue database. Supaya notifikasi benar-benar terkirim, jalankan `php artisan queue:work`
+  di server, atau `php artisan batches:refresh-status --sync` kalau sedang demo tanpa worker.
+- PBI-03 telah dilengkapi halaman notifikasi Blade (`resources/views/merchant/notifications/index.blade.php`) sesuai mockup serta badge counter di sidebar dan dashboard; belum mengirim notifikasi status pesanan untuk pembeli karena modul pesanan baru ada di PBI-08.

@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Merchant\BatchController;
 use App\Http\Controllers\Merchant\ProductController;
 use App\Http\Controllers\MerchantRegistrationController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -44,6 +45,13 @@ Route::prefix('admin/verifikasi-merchant')->name('admin.merchants.')->middleware
     Route::post('/{merchant}/tolak', [MerchantVerificationController::class, 'reject'])->name('reject');
     Route::get('/{merchant}/dokumen/{type}', [MerchantVerificationController::class, 'document'])
         ->whereIn('type', ['legal', 'photo'])->name('document');
+});
+
+// PBI-03 — notifikasi peringatan kedaluwarsa (JSON; halaman tampilan menyusul).
+Route::middleware('auth')->group(function () {
+    Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifikasi/baca-semua', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    Route::post('/notifikasi/{notification}/baca', [NotificationController::class, 'markRead'])->name('notifications.read');
 });
 
 // Rute penjaga peran untuk membuktikan middleware CheckRole bekerja.

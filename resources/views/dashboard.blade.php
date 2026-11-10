@@ -6,7 +6,14 @@
 
 @push('header-actions')
     @if($merchant)
-        <a href="{{ route('merchant.inventory.index') }}" class="rounded-md bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800 transition-colors">Tambah Batch</a>
+        @php $unreadHeaderNotif = \App\Models\Notification::where('user_id', auth()->id())->where('is_read', false)->count(); @endphp
+        <a href="{{ route('notifications.index') }}" class="relative rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+            Notifikasi
+            @if($unreadHeaderNotif > 0)
+                <span class="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">{{ $unreadHeaderNotif }}</span>
+            @endif
+        </a>
+        <a href="{{ route('merchant.inventory.create') }}" class="rounded-md bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800 transition-colors">Tambah Batch</a>
     @endif
 @endpush
 

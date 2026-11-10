@@ -50,6 +50,13 @@
                         <a href="{{ url('/dashboard') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('dashboard') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Dashboard</a>
                         <a href="{{ route('merchant.inventory.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('merchant/inventaris*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Inventaris FEFO</a>
                         <a href="{{ route('merchant.products.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('merchant/produk*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Produk</a>
+                        @php $unreadSidebarCount = \App\Models\Notification::where('user_id', auth()->id())->where('is_read', false)->count(); @endphp
+                        <a href="{{ route('notifications.index') }}" class="flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('notifikasi*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">
+                            <span>Notifikasi</span>
+                            @if($unreadSidebarCount > 0)
+                                <span class="status-chip bg-rose-600 text-white" aria-label="{{ $unreadSidebarCount }} belum dibaca">{{ $unreadSidebarCount }}</span>
+                            @endif
+                        </a>
                     </div>
                 </div>
                 @endif
