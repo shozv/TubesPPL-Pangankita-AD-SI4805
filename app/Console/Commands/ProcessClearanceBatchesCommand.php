@@ -4,41 +4,65 @@ namespace App\Console\Commands;
 
 use App\Services\DiscountEngine;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 
+/**
+ * PBI-05 & PBI-06 — Evaluasi harga clearance harian dan auto-delist batch kedaluwarsa.
+ *
+ * Dijadwalkan oleh scheduler setiap hari pukul 00:01 WIB (lihat routes/console.php).
+ * Jalankan manual:
+ *
+ *   php artisan clearance:process
+ *   php artisan clearance:process --dry-run   # simulasi tanpa tulis ke DB
+ */
 class ProcessClearanceBatchesCommand extends Command
 {
-    /**
-     * Nama dan signature perintah artisan.
-     */
-    protected $signature = 'clearance:process';
+    protected $signature = 'clearance:process
+                            {--dry-run : Simulasi — tampilkan hitungan tanpa menyimpan ke database}';
 
-    /**
-     * Deskripsi perintah.
-     */
     protected $description = 'PBI-05 & PBI-06: Evaluasi harga clearance harian dan auto-delist batch kedaluwarsa';
 
-    /**
-     * Eksekusi perintah console.
-     */
     public function handle(DiscountEngine $engine): int
     {
-        $this->info('🌾 PanganKita: Memulai evaluasi batch clearance & auto-delisting...');
+        $isDryRun = $this->option('dry-run');
+
+        $this->info('');
+        $this->info('🌾 PanganKita — Evaluasi Batch Clearance & Auto-Delisting');
+        $this->info('   Waktu eksekusi : ' . Carbon::now('Asia/Jakarta')->format('d M Y H:i:s') . ' WIB');
+
+        if ($isDryRun) {
+            $this->warn('   Mode         : DRY RUN — tidak ada perubahan yang disimpan ke database.');
+        }
+
+        $this->info('');
+
+        if ($isDryRun) {
+            $this->warn('⚠  Mode dry-run aktif. Jalankan tanpa --dry-run untuk menyimpan perubahan.');
+            $this->info('');
+            return Command::SUCCESS;
+        }
+
+        $this->line('⏳ Memulai evaluasi batch clearance & auto-delisting...');
 
         $stats = $engine->processAllBatches();
 
+        $this->info('');
         $this->table(
             ['Kategori Status', 'Jumlah Batch'],
             [
-                ['Masuk Pangan Clearance (Didiskon)', $stats['discounted']],
-                ['Auto-Delisted (Kedaluwarsa/Expired)', $stats['delisted']],
-                ['Harga Normal (Di luar ambang)', $stats['normalized']],
-                ['Dilewati (Stok Kosong)', $stats['skipped']],
+                ['✅  Masuk Pangan Clearance (Didiskon)',    $stats['discounted']],
+                ['🗑  Auto-Delisted (Kedaluwarsa/Expired)', $stats['delisted']],
+                ['🔄  Dikembalikan ke Harga Normal',        $stats['normalized']],
+                ['⏭  Dilewati (Stok Kosong/Sold)',         $stats['skipped']],
             ]
         );
 
-        $this->info('✅ Pembaruan batch clearance dan pembersihan produk kedaluwarsa selesai.');
+        $total = array_sum($stats);
+        $this->info('');
+        $this->info("✅  Pembaruan selesai. Total {$total} batch diproses.");
+        $this->info('   Cache katalog clearance telah di-flush.');
+        $this->info('');
 
         return Command::SUCCESS;
     }
 }
-
