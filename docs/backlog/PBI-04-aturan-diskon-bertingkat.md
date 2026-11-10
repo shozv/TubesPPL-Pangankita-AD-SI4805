@@ -21,11 +21,11 @@ Penjual mengonfigurasi aturan persentase potongan harga dinamis berdasarkan rent
 
 ## Kriteria Penerimaan
 
-- [ ] Penjual dapat menambah, mengubah, dan menghapus aturan diskon milik tokonya sendiri.
-- [ ] Validasi menolak `min_days` > `max_days` dan `discount_pct` di luar rentang 0–100.
-- [ ] Aturan tersimpan lengkap dengan batas harga terendah (`min_price_floor`).
-- [ ] Saat penjual belum punya aturan, sistem memakai aturan default sehingga kalkulasi harian tetap berjalan.
-- [ ] Penjual lain tidak dapat melihat atau mengubah aturan merchant tersebut.
+- [x] Penjual dapat menambah, mengubah, dan menghapus aturan diskon milik tokonya sendiri.
+- [x] Validasi menolak `min_days` > `max_days` dan `discount_pct` di luar rentang 0–100.
+- [x] Aturan tersimpan lengkap dengan batas harga terendah (`min_price_floor`).
+- [x] Saat penjual belum punya aturan, sistem memakai aturan default sehingga kalkulasi harian tetap berjalan.
+- [x] Penjual lain tidak dapat melihat atau mengubah aturan merchant tersebut.
 
 ## Di Luar Cakupan
 

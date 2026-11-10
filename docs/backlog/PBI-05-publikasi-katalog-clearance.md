@@ -23,11 +23,11 @@ Batch yang memasuki ambang kritis otomatis muncul di katalog publik "Pangan Clea
 
 ## Kriteria Penerimaan
 
-- [ ] Harga clearance setiap batch diperbarui otomatis setiap pergantian hari.
-- [ ] Batch yang masuk ambang diskon tampil di katalog publik tanpa langkah manual.
-- [ ] Label harga dan persentase diskon pada katalog sesuai hasil kalkulasi aturan penjual.
-- [ ] Katalog menampilkan banner bahwa produk harus dikonsumsi sebelum tanggal tertera.
-- [ ] Pemuatan katalog memakai cache Redis dengan waktu respons ≤ 2 detik (SKNF-01).
+- [x] Harga clearance setiap batch diperbarui otomatis setiap pergantian hari.
+- [x] Batch yang masuk ambang diskon tampil di katalog publik tanpa langkah manual.
+- [x] Label harga dan persentase diskon pada katalog sesuai hasil kalkulasi aturan penjual.
+- [x] Katalog menampilkan banner bahwa produk harus dikonsumsi sebelum tanggal tertera.
+- [x] Pemuatan katalog memakai cache Redis dengan waktu respons ≤ 2 detik (SKNF-01).
 
 ## Di Luar Cakupan
 

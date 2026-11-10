@@ -83,4 +83,37 @@ class Batch extends Model
     {
         return $query->orderBy('expiry_date');
     }
+
+    /**
+     * Scope untuk produk clearance yang sah dijual (PBI-05 & PBI-06 zero-tolerance).
+     */
+    public function scopeClearance($query)
+    {
+        return $query->where('status', self::STATUS_CLEARANCE)
+            ->where('qty_available', '>', 0)
+            ->whereDate('expiry_date', '>=', Carbon::today())
+            ->whereNotNull('clearance_price');
+    }
+
+    /**
+     * Cek apakah batch sudah melewati batas kedaluwarsa (PBI-06).
+     */
+    public function isExpired(): bool
+    {
+        return $this->daysLeft() < 0 || $this->status === self::STATUS_EXPIRED;
+    }
+
+    /**
+     * Hitung persentase potongan harga dari harga normal ke harga clearance.
+     */
+    public function discountPercentage(): float
+    {
+        if (! $this->clearance_price || (float) $this->normal_price <= 0) {
+            return 0.0;
+        }
+
+        $discount = ((float) $this->normal_price - (float) $this->clearance_price) / (float) $this->normal_price * 100;
+
+        return max(0.0, round($discount));
+    }
 }

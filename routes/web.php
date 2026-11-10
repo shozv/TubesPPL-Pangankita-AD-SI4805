@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Admin\MerchantVerificationController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ClearanceCatalogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Merchant\BatchController;
+use App\Http\Controllers\Merchant\DiscountRuleController;
 use App\Http\Controllers\Merchant\ProductController;
 use App\Http\Controllers\MerchantRegistrationController;
 use App\Http\Controllers\NotificationController;
@@ -25,6 +27,10 @@ Route::post('/daftar-merchant', [MerchantRegistrationController::class, 'store']
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('auth');
 
+// PBI-05 & PBI-06 — Katalog Publik Pangan Clearance & Zero-Tolerance Delisting
+Route::get('/katalog-clearance', [ClearanceCatalogController::class, 'index'])->name('catalog.clearance');
+Route::get('/katalog-clearance/{batch}', [ClearanceCatalogController::class, 'show'])->name('catalog.clearance.show');
+
 // PBI-01 — Pengelolaan data batch dan masa simpan (menu Produk + Inventaris).
 Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant'])->group(function () {
     Route::get('/produk', [ProductController::class, 'index'])->name('products.index');
@@ -36,6 +42,11 @@ Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant
     Route::get('/inventaris/{batch}/ubah', [BatchController::class, 'edit'])->name('inventory.edit');
     Route::put('/inventaris/{batch}', [BatchController::class, 'update'])->name('inventory.update');
     Route::delete('/inventaris/{batch}', [BatchController::class, 'destroy'])->name('inventory.destroy');
+
+    // PBI-04 — Konfigurasi aturan dynamic pricing bertingkat
+    Route::resource('aturan-diskon', DiscountRuleController::class)
+        ->names('discount-rules')
+        ->except(['create', 'show', 'edit']);
 });
 
 // PBI-13 — Admin memverifikasi legalitas mitra toko.

@@ -21,10 +21,10 @@ Produk yang melampaui tanggal kedaluwarsa otomatis dinonaktifkan dan hilang dari
 
 ## Kriteria Penerimaan
 
-- [ ] Setelah pergantian hari, batch kedaluwarsa berstatus `expired`.
-- [ ] Batch `expired` tidak muncul di katalog publik maupun hasil pencarian.
-- [ ] Pembeli tidak dapat menambahkan batch `expired` ke keranjang walau tahu tautannya.
-- [ ] Data batch tetap tersimpan untuk kebutuhan laporan dan audit.
+- [x] Setelah pergantian hari, batch kedaluwarsa berstatus `expired`.
+- [x] Batch `expired` tidak muncul di katalog publik maupun hasil pencarian.
+- [x] Pembeli tidak dapat menambahkan batch `expired` ke keranjang walau tahu tautannya.
+- [x] Data batch tetap tersimpan untuk kebutuhan laporan dan audit.
 
 ## Di Luar Cakupan
 
