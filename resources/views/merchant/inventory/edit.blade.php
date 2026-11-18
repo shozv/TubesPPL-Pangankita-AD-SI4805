@@ -45,7 +45,7 @@
                 <div class="mt-4 grid gap-4 sm:grid-cols-3">
                     <div>
                         <label class="text-sm font-medium text-slate-700" for="qty_available">Kuantitas</label>
-                        <input id="qty_available" type="number" name="qty_available" step="0.01" min="0.01"
+                        <input id="qty_available" type="number" name="qty_available" step="0.01" min="0"
                                value="{{ old('qty_available', rtrim(rtrim($batch->qty_available, '0'), '.')) }}" required
                                class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
                     </div>
@@ -70,9 +70,12 @@
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
                     <div>
                         <label class="text-sm font-medium text-slate-700" for="expiry_date">Tanggal kedaluwarsa</label>
+                        @if($batch->isExpired())
+                            <p class="mt-1 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">Batch sudah kedaluwarsa. Tanggal hanya dapat dikoreksi lewat persetujuan Admin.</p>
+                        @endif
                         <input id="expiry_date" type="date" name="expiry_date"
                                value="{{ old('expiry_date', $batch->expiry_date->toDateString()) }}"
-                               min="{{ now()->toDateString() }}" required
+                               @if($batch->isExpired()) readonly @else min="{{ now()->toDateString() }}" @endif required
                                class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
                     </div>
                 </div>
@@ -91,7 +94,7 @@
             <div class="rounded-xl border border-slate-200 bg-white p-5">
                 <p class="text-sm font-semibold text-slate-900">Status saat ini</p>
                 @php
-                    $statusChipClass = match($batch->status) {
+                    $statusChipClass = match($batch->shelfLifeLevel()) {
                         'critical' => 'bg-rose-100 text-rose-700',
                         'warning' => 'bg-amber-100 text-amber-800',
                         'expired' => 'bg-slate-800 text-white',
@@ -102,14 +105,14 @@
                     <div class="flex justify-between"><dt class="text-slate-500">Sisa hari</dt><dd class="font-medium text-slate-900">
                         @if($batch->daysLeft() < 0) Lewat {{ abs($batch->daysLeft()) }} hari @else H-{{ $batch->daysLeft() }} @endif
                     </dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Status</dt><dd><span class="status-chip {{ $statusChipClass }}">{{ ucfirst($batch->status) }}</span></dd></div>
+                    <div class="flex justify-between"><dt class="text-slate-500">Status</dt><dd><span class="status-chip {{ $statusChipClass }}">{{ ucfirst($batch->shelfLifeLevel()) }}</span>@if($batch->status === 'clearance') <span class="status-chip bg-emerald-100 text-emerald-800">Clearance</span>@endif</dd></div>
                 </dl>
             </div>
 
             {{-- Danger zone --}}
             <div class="rounded-xl border border-rose-200 bg-white p-5">
                 <p class="text-sm font-semibold text-rose-700">Zona berbahaya</p>
-                <p class="mt-1 text-xs text-slate-500">Menghapus batch bersifat permanen dan tidak bisa dikembalikan.</p>
+                <p class="mt-1 text-xs text-slate-500">Menghapus batch bersifat permanen. Batch yang sudah memiliki riwayat transaksi tidak dapat dihapus.</p>
                 <form method="POST" action="{{ route('merchant.inventory.destroy', $batch) }}"
                       onsubmit="return confirm('Hapus batch {{ $batch->lot_number }}?');" class="mt-3">
                     @csrf

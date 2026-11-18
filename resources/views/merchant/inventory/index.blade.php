@@ -13,7 +13,7 @@
     <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @php
             $totalUnits = $batches->sum('qty_available');
-            $criticalCount = $batches->where('status', 'critical')->count();
+            $criticalCount = $batches->filter(fn ($b) => $b->shelfLifeLevel() === 'critical' && ! in_array($b->status, ['sold', 'wasted'], true))->count();
             $expiredCount = $batches->where('status', 'expired')->count();
             $totalValue = $batches->sum(fn($b) => $b->qty_available * $b->normal_price);
         @endphp
@@ -68,7 +68,8 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($batches as $batch)
                         @php
-                            $rowClass = match($batch->status) {
+                            $level = $batch->shelfLifeLevel();
+                            $rowClass = match($level) {
                                 'critical' => 'bg-rose-50/60',
                                 'warning' => 'bg-amber-50/60',
                                 'expired' => 'bg-slate-50',
@@ -80,7 +81,7 @@
                                 $batch->daysLeft() <= 3 => 'bg-amber-700 text-white',
                                 default => 'bg-slate-100 text-slate-600',
                             };
-                            $statusChipClass = match($batch->status) {
+                            $statusChipClass = match($level) {
                                 'critical' => 'bg-rose-100 text-rose-700',
                                 'warning' => 'bg-amber-100 text-amber-800',
                                 'expired' => 'bg-slate-800 text-white',
@@ -107,7 +108,12 @@
                                 </span>
                             </td>
                             <td class="px-4 py-3">
-                                <span class="status-chip {{ $statusChipClass }}">{{ ucfirst($batch->status) }}</span>
+                                <span class="status-chip {{ $statusChipClass }}">{{ ucfirst($level) }}</span>
+                                @if($batch->status === 'clearance')
+                                    <span class="status-chip bg-emerald-100 text-emerald-800">Clearance</span>
+                                @elseif(in_array($batch->status, ['sold', 'wasted'], true))
+                                    <span class="status-chip bg-slate-100 text-slate-600">{{ ucfirst($batch->status) }}</span>
+                                @endif
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="flex items-center gap-2 justify-end">

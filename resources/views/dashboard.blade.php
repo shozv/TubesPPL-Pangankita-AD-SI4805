@@ -40,7 +40,7 @@
             @php
                 $totalBatches = $batches->count();
                 $totalUnits = $batches->sum('qty_available');
-                $criticalCount = $batches->where('status', 'critical')->count();
+                $criticalCount = $batches->filter(fn ($b) => $b->shelfLifeLevel() === 'critical' && ! in_array($b->status, ['sold', 'wasted'], true))->count();
                 $expiredCount = $batches->where('status', 'expired')->count();
             @endphp
             <article class="rounded-xl border border-slate-200 bg-white p-5">
@@ -90,7 +90,7 @@
                         <tbody class="divide-y divide-slate-100">
                             @forelse($urgentBatches as $batch)
                                 @php
-                                    $rowClass = match($batch->status) {
+                                    $rowClass = match($batch->shelfLifeLevel()) {
                                         'critical' => 'bg-rose-50/60',
                                         'warning' => 'bg-amber-50/60',
                                         'expired' => 'bg-slate-50',
