@@ -18,7 +18,7 @@ Suite penuh terakhir (19 Nov 2026, branch `Arif` = `main` 13096c6 + nomor batch 
 | PBI | Sprint | Pemilik | Implementasi | Test | Visual | Status |
 |---|---|---|---|---|---|---|
 | 01 Batch & masa simpan | 1 | Arif | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
-| 02 FEFO | 1 | Arif | Dikeluarkan dari `main` (branch `fix/revert-pbi-02`), dimasukkan ulang lewat PR `Arif` | Lulus sebelum revert | Ya (headless Chrome) | Menunggu PR `Arif`; pemakaian checkout menunggu PBI-08 |
+| 02 FEFO | 1 | Arif | Ya (layanan; dipakai inventaris/dashboard) | Lulus | Ya (headless Chrome) | Selesai (test); pemakaian checkout menunggu PBI-08 |
 | 13 Verifikasi merchant | 1 | Farha | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
 | 03 Notifikasi kedaluwarsa | 2 | Arif | Ya; jadwal harian dinonaktifkan | Lulus (15 test) | Belum | Ditunda ke Sprint 2 |
 | 04 Aturan diskon | 2 | Andhika | Ya | 2 test merah (F-03) | Belum | Belum ditutup |
