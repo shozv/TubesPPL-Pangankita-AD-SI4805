@@ -10,6 +10,8 @@
 | Bergantung pada | PBI-01 |
 | Membuka jalan untuk | PBI-03 |
 
+> **Alur integrasi diulang (19 November 2026).** PBI-02 masuk `main` lewat push langsung (`a50214b`, perbaikan di `2f12ad5`). Branch `fix/revert-pbi-02` mengeluarkan `FefoService` dan `FefoServiceTest` dari `main`; inventaris dan dashboard kembali memakai urutan tanggal kedaluwarsa langsung di controller, dengan hasil yang sama. PBI-02 dimasukkan ulang sebagai commit baru di branch `Arif` dengan `git revert` commit tersebut, lalu diajukan lewat PR `Arif → main`.
+
 ## Tujuan
 
 Sistem mengurutkan dan mengalokasikan pengeluaran persediaan secara otomatis berdasarkan tanggal kedaluwarsa terdekat (First Expired, First Out) agar tidak ada stok mati di rak belakang.
