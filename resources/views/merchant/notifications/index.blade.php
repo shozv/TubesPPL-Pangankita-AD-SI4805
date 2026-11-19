@@ -85,6 +85,12 @@
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            @if($notification->batch_id)
+                                <a href="{{ route('merchant.inventory.index') }}"
+                                   class="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors">
+                                    Cek di Inventaris
+                                </a>
+                            @endif
 
                             @if(! $notification->is_read)
                                 <form method="POST" action="{{ route('notifications.read', $notification) }}">

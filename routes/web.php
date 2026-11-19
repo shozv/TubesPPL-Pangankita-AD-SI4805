@@ -5,7 +5,9 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\ClearanceCatalogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Merchant\BatchController;
 use App\Http\Controllers\Merchant\DiscountRuleController;
+use App\Http\Controllers\Merchant\ProductController;
 use App\Http\Controllers\MerchantRegistrationController;
 use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
@@ -33,7 +35,18 @@ Route::get('/katalog-clearance/{batch}', [ClearanceCatalogController::class, 'sh
 // PBI-06 & PBI-08 — Tambah ke keranjang belanja dengan validasi zero-tolerance expired batch
 Route::post('/keranjang/tambah/{batch}', [CartController::class, 'add'])->name('cart.add')->middleware('auth');
 
+// PBI-01 — Pengelolaan data batch dan masa simpan (menu Produk + Inventaris).
 Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant', 'merchant.verified'])->group(function () {
+    Route::get('/produk', [ProductController::class, 'index'])->name('products.index');
+    Route::post('/produk', [ProductController::class, 'store'])->name('products.store');
+
+    Route::get('/inventaris', [BatchController::class, 'index'])->name('inventory.index');
+    Route::get('/inventaris/buat', [BatchController::class, 'create'])->name('inventory.create');
+    Route::post('/inventaris', [BatchController::class, 'store'])->name('inventory.store');
+    Route::get('/inventaris/{batch}/ubah', [BatchController::class, 'edit'])->name('inventory.edit');
+    Route::put('/inventaris/{batch}', [BatchController::class, 'update'])->name('inventory.update');
+    Route::delete('/inventaris/{batch}', [BatchController::class, 'destroy'])->name('inventory.destroy');
+
     // PBI-04 — Konfigurasi aturan dynamic pricing bertingkat
     Route::resource('aturan-diskon', DiscountRuleController::class)
         ->names('discount-rules')
