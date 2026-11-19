@@ -2,7 +2,8 @@
 
 @section('title', 'Ubah Batch | PanganKita')
 @section('page-title', 'Ubah batch')
-@section('page-subtitle', 'Lot ' . $batch->lot_number . ' · ' . $batch->product->name)
+@section('page-subtitle', 'Batch ' . $batch->lot_number . ' · ' . $batch->product->name)
+@use('App\Services\BatchNumberService')
 
 @push('header-actions')
     <a href="{{ route('merchant.inventory.index') }}" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Kembali ke inventaris</a>
@@ -43,9 +44,16 @@
                         <p class="mt-1 text-xs text-slate-600">Produk tidak bisa dipindah. Bila salah produk, hapus batch ini lalu buat yang baru.</p>
                     </div>
                     <div>
-                        <label class="text-sm font-medium text-slate-700" for="lot_number">Nomor lot / batch</label>
-                        <input id="lot_number" type="text" name="lot_number" value="{{ old('lot_number', $batch->lot_number) }}" required maxlength="50" autocomplete="off" {!! $invalid('lot_number') !!} class="{{ $input('lot_number') }} font-mono">
-                        @error('lot_number') <p id="lot_number-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
+                        <span class="text-sm font-medium text-slate-700">Nomor batch</span>
+                        <p class="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-sm text-slate-800">{{ $batch->lot_number }}</p>
+                        <p class="mt-1 text-xs text-slate-600">
+                            {{ BatchNumberService::isSystemNumber($batch->lot_number) ? 'Dibuat sistem dan tidak dapat diubah.' : 'Dicatat manual sebelum penomoran otomatis; tetap dipakai dan tidak dapat diubah.' }}
+                        </p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-slate-700" for="manufacturer_lot">LOT produsen <span class="font-normal text-slate-600">(opsional)</span></label>
+                        <input id="manufacturer_lot" type="text" name="manufacturer_lot" value="{{ old('manufacturer_lot', $batch->manufacturer_lot) }}" placeholder="Sesuai kemasan, mis. L-231" maxlength="50" autocomplete="off" {!! $invalid('manufacturer_lot') !!} class="{{ $input('manufacturer_lot') }} font-mono placeholder:font-sans">
+                        @error('manufacturer_lot') <p id="manufacturer_lot-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
                     </div>
                 </div>
             </section>

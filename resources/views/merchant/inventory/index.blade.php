@@ -50,8 +50,8 @@
         <h2 id="judul-daftar-batch" class="sr-only">Daftar batch</h2>
         <div class="flex flex-wrap items-end gap-3 border-b border-slate-200 p-4">
             <div class="min-w-56 flex-1">
-                <label class="text-xs font-medium text-slate-600" for="cari-batch">Cari produk atau lot</label>
-                <input id="cari-batch" type="search" data-filter-key="text" placeholder="mis. roti, LOT-SUS-1102"
+                <label class="text-xs font-medium text-slate-600" for="cari-batch">Cari produk atau nomor batch</label>
+                <input id="cari-batch" type="search" data-filter-key="text" placeholder="mis. roti, BKY-20261119"
                        class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-700">
             </div>
             @if ($categories->isNotEmpty())
@@ -82,7 +82,7 @@
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
                     <tr>
                         <th scope="col" class="px-4 py-3 font-medium">Produk</th>
-                        <th scope="col" class="px-4 py-3 font-medium">Lot</th>
+                        <th scope="col" class="px-4 py-3 font-medium">No. batch</th>
                         <th scope="col" class="px-4 py-3 text-right font-medium">Qty</th>
                         <th scope="col" class="px-4 py-3 text-right font-medium">Harga pokok</th>
                         <th scope="col" class="px-4 py-3 text-right font-medium">Harga normal</th>
@@ -114,14 +114,19 @@
                             $categoryName = $batch->product->category?->name;
                         @endphp
                         <tr class="{{ $rowClass }}"
-                            data-filter-text="{{ mb_strtolower($batch->product->name . ' ' . $batch->lot_number . ' ' . ($categoryName ?? '')) }}"
+                            data-filter-text="{{ mb_strtolower($batch->product->name . ' ' . $batch->lot_number . ' ' . $batch->manufacturer_lot . ' ' . ($categoryName ?? '')) }}"
                             data-category="{{ mb_strtolower($categoryName ?? '') }}"
                             data-level="{{ $level }}">
                             <td class="px-4 py-3">
                                 <p class="whitespace-nowrap font-medium text-slate-900">{{ $batch->product->name }}</p>
                                 <p class="text-xs text-slate-600">{{ $categoryName ?? 'Tanpa kategori' }} · {{ $batch->product->unit }}</p>
                             </td>
-                            <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">{{ $batch->lot_number }}</td>
+                            <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">
+                                {{ $batch->lot_number }}
+                                @if ($batch->manufacturer_lot)
+                                    <span class="block font-sans text-slate-600">LOT produsen {{ $batch->manufacturer_lot }}</span>
+                                @endif
+                            </td>
                             <td class="px-4 py-3 text-right tabular-nums text-slate-700">{{ rtrim(rtrim($batch->qty_available, '0'), '.') }}</td>
                             <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700">Rp{{ number_format((float) $batch->cost_price, 0, ',', '.') }}</td>
                             <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700">Rp{{ number_format((float) $batch->normal_price, 0, ',', '.') }}</td>
@@ -164,7 +169,7 @@
                         <tr>
                             <td colspan="10" class="px-4 py-12 text-center text-sm text-slate-600">
                                 <p class="font-medium text-slate-800">Belum ada batch tercatat.</p>
-                                <p class="mt-1">Catat stok masuk lengkap dengan nomor lot dan tanggal kedaluwarsa.</p>
+                                <p class="mt-1">Catat stok masuk beserta tanggal kedaluwarsa; nomor batch dibuat sistem.</p>
                                 <a href="{{ route('merchant.inventory.create') }}" class="mt-3 inline-flex rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Tambah batch</a>
                             </td>
                         </tr>
