@@ -10,7 +10,6 @@ use App\Http\Controllers\Merchant\DiscountRuleController;
 use App\Http\Controllers\Merchant\ProductController;
 use App\Http\Controllers\MerchantRegistrationController;
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\PublicCatalogController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -29,11 +28,8 @@ Route::post('/daftar-merchant', [MerchantRegistrationController::class, 'store']
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('auth');
 
-// PBI-07 — Pencarian, Filter Diskon, dan Sortir Toko Terdekat (Proximity Filter)
-Route::get('/katalog', [PublicCatalogController::class, 'index'])->name('public.catalog.index');
-
 // PBI-05 & PBI-06 — Katalog Publik Pangan Clearance & Zero-Tolerance Delisting
-Route::get('/katalog-clearance', [PublicCatalogController::class, 'index'])->name('catalog.clearance');
+Route::get('/katalog-clearance', [ClearanceCatalogController::class, 'index'])->name('catalog.clearance');
 Route::get('/katalog-clearance/{batch}', [ClearanceCatalogController::class, 'show'])->name('catalog.clearance.show');
 
 // PBI-06 & PBI-08 — Tambah ke keranjang belanja dengan validasi zero-tolerance expired batch
