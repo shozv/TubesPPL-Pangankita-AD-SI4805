@@ -256,7 +256,73 @@
     });
   }
 
+  /* ---------------------------------------------------------------- pratinjau masa simpan */
+
+  var LEVELS = {
+    expired: ['Expired', 'bg-slate-800 text-white', 'Tanggal sudah lewat. Batch kedaluwarsa tidak dijual.'],
+    critical: ['Critical', 'bg-rose-100 text-rose-700', 'Sisa 3 hari atau kurang: masuk prioritas jual.'],
+    warning: ['Warning', 'bg-amber-100 text-amber-800', 'Sisa 4 sampai 7 hari: masuk masa peringatan.'],
+    normal: ['Normal', 'bg-slate-100 text-slate-700', 'Sisa lebih dari 7 hari.'],
+  };
+
+  function wireShelfPreview() {
+    document.querySelectorAll('[data-shelf-preview]').forEach(function (box) {
+      var field = document.querySelector(box.getAttribute('data-shelf-preview'));
+      if (!field) return;
+      var today = new Date(box.getAttribute('data-today') + 'T00:00:00Z');
+      function render() {
+        var daysEl = box.querySelector('[data-preview-days]');
+        var levelEl = box.querySelector('[data-preview-level]');
+        var noteEl = box.querySelector('[data-preview-note]');
+        if (!field.value) {
+          daysEl.textContent = 'Pilih tanggal';
+          levelEl.innerHTML = '<span class="text-slate-600">–</span>';
+          return;
+        }
+        var target = new Date(field.value + 'T00:00:00Z');
+        var days = Math.round((target - today) / 86400000);
+        var key = days < 0 ? 'expired' : days <= 3 ? 'critical' : days <= 7 ? 'warning' : 'normal';
+        daysEl.textContent = days < 0 ? 'Lewat ' + Math.abs(days) + ' hari' : 'H-' + days;
+        var chip = document.createElement('span');
+        chip.className = 'status-chip ' + LEVELS[key][1];
+        chip.textContent = LEVELS[key][0];
+        levelEl.replaceChildren(chip);
+        noteEl.textContent = LEVELS[key][2];
+      }
+      field.addEventListener('input', render);
+      field.addEventListener('change', render);
+      render();
+    });
+  }
+
+  /* ---------------------------------------------------------------- pratinjau nomor batch */
+
+  // Hanya pratinjau awalan; nomor urut final diberikan server saat batch disimpan (TD-09).
+  function wireBatchNumberPreview() {
+    document.querySelectorAll('[data-batch-preview]').forEach(function (box) {
+      var select = document.querySelector(box.getAttribute('data-batch-preview'));
+      if (!select) return;
+      var empty = box.querySelector('[data-batch-empty]');
+      var code = box.querySelector('[data-batch-code]');
+      var seq = box.querySelector('[data-batch-seq]');
+      var source = box.querySelector('[data-batch-source]');
+      function render() {
+        var option = select.options[select.selectedIndex];
+        var prefix = option ? option.getAttribute('data-batch-prefix') : null;
+        empty.hidden = !!prefix;
+        code.hidden = !prefix;
+        seq.hidden = !prefix;
+        code.textContent = prefix ? prefix + '-' : '';
+        source.textContent = prefix ? 'Kode dari kategori ' + option.getAttribute('data-category') + '. ' : '';
+      }
+      select.addEventListener('change', render);
+      render();
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    wireShelfPreview();
+    wireBatchNumberPreview();
     wireDialogs();
     wireConfirm();
     wireDrawer();
