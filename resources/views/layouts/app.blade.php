@@ -34,49 +34,56 @@
                 <div class="leading-tight">
                     <div class="text-base font-semibold text-slate-900">PanganKita</div>
                     <div class="text-xs text-slate-500">
-                        @if(auth()->user()->role === 'admin') Panel Admin
-                        @else Panel Penjual
-                        @endif
+                        @auth
+                            @if(auth()->user()->role === 'admin') Panel Admin
+                            @elseif(auth()->user()->isMerchant()) Panel Penjual
+                            @else Pengguna
+                            @endif
+                        @else
+                            Tamu
+                        @endauth
                     </div>
                 </div>
             </div>
 
             {{-- Navigation --}}
             <nav aria-label="Navigasi panel" class="flex-1 space-y-6 overflow-y-auto px-3 py-5">
-                @if(auth()->user()->isMerchant())
-                <div>
-                    <p class="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Penjual</p>
-                    <div class="space-y-1" role="group" aria-label="Menu Penjual">
-                        <a href="{{ url('/dashboard') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('dashboard') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Dashboard</a>
-                        <a href="{{ route('merchant.inventory.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('merchant/inventaris*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Inventaris FEFO</a>
-                        <a href="{{ route('merchant.products.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('merchant/produk*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Produk</a>
-                        <a href="{{ route('merchant.discount-rules.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('merchant/aturan-diskon*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Aturan Diskon</a>
-                        @php $unreadSidebarCount = \App\Models\Notification::where('user_id', auth()->id())->where('is_read', false)->count(); @endphp
-                        <a href="{{ route('notifications.index') }}" class="flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('notifikasi*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">
-                            <span>Notifikasi</span>
-                            @if($unreadSidebarCount > 0)
-                                <span class="status-chip bg-rose-600 text-white" aria-label="{{ $unreadSidebarCount }} belum dibaca">{{ $unreadSidebarCount }}</span>
-                            @endif
-                        </a>
+                @auth
+                    @if(auth()->user()->isMerchant())
+                    <div>
+                        <p class="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Penjual</p>
+                        <div class="space-y-1" role="group" aria-label="Menu Penjual">
+                            <a href="{{ url('/dashboard') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('dashboard') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Dashboard</a>
+                            <a href="{{ route('merchant.inventory.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('merchant/inventaris*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Inventaris FEFO</a>
+                            <a href="{{ route('merchant.products.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('merchant/produk*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Produk</a>
+                            <a href="{{ route('merchant.discount-rules.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('merchant/aturan-diskon*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Aturan Diskon</a>
+                            @php $unreadSidebarCount = \App\Models\Notification::where('user_id', auth()->id())->where('is_read', false)->count(); @endphp
+                            <a href="{{ route('notifications.index') }}" class="flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('notifikasi*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">
+                                <span>Notifikasi</span>
+                                @if($unreadSidebarCount > 0)
+                                    <span class="status-chip bg-rose-600 text-white" aria-label="{{ $unreadSidebarCount }} belum dibaca">{{ $unreadSidebarCount }}</span>
+                                @endif
+                            </a>
+                        </div>
                     </div>
-                </div>
-                @endif
+                    @endif
 
-                @if(auth()->user()->role === 'admin')
-                <div>
-                    <p class="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Admin</p>
-                    <div class="space-y-1" role="group" aria-label="Menu Admin">
-                        <a href="{{ url('/dashboard') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('dashboard') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Dashboard</a>
-                        @php $pendingMerchants = \App\Models\Merchant::where('verification_status', \App\Models\Merchant::STATUS_PENDING)->count(); @endphp
-                        <a href="{{ route('admin.merchants.index') }}" class="flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('admin/verifikasi-merchant*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">
-                            <span>Verifikasi Merchant</span>
-                            @if($pendingMerchants > 0)
-                                <span class="status-chip bg-amber-100 text-amber-800" aria-label="{{ $pendingMerchants }} menunggu">{{ $pendingMerchants }}</span>
-                            @endif
-                        </a>
+                    @if(auth()->user()->role === 'admin')
+                    <div>
+                        <p class="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Admin</p>
+                        <div class="space-y-1" role="group" aria-label="Menu Admin">
+                            <a href="{{ url('/dashboard') }}" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('dashboard') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">Dashboard</a>
+                            @php $pendingMerchants = \App\Models\Merchant::where('verification_status', \App\Models\Merchant::STATUS_PENDING)->count(); @endphp
+                            <a href="{{ route('admin.merchants.index') }}" class="flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-900 {{ request()->is('admin/verifikasi-merchant*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600' }}">
+                                <span>Verifikasi Merchant</span>
+                                @if($pendingMerchants > 0)
+                                    <span class="status-chip bg-amber-100 text-amber-800" aria-label="{{ $pendingMerchants }} menunggu">{{ $pendingMerchants }}</span>
+                                @endif
+                            </a>
+                        </div>
                     </div>
-                </div>
-                @endif
+                    @endif
+                @endauth
 
                 {{-- PBI-05: Menu Akses Katalog Clearance Publik --}}
                 <div>
@@ -92,19 +99,25 @@
 
             {{-- User info --}}
             <div class="border-t border-slate-200 p-3">
-                <div class="flex items-center gap-3 rounded-lg px-3 py-2">
-                    <span aria-hidden="true" class="flex size-9 items-center justify-center rounded-full bg-slate-200 text-xs font-semibold text-slate-700">
-                        {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
-                    </span>
-                    <div class="min-w-0 leading-tight">
-                        <div class="truncate text-sm font-medium text-slate-800">{{ auth()->user()->name }}</div>
-                        <div class="truncate text-xs text-slate-500">{{ auth()->user()->role }}</div>
+                @auth
+                    <div class="flex items-center gap-3 rounded-lg px-3 py-2">
+                        <span aria-hidden="true" class="flex size-9 items-center justify-center rounded-full bg-slate-200 text-xs font-semibold text-slate-700">
+                            {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
+                        </span>
+                        <div class="min-w-0 leading-tight">
+                            <div class="truncate text-sm font-medium text-slate-800">{{ auth()->user()->name }}</div>
+                            <div class="truncate text-xs text-slate-500">{{ auth()->user()->role }}</div>
+                        </div>
                     </div>
-                </div>
-                <form method="POST" action="/logout" class="mt-1 px-3">
-                    @csrf
-                    <button type="submit" class="text-xs font-medium text-slate-500 hover:text-slate-700 hover:underline">Keluar</button>
-                </form>
+                    <form method="POST" action="/logout" class="mt-1 px-3">
+                        @csrf
+                        <button type="submit" class="text-xs font-medium text-slate-500 hover:text-slate-700 hover:underline">Keluar</button>
+                    </form>
+                @else
+                    <div class="px-3 py-2">
+                        <a href="{{ route('login') }}" class="block w-full text-center rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800">Masuk</a>
+                    </div>
+                @endauth
             </div>
         </aside>
 
