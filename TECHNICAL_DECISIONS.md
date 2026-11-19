@@ -27,7 +27,7 @@ Keputusan berstatus *Berlaku* tidak diubah sepihak. Usulkan perubahan (issue/PR)
 - **Keputusan:** FK `order_items.batch_id` diubah dari CASCADE ke **RESTRICT** (migration `2026_11_19_000001_restrict_order_items_batch_fk.php`). Pengecekan di `BatchController::destroy` (transaksi + `lockForUpdate()` + `orderItems()->exists()` untuk status order apa pun) hanya memberi pesan ramah dan menutup race; `QueryException` SQLSTATE 23000 ditangkap sebagai pengaman terakhir. Tanpa SoftDeletes.
 - **Alasan:** snapshot `order_items` (qty, `unit_price`, `unit_cost`) adalah dasar laporan PBI-14/15; ERD tanpa `deleted_at` dan unique `(product_id, lot_number)` akan bentrok dengan soft delete.
 - **Dampak:** batch yang pernah masuk order tidak bisa dihapus; merchant diarahkan mengubah qty menjadi 0. `lockForUpdate()` efektif di MySQL/InnoDB, SQLite mengabaikannya.
-- **Status:** Berlaku di kode; **migration belum dijalankan di MySQL, menunggu persetujuan PM/tim**.
+- **Status:** Berlaku. Migration sudah dijalankan dan terverifikasi (`RESTRICT`) di database lokal MariaDB pada 19 November 2026; database bersama/produksi menunggu persetujuan PM/tim.
 
 ## TD-05 — Edit batch (PBI-01)
 - **Keputusan:** update boleh `qty_available >= 0` (0 → `sold` lewat `evaluateBatch`); store tetap `> 0`. Batch expired: field non-tanggal boleh dikoreksi, `expiry_date` dikunci (koreksi hanya lewat persetujuan Admin, fiturnya belum dibangun). Batch `wasted` tidak bisa diedit.
@@ -40,3 +40,15 @@ Keputusan berstatus *Berlaku* tidak diubah sepihak. Usulkan perubahan (issue/PR)
 - **Alasan:** mencegah regresi lintas anggota saat banyak orang mengubah repo yang sama.
 - **Dampak:** perubahan pada logika milik PBI orang lain mengikuti aturan koordinasi di [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
 - **Status:** Berlaku.
+
+## TD-07 — Design skills project-level (UI)
+- **Keputusan:** dua skill tambahan dipasang di `.claude/skills/` proyek (bukan global): Vercel `web-design-guidelines` (aturan dipatok lokal pada commit `434b7f9`, ditambah `pangankita-overrides.md`; tanpa fetch dari internet) dan Anthropic `frontend-design` (SKILL.md asli, tidak diubah). Stageshow dan Kubai Icons tidak dipasang. Urutan prioritas: Proposal/PRD → DESIGN.md → mockup → antislop → frontend-design → web-design-guidelines. Frontend-design hanya untuk layar/komponen baru tanpa mockup; web-design-guidelines untuk review kode UI sebelum merge. Pola titik tengah, sentence case, uppercase header tabel, dan font Inter tetap sesuai DESIGN.md.
+- **Alasan:** aturan Vercel yang diambil live tidak dipatok versinya (risiko perubahan diam-diam dan prompt injection) dan memuat aturan React/Next.js serta Title Case yang tidak cocok untuk Blade berbahasa Indonesia. Frontend-design mendorong "aesthetic risk" yang bisa bertentangan dengan identitas visual yang sudah disepakati. Stageshow berbasis React untuk ilustrasi pemasaran; lisensi Kubai Icons *source-available* dan gayanya (glow, gradasi, hover-morph) bertentangan dengan DESIGN.md.
+- **Dampak:** lisensi asli dan `SOURCE.md` (repo, commit, hash) ada di tiap folder skill. Memperbarui salinan aturan Vercel atau mengganti skill mengikuti prosedur perubahan di atas. Tidak ada dependensi aplikasi yang ditambahkan.
+- **Status:** Berlaku sejak 19 November 2026.
+
+## TD-08 — Aset UI bersama tanpa build step
+- **Keputusan:** gaya hasil mockup (DESIGN.md, eksperimen referensi Zoho) diterapkan ke Laravel lewat `resources/views/partials/head-assets.blade.php` (Tailwind CDN + token tema: radius kecil, tanpa bayangan, netral kebiruan), `public/css/pangankita.css`, dan `public/js/pangankita.js`. Perilaku UI dipasang lewat atribut `data-*` (`data-confirm`, `data-dialog-open`, `data-drawer-toggle`, `data-password-toggle`, `data-filter-scope`, `data-shelf-preview`), bukan skrip inline per view. Kotak akun demo di login hanya dirender saat `APP_ENV=local`.
+- **Alasan:** presentasi progres Sprint 1 membutuhkan tampilan yang konsisten dengan mockup tanpa menambah pipeline Vite; Tailwind CDN sudah dipakai aplikasi (pengecualian prototipe di DESIGN.md).
+- **Dampak:** view lain cukup memakai `@include('partials.head-assets')` atau `layouts.app`. Token tema mengubah warna `slate-50..300` dan radius untuk seluruh halaman yang memakai layout. Migrasi ke Vite untuk produksi tetap rekomendasi terbuka (DESIGN.md).
+- **Status:** Berlaku sejak 19 November 2026.

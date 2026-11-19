@@ -1,30 +1,30 @@
 # Status Proyek PanganKita
 
-Sumber status bersama tim. Terakhir diperbarui: 18 November 2026, setelah Batch 1. Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
+Sumber status bersama tim. Terakhir diperbarui: 19 November 2026, setelah penerapan UI Sprint 1 ke Laravel. Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
 
 Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual** = diverifikasi di browser dan dibanding mockup (proposal asli dan mockup tidak ada di repo, jadi kesesuaian mockup belum dapat dinilai); **Selesai** = kriteria penerimaan terpenuhi berdasarkan test.
 
 ## Ringkasan Sprint
 | Sprint | PBI | Status |
 |---|---|---|
-| 1 | 01, 02, 13 | Selesai secara fungsional (62 test Sprint 1 lulus, 0 gagal); tampilan belum diverifikasi |
+| 1 | 01, 02, 13 | Selesai secara fungsional (62 test Sprint 1 lulus, 0 gagal); UI baru diverifikasi di headless Chrome (lihat Batch UI Sprint 1) |
 | 2 | 03, 04, 05, 06, 07 | Belum diselesaikan: kode ada, ada test merah |
 | 3 | 08, 09, 10, 11 | Belum dimulai (hanya `CartController::add`) |
 | 4 | 12, 14, 15 | Belum dimulai (hanya model/migration review dan dispute) |
 
-Suite penuh terakhir: **100 lulus, 9 gagal** (342 assertion). Kesembilan kegagalan di luar Sprint 1 dan menjadi **baseline** (lihat bug F-01, F-03).
+Suite penuh terakhir (19 Nov 2026, setelah Batch UI Sprint 1): **106 lulus, 3 gagal** (357 assertion). Ketiganya di luar Sprint 1 dan menjadi **baseline** baru: 1 test katalog mencari label "Hemat 50%" yang tidak ada di `public/catalog.blade.php` (PBI-05/07), 2 test aturan diskon mendapat 403 (F-03). Baseline sebelumnya 100 lulus / 9 gagal.
 
 ## Status per PBI
 | PBI | Sprint | Pemilik | Implementasi | Test | Visual | Status |
 |---|---|---|---|---|---|---|
-| 01 Batch & masa simpan | 1 | Arif | Ya | Lulus | Belum | Selesai (test) |
-| 02 FEFO | 1 | Arif | Ya (layanan; dipakai inventaris/dashboard) | Lulus | Belum | Selesai (test); pemakaian checkout menunggu PBI-08 |
-| 13 Verifikasi merchant | 1 | Farha | Ya | Lulus | Belum | Selesai (test) |
+| 01 Batch & masa simpan | 1 | Arif | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
+| 02 FEFO | 1 | Arif | Ya (layanan; dipakai inventaris/dashboard) | Lulus | Ya (headless Chrome) | Selesai (test); pemakaian checkout menunggu PBI-08 |
+| 13 Verifikasi merchant | 1 | Farha | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
 | 03 Notifikasi kedaluwarsa | 2 | Arif | Ya | Lulus (15 test menurut docs lama; ikut suite) | Belum | Belum ditutup |
 | 04 Aturan diskon | 2 | Andhika | Ya | 2 test merah (F-03) | Belum | Belum ditutup |
-| 05 Katalog clearance | 2 | Andhika | Ya | Test katalog merah (F-01) | Belum | Belum ditutup |
-| 06 Auto-delisting | 2 | Andhika | Ya | Test katalog merah (F-01) | Belum | Belum ditutup |
-| 07 Cari/filter/jarak | 2 | Aqil | Ya | 4 test merah (F-01) | Belum | Belum ditutup |
+| 05 Katalog clearance | 2 | Andhika | Ya | 1 test merah (label "Hemat"; F-01 sudah diperbaiki) | Belum | Belum ditutup |
+| 06 Auto-delisting | 2 | Andhika | Ya | Lulus setelah F-01 diperbaiki | Belum | Belum ditutup |
+| 07 Cari/filter/jarak | 2 | Aqil | Ya | Lulus setelah F-01 diperbaiki | Belum | Belum ditutup |
 | 08 Keranjang & checkout | 3 | Aqil | Sebagian (tambah ke keranjang) | Tidak ada | — | Belum selesai |
 | 09 Payment & webhook | 3 | Aqil | Tidak | — | — | Belum dimulai |
 | 10 Serah terima QR/OTP | 3 | Arvi | Tidak | — | — | Belum dimulai |
@@ -44,14 +44,34 @@ Suite penuh terakhir: **100 lulus, 9 gagal** (342 assertion). Kesembilan kegagal
 - File berubah: `app/Http/Controllers/Merchant/BatchController.php`, `app/Http/Requests/UpdateBatchRequest.php`, `app/Models/Batch.php`, `app/Services/FefoService.php`, `app/Http/Middleware/EnsureMerchantVerified.php` (baru), `bootstrap/app.php`, `routes/web.php`, `resources/views/{dashboard,merchant/inventory/index,merchant/inventory/edit}.blade.php`, `database/migrations/2026_11_19_000001_restrict_order_items_batch_fk.php` (baru), tiga berkas test di `tests/Feature/`.
 - Dokumentasi tim (README, CLAUDE, PROJECT_STATUS, TEAM_RESPONSIBILITIES, TECHNICAL_DECISIONS, CONTRIBUTION_GUIDELINES, DEVELOPMENT_GUIDELINES) ikut belum di-commit.
 
+**Persiapan uji manual Sprint 1 (19 November 2026, lingkungan lokal).** Diagnosis tiga error awal: (1) peringatan `Module "openssl" is already loaded` karena `php.ini` XAMPP memuat OpenSSL dua kali (`extension=openssl` dan `extension=php_openssl.dll`); (2) `Unknown database 'pangankita'` karena database belum dibuat; (3) `Migration table not found` dan `Table 'pangankita.sessions' doesn't exist` karena migration belum pernah dijalankan padahal `SESSION_DRIVER=database`. Perbaikan: duplikat OpenSSL dinonaktifkan di `php.ini` lokal (di luar repo, dengan cadangan); `php artisan migrate` dijalankan pada database kosong. Hasil: 18 migration Ran, 22 tabel, `/login` dan `/daftar-merchant` HTTP 200, test Sprint 1 tetap 62 lulus, suite penuh tetap 100 lulus / 9 gagal. Data demo (`php artisan db:seed`) belum dijalankan. Catatan: `php artisan migrate --pretend` tetap membuat tabel `migrations` kosong pada database yang belum dimigrasi.
+
+**Mockup UI — perbaikan antislop (selesai 19 November 2026).** Mockup **selesai dan siap menjadi acuan implementasi UI**; ini bukan status PBI aplikasi (kolom Visual di tabel PBI tetap "Belum" sampai halaman Laravel diverifikasi di browser).
+- Lokasi: `../mockup/` (di luar repo Git): 18 halaman HTML, `assets/mock.css`, `assets/mock.js`, laporan `anti-slop/audit-001-2026-11-19.md` dan `audit-002-2026-11-19.md`. Arah desain: [DESIGN.md](DESIGN.md) (Desktop-First, tablet dan mobile tetap didukung).
+- Hasil audit-002: 13/13 temuan PASS; R-40 (Tailwind Play CDN) BLOCKED sebagai pengecualian prototipe. Verifikasi otomatis: pemeriksa struktur 0 masalah, tata letak 54/54 PASS (1440/820/390 px), 0 error console, 32/32 alur klik terskrip PASS.
+- Kode aplikasi Laravel tidak berubah (diperiksa lewat `git status`/`git diff`: hanya berkas dokumentasi).
+
+**Design skills project-level (19 November 2026).** `web-design-guidelines` (Vercel, aturan dipatok lokal + `pangankita-overrides.md`) dan `frontend-design` (Anthropic, tidak diubah) dipasang di `.claude/skills/`; Stageshow dan Kubai Icons tidak dipasang. Keputusan dan urutan prioritas: TD-07; cara pakai: [CLAUDE.md](CLAUDE.md). Bukan pekerjaan PBI; kode aplikasi tidak berubah.
+
+**Eksperimen gaya mockup ala Zoho Inventory (19 November 2026, mockup saja).** Bahasa visual referensi (sudut hampir siku, tanpa bayangan, border kebiruan, tab bergaris bawah, hero peach → putih, sub-navigasi sticky) diterapkan ke 18 halaman lewat token `assets/tailwind-theme.js`, `mock.css`, `mock.js`, serta edit tertarget di katalog, index, dan dashboard. Identitas PanganKita tetap. Verifikasi: pemeriksa struktur 0 masalah, tata letak 54/54 PASS, 0 error console, 32/32 klik-uji PASS, screenshot diperiksa (1440/820/390). Cadangan sebelum eksperimen ada di scratchpad sesi (sementara). **Menunggu keputusan tim** sebelum diterapkan ke UI Laravel; detail di [DESIGN.md](DESIGN.md) "Eksperimen gaya referensi". Lanjutan: `login.html` ditata ulang ke pola halaman masuk umum (panel merek dengan contoh harga H-7/H-3/H-1, tombol tampilkan kata sandi, dialog "Lupa kata sandi?" yang menjelaskan reset belum masuk lingkup proposal, tautan daftar di kanan atas, pintasan mockup dipindah ke bawah); verifikasi ulang: 0 masalah struktur, 54/54 tata letak, 0 error console, 33/33 klik-uji, screenshot 1440/820/390 diperiksa. Bila diterapkan ke `auth/login.blade.php`, perhatikan S-01.
+
+**Batch UI Sprint 1 — penerapan gaya mockup ke Laravel (19 November 2026).** Atas permintaan PM untuk presentasi progres. Cakupan: autentikasi (login, daftar merchant; di luar hitungan PBI tetapi wajib ada), PBI-01 (dashboard, inventaris, tambah/ubah batch, produk), PBI-02 (urutan FEFO di dashboard/inventaris), PBI-13 (verifikasi merchant admin, menu terkunci untuk merchant pending/rejected). PBI-13 milik Farha: yang diubah hanya view dan teks pesan validasi, logika tidak berubah; perlu diinformasikan ke Farha.
+- Aset bersama baru (TD-08): `resources/views/partials/head-assets.blade.php` (Tailwind CDN + token tema), `public/css/pangankita.css`, `public/js/pangankita.js` (laci menu ponsel/tablet, dialog konfirmasi, tampilkan kata sandi, filter tabel, pratinjau masa simpan).
+- View berubah: `layouts/app.blade.php` (+ `layouts/partials/nav.blade.php` baru), `auth/login`, `auth/register-merchant`, `dashboard`, `merchant/inventory/{index,create,edit}` (+ `_shelf-preview` baru), `merchant/products/index`, `admin/merchants/index`. Backend: hanya `RegisterMerchantRequest::messages()` (pesan Indonesia).
+- Bug ikut diperbaiki: konfirmasi hapus batch bisa terlewati bila nomor lot berisi tanda kutip (sekarang dialog lewat `data-confirm`, teks di-escape Blade); tidak ada navigasi di layar < 1024 px (sekarang tombol Menu + laci); merchant pending mendapat 403 saat membuka menu jual (sekarang menu tampil terkunci); "Lupa sandi?" tautan mati (sekarang dialog penjelasan); chip "Lewat n hari" salah warna di dashboard; "Nilai modal" dihitung dari harga jual (sekarang harga pokok, batch sold/wasted tidak dihitung); pesan validasi daftar merchant berbahasa Inggris; panel/role "Panel Penjual" tampil untuk pembeli; dashboard admin/pembeli kosong (sekarang ringkasan verifikasi dan tautan katalog).
+- Test: Sprint 1 62 lulus; suite penuh 106 lulus / 3 gagal (sebelumnya 100/9). F-01 ikut terselesaikan karena layout dibuat aman untuk tamu; katalog tamu kini HTTP 200 (dicek dengan curl).
+- Verifikasi browser (headless Chrome, server lokal dengan database SQLite sementara di luar repo; MySQL tidak disentuh): 57/57 cek lulus, 0 error console. Meliputi tata letak tanpa overflow di 1440/820/390 px untuk 13 halaman, login benar/salah, tampilkan sandi, dialog lupa sandi, laci menu + Escape, filter inventaris, hapus batch (batal dan konfirmasi, termasuk lot bertanda kutip), simpan batch, pratinjau H-n, menu terkunci merchant pending, tolak tanpa alasan (diblokir), tolak dan setujui dengan konfirmasi, error validasi daftar merchant. Screenshot diperiksa manual. Belum diuji: perangkat fisik, pembaca layar, unggah berkas sukses lewat browser (dicakup feature test).
+- Lanjutan (19 Nov 2026): panel kiri login ditata ulang mengacu referensi gaya halaman masuk (latar hijau tua dengan satu cahaya lembut, judul besar, garis waktu harga Normal → H-7 → H-3 → H-1 langsung di atas latar, menggantikan kartu putih dengan grafik batang yang terasa seperti widget tempelan, strip "Diurus sistem"). Testimoni dan logo pelanggan dari referensi tidak ditiru karena tidak ada data nyata. Angka diskon disamakan dengan aturan default aplikasi (25/50/70%). Kontras teks terendah 4,81:1. Screenshot diperiksa di 1024×768, 1280×800, 1366×768, 1440×900, 1920×1080; test Sprint 1 tetap 62 lulus, suite penuh 106/3.
+- Catatan demo: database MySQL lokal sudah berisi akun seeder tetapi belum ada produk/batch; data contoh bisa diisi lewat form atau `php artisan db:seed --class=DemoSeeder` (perlu persetujuan sesuai aturan tim).
+
 ## Rencana Batch 2 — Sprint 2: PBI-03 sampai 07
 Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test kolektif. Pekerjaan teridentifikasi: F-01, F-03, F-02, F-09/F-10; PBI-03 periksa apakah halaman notifikasi perlu dihubungkan (rute `/notifikasi` mengembalikan JSON menurut komentar di `routes/web.php`, belum diverifikasi); cocokkan kriteria `docs/backlog/PBI-03..07` dengan kode dan test. Bukan lingkup Batch 2: PBI-08 ke atas.
 
 ## Bug dan temuan terbuka
 | ID | Sev. | Ringkasan | Keterangan |
 |---|---|---|---|
-| S-01 | High (keamanan) | Kredensial demo tertanam di source | Kata sandi demo literal ada di `database/seeders/UserSeeder.php` (baris 27) dan tombol "Masuk sebagai demo" di `resources/views/auth/login.blade.php` (baris ~80–88). Bila seeder demo dijalankan di lingkungan bersama/produksi, akun dengan kata sandi yang dapat ditebak aktif dan tombolnya membocorkannya. Belum diperbaiki (di luar pekerjaan dokumentasi); perlu keputusan tim (mis. hanya aktif saat `APP_ENV=local`) |
-| F-01 | Critical | `/katalog` dan `/katalog-clearance` crash 500 untuk tamu | `layouts/app.blade.php` memakai `auth()->user()` tanpa `@auth`. Diduga penyebab 7 test katalog merah (disimpulkan dari pesan error yang sama, belum dicek satu per satu) |
+| S-01 | High (keamanan) | Kredensial demo tertanam di source | Kata sandi demo literal ada di `database/seeders/UserSeeder.php` (baris 27) dan tombol "Masuk sebagai demo" di `resources/views/auth/login.blade.php` (baris ~80–88). Bila seeder demo dijalankan di lingkungan bersama/produksi, akun dengan kata sandi yang dapat ditebak aktif dan tombolnya membocorkannya. Sebagian ditangani 19 Nov 2026: kotak akun demo di halaman login kini hanya tampil saat `APP_ENV=local` dan hanya mengisi form. Kata sandi seeder tetap literal; perlu keputusan tim untuk seeder produksi |
+| F-01 | Critical → diperbaiki 19 Nov 2026 | `/katalog` dan `/katalog-clearance` crash 500 untuk tamu | Layout kini mendukung tamu (header publik tanpa sidebar). Tamu mendapat HTTP 200; 6 dari 7 test katalog kini lulus. Sisa 1 test gagal karena label "Hemat 50%" tidak ada di view katalog publik (milik PBI-05/07), bukan crash |
 | F-03 | Medium | 2 test aturan diskon (update/hapus) 403 | Dugaan penyebab dari kode: `Route::resource('aturan-diskon')` menghasilkan parameter `aturan_diskon`, tidak cocok dengan `DiscountRule $discountRule`. Usul: `->parameters(['aturan-diskon' => 'discountRule'])`; belum diuji |
 | F-02 | High | Katalog tidak memfilter merchant `verified` | `PublicCatalogController` |
 | F-07 | High | `CheckoutService`, `PaymentService`, `ImpactCalculator`, rute webhook belum ada | Sprint 3/4 |
@@ -64,7 +84,15 @@ Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test k
 | D-01 | Info | `docs/README.md` memuat catatan teknis; tabel status lamanya diganti tautan ke berkas ini | Selesai |
 
 ## Tertunda
-- Menjalankan migration FK RESTRICT di MySQL: butuh persetujuan PM/tim (`php artisan migrate --pretend` dulu).
+- ~~Menjalankan migration FK RESTRICT di MySQL~~: **selesai pada 19 November 2026** di database lokal `pangankita` (MariaDB 10.4.32, XAMPP). Seluruh 18 migration berjalan (`php artisan migrate`, bukan `fresh`); `order_items.batch_id` terverifikasi `RESTRICT`. Berlaku untuk lokal saja; database bersama/produksi tetap butuh persetujuan PM/tim.
 - Verifikasi visual di browser dan pencocokan mockup (inventaris, dashboard, edit batch expired, halaman verifikasi admin); butuh berkas mockup dari proposal.
 - Commit/PR perubahan Batch 1 dan dokumentasi ini.
 - Keputusan tim: koreksi tanggal Admin (T-01) dan penanganan kredensial demo (S-01).
+- Keputusan tim: SKNF-06 di proposal menyebut Mobile-First, sedangkan arahan produk dan mockup kini Desktop-First (lihat [DESIGN.md](DESIGN.md) §14). Bunyi proposal belum diubah.
+- Keputusan tim: mockup masih di luar Git (`../mockup/`), sehingga anggota lain belum bisa mengaksesnya lewat repo. Pilihan: salin ke repo (mis. `docs/mockup/`) atau simpan di lokasi bersama lain.
+- Proposal §4.5 baru mencantumkan 14 dari 18 halaman mockup; `register-merchant`, `detail-produk`, `keranjang`, dan `index` perlu ditambahkan (perubahan proposal lewat keputusan tim).
+- Logo final belum ada; logo "PK" di mockup berstatus Rekomendasi (DESIGN.md).
+- Faktor CO₂e PBI-15 (2,5 kg CO₂e per kg di mockup) belum punya sumber resmi; wajib dikonfirmasi sebelum dipakai di aplikasi.
+- Tailwind Play CDN (R-40) hanya untuk prototipe; aplikasi Laravel direkomendasikan memakai build Vite.
+- Pengujian manual mockup oleh manusia: uji keyboard penuh, pembaca layar, dan perangkat fisik (belum dilakukan; status BLOCKED di audit-002).
+- Integrasi backend: semua aksi mockup masih simulasi; validasi harus diterapkan ulang di FormRequest Laravel per PBI.
