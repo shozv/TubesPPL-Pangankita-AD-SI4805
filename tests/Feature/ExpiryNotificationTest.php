@@ -211,14 +211,15 @@ class ExpiryNotificationTest extends TestCase
         $this->getJson('/notifikasi')->assertUnauthorized();
     }
 
-    public function test_scheduler_terdaftar_setiap_hari(): void
+    // PBI-03 ditunda ke Sprint 2: jadwal harian sengaja dicabut. Saat Sprint 2,
+    // revert commit penundaan untuk mengembalikan jadwal dan test aslinya.
+    public function test_scheduler_tidak_menjadwalkan_refresh_status_selama_pbi03_ditunda(): void
     {
         $events = collect(app(Schedule::class)->events());
 
         $event = $events->first(fn ($e) => str_contains($e->command, 'batches:refresh-status'));
 
-        $this->assertNotNull($event, 'Command batches:refresh-status belum terjadwal.');
-        $this->assertSame('5 0 * * *', $event->expression);
+        $this->assertNull($event, 'batches:refresh-status masih terjadwal padahal PBI-03 ditunda ke Sprint 2.');
     }
 
     public function test_halaman_notifikasi_bisa_dibuka_merchant_dan_menampilkan_view(): void
