@@ -307,6 +307,36 @@ class MerchantVerificationTest extends TestCase
         $this->actingAs($merchant->user)->get('/merchant/inventaris')->assertForbidden();
     }
 
+    public function test_merchant_pending_dan_rejected_tidak_bisa_mengakses_aturan_diskon(): void
+    {
+        foreach ([Merchant::STATUS_PENDING, Merchant::STATUS_REJECTED] as $status) {
+            $merchant = $this->merchantWithStatus($status);
+            $payload = ['min_days' => 1, 'max_days' => 3, 'discount_pct' => 30];
+
+            $this->actingAs($merchant->user)->get('/merchant/aturan-diskon')->assertForbidden();
+            $this->actingAs($merchant->user)->post('/merchant/aturan-diskon', $payload)->assertForbidden();
+
+            $this->assertSame(0, $merchant->discountRules()->count());
+        }
+    }
+
+    public function test_merchant_verified_tetap_bisa_membuka_aturan_diskon(): void
+    {
+        $merchant = $this->merchantWithStatus(Merchant::STATUS_VERIFIED);
+
+        $this->actingAs($merchant->user)->get('/merchant/aturan-diskon')->assertOk();
+    }
+
+    public function test_merchant_pending_dan_rejected_tetap_bisa_membuka_notifikasi_dan_dashboard(): void
+    {
+        foreach ([Merchant::STATUS_PENDING, Merchant::STATUS_REJECTED] as $status) {
+            $merchant = $this->merchantWithStatus($status);
+
+            $this->actingAs($merchant->user)->get('/notifikasi')->assertOk();
+            $this->actingAs($merchant->user)->get('/dashboard')->assertOk();
+        }
+    }
+
     // ---- Keamanan keputusan ----
 
     public function test_pengajuan_yang_sudah_diputuskan_tidak_bisa_diputuskan_lagi(): void
