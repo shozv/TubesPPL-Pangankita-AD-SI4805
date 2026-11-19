@@ -28,7 +28,7 @@ Suite penuh terakhir (19 Nov 2026, branch `Arif` = `main` 13096c6 + nomor batch 
 | 08 Keranjang & checkout | 3 | Aqil | Sebagian (tambah ke keranjang) | Tidak ada | — | Belum selesai |
 | 09 Payment & webhook | 3 | Aqil | Tidak | — | — | Belum dimulai |
 | 10 Serah terima QR/OTP | 3 | Arvi | Tidak | — | — | Belum dimulai |
-| 11 Auto-cancel | 3 | Arvi | Tidak | — | — | Belum dimulai |
+| 11 Auto-cancel timeout | 3 | Arvi | Ya (CheckoutService, Command, Controller, views) | Lulus (15 test, 50 assertions) | Ya (views/orders) | Selesai (test) |
 | 12 Ulasan & dispute | 4 | Arvi | Tidak (model/migration saja) | — | — | Belum dimulai |
 | 14 Laporan finansial | 4 | Farha | Tidak | — | — | Belum dimulai |
 | 15 Metrik penyelamatan pangan | 4 | Farha | Tidak | — | — | Belum dimulai |
@@ -78,6 +78,15 @@ Suite penuh terakhir (19 Nov 2026, branch `Arif` = `main` 13096c6 + nomor batch 
 - **PR 1 (keluarkan):** `9237152` revert PBI-02, `e008c0e` tunda jadwal PBI-03, `11fa606` revert selektif PBI-01. Model `Batch`, migration, seeder, guard PBI-13, rute aturan diskon, ringkasan dashboard, dan inbox notifikasi tetap ada. Test: 61 lulus / 6 gagal (F-03 ×2; PBI-05 `test_batch_controller_calculates_clearance_price_on_store_and_update`; PBI-13 `test_merchant_pending_tidak_bisa_membuka_menu_jual`, `test_setelah_disetujui_merchant_bisa_membuka_inventaris`, `test_merchant_rejected_tetap_tidak_bisa_membuka_menu_jual`). Kegagalan PBI-05 dan PBI-13 sengaja dan sementara: rute inventaris belum ada sampai PR 2. Merge dengan "Create a merge commit" agar hash di atas tetap berlaku. **Sudah masuk `main` 19 November 2026 sebagai PR #5 (merge commit `ee1b2a2`).**
 - **PR 2 (kembalikan PBI-01 dan PBI-02):** `git revert 11fa606` lalu `git revert 9237152`, ditambah perbaikan test PBI-05 setelah Andhika setuju. Disiapkan lokal sebelum PR 1 di-merge agar jeda `main` tanpa inventaris sesingkat mungkin. Hasil di branch `Arif`: `abd0db8` (PBI-01, termasuk nomor batch otomatis) dan `796eff2` (PBI-02); kode identik dengan sebelum dikeluarkan. Test: 125 lulus / 3 gagal (F-03 ×2; test PBI-05 yang masih mencari nomor lot ketikan). Dengan perbaikan satu baris test PBI-05, test PBI-05 lulus 17/17; perbaikan itu belum diterapkan karena menunggu persetujuan Andhika.
 - **PR 3 (Sprint 2, setelah 22 November 2026):** `git revert e008c0e` untuk mengaktifkan kembali jadwal PBI-03.
+
+**Batch PBI-11 — Auto-Cancel Timeout Pesanan (Arvi Ahmad Nahid, 19 November 2026).**
+- Implementasi penuh PBI-11 sesuai Proposal Bab III (SKF-11), Bab IV (UC-11, Class Diagram `CheckoutService`), dan backlog.
+- Logika bisnis: `app/Services/CheckoutService.php` (`cancelExpiredOrders`, `cancelOrder` dengan DB transaction dan row locking `lockForUpdate` sesuai SKNF-04, pemulihan kuota stok batch, evaluasi ulang status batch via `DiscountEngine`, flush cache katalog clearance, serta notifikasi ke pembeli). Bagian checkout diserahkan ke PBI-08 (Aqil).
+- Scheduled Task / Artisan Command: `app/Console/Commands/CancelExpiredOrdersCommand.php` (`orders:cancel-expired`, opsi `--dry-run`), didaftarkan pada scheduler `routes/console.php` (`everyMinute()`).
+- Controller & Web UI: `app/Http/Controllers/OrderController.php`, rute `/pesanan` & `/pesanan/{order}`, view `resources/views/orders/index.blade.php` (tab Aktif, Selesai, Dibatalkan, rincian item, alasan pembatalan) dan `resources/views/orders/show.blade.php` mengacu mockup proposal hal 44.
+- Navigasi: Tautan "Pesanan Saya" ditambahkan pada navigasi pembeli (`layouts/partials/nav.blade.php`) dan dashboard pembeli (`dashboard.blade.php`).
+- Database: Migration `2026_11_19_000002_add_cancellation_reason_to_orders_table.php`, update model `Order.php`.
+- Test: 15/15 test di `tests/Feature/OrderAutoCancelTest.php` lulus (50 assertion). Zero regression.
 
 ## Rencana Batch 2 — Sprint 2: PBI-03 sampai 07
 Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test kolektif. Pekerjaan teridentifikasi: F-01, F-03, F-02, F-09/F-10; PBI-03 periksa apakah halaman notifikasi perlu dihubungkan (rute `/notifikasi` mengembalikan JSON menurut komentar di `routes/web.php`, belum diverifikasi); cocokkan kriteria `docs/backlog/PBI-03..07` dengan kode dan test. Bukan lingkup Batch 2: PBI-08 ke atas.

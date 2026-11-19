@@ -55,6 +55,7 @@
             <p class="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">Pembeli</p>
             <div class="space-y-1">
                 <a href="{{ url('/dashboard') }}" @class([$link, 'active' => $isActive('dashboard')]) @if ($isActive('dashboard')) aria-current="page" @endif>Dashboard</a>
+                <a href="{{ route('orders.index') }}" @class([$link, 'active' => $isActive('pesanan*')]) @if ($isActive('pesanan*')) aria-current="page" @endif>Pesanan Saya</a>
             </div>
         </div>
     @endif
