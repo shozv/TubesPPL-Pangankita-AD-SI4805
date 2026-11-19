@@ -1,0 +1,243 @@
+/* PanganKita: gaya bersama aplikasi.
+   Tailwind (CDN) menangani utilitas; berkas ini hanya memuat yang tidak bisa ditulis sebagai utilitas.
+   Diambil dari mockup (../mockup/assets/mock.css); arah desain di DESIGN.md. */
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* Semua kontrol aktif menampilkan pointer; kontrol nonaktif tidak. */
+a[href],
+button:not(:disabled),
+summary,
+select:not(:disabled),
+label[for],
+label:has(> input[type="checkbox"]),
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+input[type="file"]:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+input[readonly] {
+  background-color: #f8fafd;
+  color: #475569;
+}
+
+:focus-visible {
+  outline: 2px solid #047857;
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 60;
+}
+
+.skip-link:focus-visible {
+  left: 1rem;
+  top: 1rem;
+  padding: 0.5rem 1rem;
+  background-color: #047857;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Halaman aktif di sidebar: tint, garis kiri, dan bobot huruf (tidak hanya warna). */
+.nav-link.active {
+  background-color: #edf2f8;
+  color: #065f46;
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 #047857;
+}
+
+/* Judul besar berbobot regular (gaya referensi). */
+.title-display {
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: #0f172a;
+}
+
+/* Panel merek di halaman login: hijau tua dengan satu sumber cahaya lembut di kanan atas
+   (memberi kedalaman tanpa dekorasi tambahan). Teks putih tetap ≥ 4.5:1 di area paling terang. */
+.login-panel {
+  background-color: #064e3b;
+  background-image:
+    radial-gradient(55% 45% at 90% 8%, rgb(52 211 153 / 0.22), transparent 70%),
+    linear-gradient(160deg, #065f46 0%, #064e3b 55%, #053d30 100%);
+}
+
+/* Ringkasan fitur di panel login hanya tampil bila layar cukup lebar dan tinggi,
+   supaya panel tidak memaksa halaman bergulir di laptop 1280×800. */
+.login-extra {
+  display: none;
+}
+
+@media (min-width: 1280px) and (min-height: 860px) {
+  .login-extra {
+    display: block;
+  }
+}
+
+/* Kartu yang dapat diklik: border berubah saat hover, tanpa bayangan. */
+.card-hover:hover {
+  border-color: #047857;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* position: relative menahan elemen .sr-only (absolut) di dalam tabel agar tidak melebarkan halaman. */
+.table-scroll {
+  position: relative;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.min-w-batch {
+  min-width: 960px;
+}
+
+.min-w-mini {
+  min-width: 560px;
+}
+
+/* Urgensi di tabel: garis kiri pada baris, bukan baris berwarna. Chip H-n membawa teksnya. */
+tr.row-critical > td:first-child {
+  box-shadow: inset 3px 0 0 #e11d48;
+}
+
+tr.row-warning > td:first-child {
+  box-shadow: inset 3px 0 0 #b45309;
+}
+
+/* Tab bergaris bawah (filter status verifikasi). Garis amber-600 3.19:1 terhadap putih (kontras non-teks). */
+.tab-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 1px solid #dde4ef;
+}
+
+.tab-strip > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  padding: 0.625rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #334155;
+}
+
+.tab-strip > a:hover {
+  color: #0f172a;
+}
+
+.tab-strip > a[aria-current="page"] {
+  border-bottom-color: #d97706;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+/* Dialog native untuk konfirmasi dan penjelasan singkat. */
+dialog.app-dialog {
+  width: min(28rem, calc(100vw - 2rem));
+  border: 1px solid #dde4ef;
+  border-radius: 4px;
+  padding: 0;
+  color: #1e293b;
+}
+
+dialog.app-dialog::backdrop {
+  background: rgb(15 23 42 / 0.45);
+}
+
+/* Laci navigasi untuk ponsel dan tablet. */
+.app-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+
+.app-drawer[hidden] {
+  display: none;
+}
+
+/* Dua kolom hanya dari 1280px: di bawahnya sidebar sudah memakan 256px. */
+@media (min-width: 1280px) {
+  .layout-verify {
+    grid-template-columns: 340px 1fr;
+  }
+
+  .layout-form-aside {
+    grid-template-columns: 1.5fr 1fr;
+  }
+
+  .layout-dashboard {
+    grid-template-columns: 1.6fr 1fr;
+  }
+}
+
+/* Target sentuh minimal 44px di bawah breakpoint desktop. Kepadatan desktop tidak berubah. */
+@media (max-width: 1023px) {
+  button,
+  select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .tap-target {
+    min-height: 44px;
+  }
+
+  .tap-target {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

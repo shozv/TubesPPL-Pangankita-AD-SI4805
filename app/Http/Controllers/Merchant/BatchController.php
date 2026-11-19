@@ -5,24 +5,18 @@ namespace App\Http\Controllers\Merchant;
 use App\Http\Requests\StoreBatchRequest;
 use App\Http\Requests\UpdateBatchRequest;
 use App\Models\Batch;
-use App\Models\Order;
 use App\Models\Product;
 use App\Services\DiscountEngine;
 use App\Services\FefoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class BatchController extends MerchantController
 {
-    /** Status pesanan yang dianggap masih aktif, sehingga batch-nya tidak boleh dihapus. */
-    private const ACTIVE_ORDER_STATUSES = [
-        Order::STATUS_PENDING_PAYMENT,
-        Order::STATUS_PAID,
-        Order::STATUS_DISPUTED,
-    ];
-
     public function index(Request $request): View
     {
         $merchant = $this->currentMerchant($request);
@@ -126,6 +120,13 @@ class BatchController extends MerchantController
         $merchant = $this->currentMerchant($request);
         $this->ensureOwnedBy($merchant->id, $batch);
 
+        // Batch yang sudah dibuang (wasted) tidak boleh diedit agar tidak hidup kembali lewat evaluateBatch().
+        if ($batch->status === Batch::STATUS_WASTED) {
+            return redirect()
+                ->route('merchant.inventory.index')
+                ->with('error', "Batch {$batch->lot_number} sudah ditandai terbuang dan tidak dapat diubah.");
+        }
+
         $expiry   = Carbon::parse($request->string('expiry_date')->toString());
         $daysLeft = (int) Carbon::today()->diffInDays($expiry, false);
 
@@ -159,18 +160,37 @@ class BatchController extends MerchantController
         $merchant = $this->currentMerchant($request);
         $this->ensureOwnedBy($merchant->id, $batch);
 
-        $dipakaiPesananAktif = $batch->orderItems()
-            ->whereHas('order', fn ($query) => $query->whereIn('status', self::ACTIVE_ORDER_STATUSES))
-            ->exists();
+        $pesanTolak = "Batch {$batch->lot_number} sudah memiliki riwayat transaksi sehingga tidak dapat dihapus. Ubah kuantitas menjadi 0 bila stok sudah tidak ada.";
 
-        if ($dipakaiPesananAktif) {
+        // Perlindungan utama: FK order_items.batch_id RESTRICT. Pengecekan + lock di bawah
+        // hanya memberi pesan yang ramah dan menghindari race dengan checkout.
+        try {
+            $terhapus = DB::transaction(function () use ($batch) {
+                $terkunci = Batch::whereKey($batch->id)->lockForUpdate()->first();
+
+                if ($terkunci === null || $terkunci->orderItems()->exists()) {
+                    return false;
+                }
+
+                $terkunci->delete();
+
+                return true;
+            });
+        } catch (QueryException $e) {
+            // SQLSTATE 23000 = pelanggaran integritas (FK RESTRICT); selain itu lempar ulang.
+            if ((string) $e->getCode() !== '23000') {
+                throw $e;
+            }
+            $terhapus = false;
+        }
+
+        if (! $terhapus) {
             return redirect()
                 ->route('merchant.inventory.index')
-                ->with('error', "Batch {$batch->lot_number} tidak bisa dihapus karena masih terikat pesanan aktif.");
+                ->with('error', $pesanTolak);
         }
 
         $lot = $batch->lot_number;
-        $batch->delete();
 
         // Hapus cache katalog jika batch yang dihapus mungkin sedang terdaftar di sana
         app(DiscountEngine::class)->flushCatalogCache();

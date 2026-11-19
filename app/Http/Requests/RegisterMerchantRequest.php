@@ -62,4 +62,31 @@ class RegisterMerchantRequest extends FormRequest
             'store_photo' => 'foto toko',
         ];
     }
+
+    /**
+     * Pesan validasi berbahasa Indonesia (APP_LOCALE masih 'en' dan belum ada berkas lang/id).
+     * Hanya teks pesan; aturan di rules() tidak berubah.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'required' => 'Kolom :attribute wajib diisi.',
+            'email' => 'Format email belum benar, contoh: nama@contoh.com.',
+            'email.unique' => 'Email ini sudah terdaftar. Masuk dengan email tersebut atau pakai email lain.',
+            'password.confirmed' => 'Ulangi kata sandi belum sama.',
+            'password.min' => 'Kata sandi minimal :min karakter.',
+            'numeric' => 'Kolom :attribute harus berupa angka.',
+            'between.numeric' => 'Kolom :attribute harus di antara :min dan :max.',
+            'in' => 'Pilihan :attribute tidak valid.',
+            'max.string' => 'Kolom :attribute maksimal :max karakter.',
+            'legal_doc.mimes' => 'Dokumen legalitas harus PDF atau JPG.',
+            'store_photo.mimes' => 'Foto toko harus JPG.',
+            'legal_doc.max' => 'Dokumen legalitas maksimal 5 MB.',
+            'store_photo.max' => 'Foto toko maksimal 5 MB.',
+            'file' => 'Kolom :attribute harus berupa berkas.',
+            'uploaded' => 'Berkas :attribute gagal diunggah. Coba lagi dengan ukuran di bawah 5 MB.',
+        ];
+    }
 }
