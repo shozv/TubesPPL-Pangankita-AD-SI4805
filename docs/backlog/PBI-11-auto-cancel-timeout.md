@@ -2,7 +2,7 @@
 
 | Atribut | Keterangan |
 |---------|------------|
-| Sprint | Sprint 1 (sesuai Proposal §5.1) |
+| Sprint | Sprint 3 — Pekan 10–12 |
 | Pemilik | Arvi Ahmad Nahid (102022400222) |
 | Prioritas | Tinggi |
 | Kebutuhan fungsional | SKF-11 |

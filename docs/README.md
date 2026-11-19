@@ -33,6 +33,8 @@ Nomor kebutuhan fungsional (SKF) tidak mengikuti urutan PBI; lihat tabel di doku
 - Utang teknis yang diketahui, jangan diperbaiki diam-diam: `MerchantVerificationDemoSeeder` ikut
   dipanggil `DatabaseSeeder` (setiap `migrate:fresh --seed` membuat merchant demo), dan alur
   penolakan mengisi kolom `verified_at` (penamaan janggal).
+- PBI-03 ditunda ke Sprint 2 (19 November 2026): jadwal harian `batches:refresh-status` dicabut, kode tetap ada.
+  Detail dan cara melanjutkan: `docs/backlog/PBI-03-notifikasi-kedaluwarsa.md`.
 - PBI-03 memakai queue database. Supaya notifikasi benar-benar terkirim, jalankan `php artisan queue:work`
   di server, atau `php artisan batches:refresh-status --sync` kalau sedang demo tanpa worker.
 - PBI-03 telah dilengkapi halaman notifikasi Blade (`resources/views/merchant/notifications/index.blade.php`) sesuai mockup serta badge counter di sidebar dan dashboard; belum mengirim notifikasi status pesanan untuk pembeli karena modul pesanan baru ada di PBI-08.

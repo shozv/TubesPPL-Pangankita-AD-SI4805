@@ -55,7 +55,6 @@ class BatchManagementTest extends TestCase
     {
         return array_merge([
             'product_id' => $product->id,
-            'lot_number' => 'LOT-001',
             'qty_available' => 10,
             'cost_price' => 8000,
             'normal_price' => 12000,
@@ -90,12 +89,11 @@ class BatchManagementTest extends TestCase
         // 20 hari: di luar rentang diskon, status normal.
         $this->actingAs($user)
             ->post('/merchant/inventaris', $this->payload($product, [
-                'lot_number' => 'LOT-NORMAL',
                 'expiry_date' => Carbon::today()->addDays(20)->toDateString(),
             ]))
             ->assertRedirect('/merchant/inventaris');
 
-        $normal = Batch::where('lot_number', 'LOT-NORMAL')->firstOrFail();
+        $normal = Batch::latest('id')->firstOrFail();
         $this->assertSame(Batch::STATUS_NORMAL, $normal->status);
         $this->assertSame('normal', $normal->shelfLifeLevel());
 
@@ -104,7 +102,7 @@ class BatchManagementTest extends TestCase
             ->post('/merchant/inventaris', $this->payload($product))
             ->assertRedirect('/merchant/inventaris');
 
-        $batch = Batch::where('lot_number', 'LOT-001')->firstOrFail();
+        $batch = Batch::latest('id')->firstOrFail();
         $this->assertSame(Batch::STATUS_CLEARANCE, $batch->status);
         $this->assertSame('warning', $batch->shelfLifeLevel());
         $this->assertSame(5, $batch->daysLeft());
@@ -117,12 +115,11 @@ class BatchManagementTest extends TestCase
 
         $this->actingAs($user)
             ->post('/merchant/inventaris', $this->payload($product, [
-                'lot_number' => 'LOT-H2',
                 'expiry_date' => Carbon::today()->addDays(2)->toDateString(),
             ]))
             ->assertRedirect('/merchant/inventaris');
 
-        $batch = Batch::where('lot_number', 'LOT-H2')->firstOrFail();
+        $batch = Batch::latest('id')->firstOrFail();
         $this->assertSame(Batch::STATUS_CLEARANCE, $batch->status);
         $this->assertSame('critical', $batch->shelfLifeLevel());
 
@@ -166,19 +163,6 @@ class BatchManagementTest extends TestCase
         $this->assertSame(0, Batch::count());
     }
 
-    public function test_lot_number_duplikat_untuk_produk_sama_ditolak(): void
-    {
-        $user = $this->merchantUser();
-        $product = $this->product($user);
-
-        $this->actingAs($user)->post('/merchant/inventaris', $this->payload($product));
-        $this->actingAs($user)
-            ->post('/merchant/inventaris', $this->payload($product))
-            ->assertSessionHasErrors('lot_number');
-
-        $this->assertSame(1, Batch::count());
-    }
-
     public function test_produk_merchant_lain_tidak_bisa_dipakai(): void
     {
         $user = $this->merchantUser();
@@ -186,7 +170,7 @@ class BatchManagementTest extends TestCase
         $otherProduct = $this->product($other);
 
         $this->actingAs($user)
-            ->post('/merchant/inventaris', $this->payload($otherProduct, ['lot_number' => 'LOT-X']))
+            ->post('/merchant/inventaris', $this->payload($otherProduct))
             ->assertSessionHasErrors('product_id');
 
         $this->assertSame(0, Batch::count());
@@ -267,7 +251,6 @@ class BatchManagementTest extends TestCase
     private function updatePayload(Batch $batch, array $override = []): array
     {
         return array_merge([
-            'lot_number' => $batch->lot_number,
             'qty_available' => $batch->qty_available,
             'cost_price' => 8000,
             'normal_price' => 12000,

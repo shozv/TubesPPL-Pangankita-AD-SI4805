@@ -20,6 +20,7 @@ class Batch extends Model
     protected $fillable = [
         'product_id',
         'lot_number',
+        'manufacturer_lot',
         'qty_available',
         'cost_price',
         'normal_price',
@@ -39,6 +40,16 @@ class Batch extends Model
             'normal_price'    => 'decimal:2',
             'clearance_price' => 'decimal:2',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Nomor batch adalah identitas tetap (TD-09): dipakai FEFO, notifikasi, dan riwayat pesanan.
+        static::updating(function (Batch $batch) {
+            if ($batch->isDirty('lot_number')) {
+                throw new \LogicException("Nomor batch {$batch->getOriginal('lot_number')} tidak boleh diubah.");
+            }
+        });
     }
 
     // ── Relasi ───────────────────────────────────────────────────────────────

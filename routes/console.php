@@ -42,20 +42,6 @@ Schedule::command('batches:delist-expired')
 
 /*
 |--------------------------------------------------------------------------
-| PBI-03 — Penyegaran Status Batch & Notifikasi H-7/H-3/H-1
-|--------------------------------------------------------------------------
-| Dijalankan pukul 00:05 WIB. Dilindungi agar tidak menimpa status
-| STATUS_CLEARANCE yang sudah ditentukan oleh DiscountEngine.
-*/
-Schedule::command('batches:refresh-status')
-    ->dailyAt('00:05')
-    ->timezone('Asia/Jakarta')
-    ->withoutOverlapping()
-    ->runInBackground()
-    ->appendOutputTo(storage_path('logs/batch-refresh.log'));
-
-/*
-|--------------------------------------------------------------------------
 | PBI-11 — Auto-Cancel Timeout Pesanan (SKF-11 & UC-11)
 |--------------------------------------------------------------------------
 | Dijalankan setiap menit untuk membatalkan pesanan pending_payment yang telah
