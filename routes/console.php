@@ -39,3 +39,22 @@ Schedule::command('batches:delist-expired')
     ->withoutOverlapping()
     ->runInBackground()
     ->appendOutputTo(storage_path('logs/auto-delist.log'));
+
+/*
+|--------------------------------------------------------------------------
+| PBI-11 — Auto-Cancel Timeout Pesanan (SKF-11 & UC-11)
+|--------------------------------------------------------------------------
+| Dijalankan setiap menit untuk membatalkan pesanan pending_payment yang telah
+| melewati batas waktu pembayaran (15–30 menit) dan mengembalikan stok batch ke katalog.
+|
+| everyMinute()            : pemindaian berkala setiap menit
+| withoutOverlapping()     : mencegah race condition
+| runInBackground()        : tidak memblokir antrean tugas lain
+| appendOutputTo()         : mencatat log aktivitas auto-cancel
+*/
+Schedule::command('orders:cancel-expired')
+    ->everyMinute()
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping()
+    ->runInBackground()
+    ->appendOutputTo(storage_path('logs/orders-cancel-expired.log'));
