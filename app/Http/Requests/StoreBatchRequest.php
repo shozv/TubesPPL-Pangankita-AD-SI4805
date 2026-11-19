@@ -23,14 +23,8 @@ class StoreBatchRequest extends FormRequest
                 // Produk harus milik merchant yang sedang login, bukan produk toko lain.
                 Rule::exists('products', 'id')->where('merchant_id', $merchantId),
             ],
-            'lot_number' => [
-                'required',
-                'string',
-                'max:50',
-                Rule::unique('batches', 'lot_number')->where(
-                    fn ($query) => $query->where('product_id', $this->input('product_id'))
-                ),
-            ],
+            // Nomor batch dibuat BatchNumberService; lot_number dari request tidak divalidasi maupun dipakai.
+            'manufacturer_lot' => ['nullable', 'string', 'max:50'],
             'qty_available' => ['required', 'numeric', 'gt:0'],
             'cost_price' => ['required', 'numeric', 'min:0'],
             'normal_price' => ['required', 'numeric', 'min:0'],
@@ -43,8 +37,7 @@ class StoreBatchRequest extends FormRequest
         return [
             'product_id.required' => 'Produk wajib dipilih.',
             'product_id.exists' => 'Produk yang dipilih bukan milik toko ini.',
-            'lot_number.required' => 'Nomor lot wajib diisi.',
-            'lot_number.unique' => 'Nomor lot itu sudah dipakai untuk produk yang sama.',
+            'manufacturer_lot.max' => 'LOT produsen maksimal 50 karakter.',
             'qty_available.required' => 'Kuantitas wajib diisi.',
             'qty_available.gt' => 'Kuantitas harus lebih besar dari 0.',
             'cost_price.required' => 'Harga pokok wajib diisi.',

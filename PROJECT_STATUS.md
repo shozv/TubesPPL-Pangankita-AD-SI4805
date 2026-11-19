@@ -12,7 +12,7 @@ Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual*
 | 3 | 08, 09, 10, 11 | Belum dimulai (hanya `CartController::add`) |
 | 4 | 12, 14, 15 | Belum dimulai (hanya model/migration review dan dispute) |
 
-Suite penuh terakhir (19 Nov 2026, setelah Batch UI Sprint 1): **106 lulus, 3 gagal** (357 assertion). Ketiganya di luar Sprint 1 dan menjadi **baseline** baru: 1 test katalog mencari label "Hemat 50%" yang tidak ada di `public/catalog.blade.php` (PBI-05/07), 2 test aturan diskon mendapat 403 (F-03). Baseline sebelumnya 100 lulus / 9 gagal.
+Suite penuh terakhir (19 Nov 2026, branch `Arif` = `main` 13096c6 + nomor batch otomatis PBI-01): **125 lulus, 3 gagal** (486 assertion). Baseline `main` tanpa perubahan: 103 lulus, 2 gagal (F-03 ×2). Kegagalan ketiga adalah test PBI-05 `test_batch_controller_calculates_clearance_price_on_store_and_update` yang mencari batch lewat nomor lot ketikan; perbaikan satu baris menunggu persetujuan Andhika (lihat bagian nomor batch). Test "Hemat 50%" lulus di `main` karena PBI-07 sedang di-revert (30361b9). Angka 129/3 sebelumnya diukur di `fix/sprint-1-completion` yang masih berisi PBI-07.
 
 ## Status per PBI
 | PBI | Sprint | Pemilik | Implementasi | Test | Visual | Status |
@@ -20,7 +20,7 @@ Suite penuh terakhir (19 Nov 2026, setelah Batch UI Sprint 1): **106 lulus, 3 ga
 | 01 Batch & masa simpan | 1 | Arif | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
 | 02 FEFO | 1 | Arif | Ya (layanan; dipakai inventaris/dashboard) | Lulus | Ya (headless Chrome) | Selesai (test); pemakaian checkout menunggu PBI-08 |
 | 13 Verifikasi merchant | 1 | Farha | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
-| 03 Notifikasi kedaluwarsa | 2 | Arif | Ya | Lulus (15 test menurut docs lama; ikut suite) | Belum | Belum ditutup |
+| 03 Notifikasi kedaluwarsa | 2 | Arif | Ya; jadwal harian dinonaktifkan | Lulus (15 test) | Belum | Ditunda ke Sprint 2 |
 | 04 Aturan diskon | 2 | Andhika | Ya | 2 test merah (F-03) | Belum | Belum ditutup |
 | 05 Katalog clearance | 2 | Andhika | Ya | 1 test merah (label "Hemat"; F-01 sudah diperbaiki) | Belum | Belum ditutup |
 | 06 Auto-delisting | 2 | Andhika | Ya | Lulus setelah F-01 diperbaiki | Belum | Belum ditutup |
@@ -28,7 +28,7 @@ Suite penuh terakhir (19 Nov 2026, setelah Batch UI Sprint 1): **106 lulus, 3 ga
 | 08 Keranjang & checkout | 3 | Aqil | Sebagian (tambah ke keranjang) | Tidak ada | — | Belum selesai |
 | 09 Payment & webhook | 3 | Aqil | Tidak | — | — | Belum dimulai |
 | 10 Serah terima QR/OTP | 3 | Arvi | Tidak | — | — | Belum dimulai |
-| 11 Auto-cancel timeout | 1 (Proposal §5.1) | Arvi | Ya (CheckoutService, Command, Controller, views) | Lulus (15 test, 50 assertions) | Ya (views/orders) | Selesai (test) |
+| 11 Auto-cancel timeout | 3 | Arvi | Ya (CheckoutService, Command, Controller, views) | Lulus (15 test, 50 assertions) | Ya (views/orders) | Selesai (test) |
 | 12 Ulasan & dispute | 4 | Arvi | Tidak (model/migration saja) | — | — | Belum dimulai |
 | 14 Laporan finansial | 4 | Farha | Tidak | — | — | Belum dimulai |
 | 15 Metrik penyelamatan pangan | 4 | Farha | Tidak | — | — | Belum dimulai |
@@ -64,14 +64,29 @@ Suite penuh terakhir (19 Nov 2026, setelah Batch UI Sprint 1): **106 lulus, 3 ga
 - Lanjutan (19 Nov 2026): panel kiri login ditata ulang mengacu referensi gaya halaman masuk (latar hijau tua dengan satu cahaya lembut, judul besar, garis waktu harga Normal → H-7 → H-3 → H-1 langsung di atas latar, menggantikan kartu putih dengan grafik batang yang terasa seperti widget tempelan, strip "Diurus sistem"). Testimoni dan logo pelanggan dari referensi tidak ditiru karena tidak ada data nyata. Angka diskon disamakan dengan aturan default aplikasi (25/50/70%). Kontras teks terendah 4,81:1. Screenshot diperiksa di 1024×768, 1280×800, 1366×768, 1440×900, 1920×1080; test Sprint 1 tetap 62 lulus, suite penuh 106/3.
 - Catatan demo: database MySQL lokal sudah berisi akun seeder tetapi belum ada produk/batch; data contoh bisa diisi lewat form atau `php artisan db:seed --class=DemoSeeder` (perlu persetujuan sesuai aturan tim).
 
+**Nomor batch otomatis PBI-01 (19 November 2026, di-commit di branch `Arif`, menunggu PR ke `main`).** Atas permintaan pengguna sesi (akun git `ariffadhil`, pemilik PBI-01) untuk presentasi. Keputusan dan mekanisme: TD-09.
+- Baru: `app/Services/BatchNumberService.php`, migration `2026_11_19_000002_add_batch_numbering.php` (tabel registri `batch_numbers` dengan indeks unik per toko, kolom `batches.manufacturer_lot`; hanya menambah struktur), `tests/Feature/BatchNumberingTest.php` (24 test).
+- Berubah: `BatchController` (store/update/create), `StoreBatchRequest`, `UpdateBatchRequest`, `Batch` (fillable, guard nomor tetap), view `merchant/inventory/{create,edit,index}` dan header kolom `dashboard`, `public/js/pangankita.js` (pratinjau kode), `BatchManagementTest` (payload tanpa nomor lot; test duplikat lot diganti test penomoran).
+- File anggota lain: **tidak diubah di branch `Arif`.** `tests/Feature/ClearanceCatalogAndAutoDelistingTest.php` (PBI-05, Andhika) baris 238 mencari `Batch::where('lot_number', 'LOT-DIRECT-01')`, padahal nomor dari request kini diabaikan, sehingga test itu gagal (`ModelNotFoundException`). Usulan perbaikan satu baris (cari lewat `product_id`, logika test tetap) tersimpan di branch lokal `backup/stash-batch-numbering`; diterapkan hanya setelah Andhika setuju, dan PR tidak di-merge sebelum itu.
+- Test (branch `Arif`): suite penuh 125 lulus / 3 gagal (F-03 ×2 baseline + test PBI-05 di atas). Migration diuji up → rollback → up di SQLite sementara; data batch DemoSeeder identik sebelum/sesudah migrate; SQL MySQL dirender offline (`pretend`) dan hanya berisi CREATE TABLE baru + ADD COLUMN nullable.
+- Pemeriksaan akhir (19 Nov 2026): tabel penghitung diganti registri `batch_numbers` agar keunikan per toko dijamin indeks unik database dan perebutan baris penghitung pertama hilang (TD-09). Uji paralel 8–12 proses PHP pada SQLite: 0 nomor ganda, urutan tanpa celah, registri cocok; sebagian percobaan ditolak `database is locked` khas SQLite (kunci seluruh file, `lockForUpdate` tidak berlaku) dan di-rollback penuh. Perilaku antre kunci baris MySQL belum diuji paralel karena tidak boleh menjalankan migration di MySQL.
+- Verifikasi browser (headless Chrome, SQLite sementara + DemoSeeder di luar repo; MySQL tidak disentuh): 23/23 cek lulus, 0 error console. Meliputi pratinjau kode berubah saat produk diganti (BKY → DAI), simpan dengan nomor palsu disisipkan (diabaikan, tersimpan `DAI-20261119-000001`), nomor tetap setelah ubah, batch lama `L-231` tetap tampil dan bisa dibuka, filter nomor batch, tanpa overflow 1440/820/390 px.
+- MySQL lokal: `php artisan migrate` (bukan `fresh`) **sudah dijalankan 19 November 2026** atas persetujuan pengguna sesi, setelah tambah batch error 500 karena tabel `batch_numbers` belum ada. Tabel `batch_numbers` dan kolom `batches.manufacturer_lot` kini ada, 5 batch lama utuh; simpan batch di MySQL diuji lewat transaksi yang di-rollback (`DAI-20261119-000001`, tanpa sisa data). Database bersama/produksi tetap butuh persetujuan PM/tim.
+- Sisa: mockup `form-batch.html` dan `inventaris-fefo.html` masih menampilkan nomor lot manual; proposal/backlog PBI-01 menyebut "nomor lot" sebagai isian merchant, sehingga perubahan perlu disetujui tim (lihat TD-09).
+
+**Pengulangan alur integrasi PBI-01, 02, 03 (19 November 2026).** PBI-01 (`615bc30`), PBI-02 (`a50214b`), dan PBI-03 (`33ffa5b`) dulu masuk `main` lewat push langsung. Atas keputusan PM, ketiganya dikeluarkan dari `main` lalu diajukan ulang lewat branch `Arif`, dalam tiga PR berurutan:
+- **PR 1 (keluarkan):** `9237152` revert PBI-02, `e008c0e` tunda jadwal PBI-03, `11fa606` revert selektif PBI-01. Model `Batch`, migration, seeder, guard PBI-13, rute aturan diskon, ringkasan dashboard, dan inbox notifikasi tetap ada. Test: 61 lulus / 6 gagal (F-03 ×2; PBI-05 `test_batch_controller_calculates_clearance_price_on_store_and_update`; PBI-13 `test_merchant_pending_tidak_bisa_membuka_menu_jual`, `test_setelah_disetujui_merchant_bisa_membuka_inventaris`, `test_merchant_rejected_tetap_tidak_bisa_membuka_menu_jual`). Kegagalan PBI-05 dan PBI-13 sengaja dan sementara: rute inventaris belum ada sampai PR 2. Merge dengan "Create a merge commit" agar hash di atas tetap berlaku. **Sudah masuk `main` 19 November 2026 sebagai PR #5 (merge commit `ee1b2a2`).**
+- **PR 2 (kembalikan PBI-01 dan PBI-02):** `git revert 11fa606` lalu `git revert 9237152`, ditambah perbaikan test PBI-05 setelah Andhika setuju. Disiapkan lokal sebelum PR 1 di-merge agar jeda `main` tanpa inventaris sesingkat mungkin. Hasil di branch `Arif`: `abd0db8` (PBI-01, termasuk nomor batch otomatis) dan `796eff2` (PBI-02); kode identik dengan sebelum dikeluarkan. Test: 125 lulus / 3 gagal (F-03 ×2; test PBI-05 yang masih mencari nomor lot ketikan). Dengan perbaikan satu baris test PBI-05, test PBI-05 lulus 17/17; perbaikan itu belum diterapkan karena menunggu persetujuan Andhika.
+- **PR 3 (Sprint 2, setelah 22 November 2026):** `git revert e008c0e` untuk mengaktifkan kembali jadwal PBI-03.
+
 **Batch PBI-11 — Auto-Cancel Timeout Pesanan (Arvi Ahmad Nahid, 19 November 2026).**
 - Implementasi penuh PBI-11 sesuai Proposal Bab III (SKF-11), Bab IV (UC-11, Class Diagram `CheckoutService`), dan backlog.
-- Logika bisnis: `app/Services/CheckoutService.php` (`cancelExpiredOrders`, `cancelOrder` dengan DB transaction dan row locking `lockForUpdate` sesuai SKNF-04, pemulihan kuota stok batch, evaluasi ulang status batch via `DiscountEngine`, flush cache katalog clearance, serta notifikasi ke pembeli).
+- Logika bisnis: `app/Services/CheckoutService.php` (`cancelExpiredOrders`, `cancelOrder` dengan DB transaction dan row locking `lockForUpdate` sesuai SKNF-04, pemulihan kuota stok batch, evaluasi ulang status batch via `DiscountEngine`, flush cache katalog clearance, serta notifikasi ke pembeli). Bagian checkout diserahkan ke PBI-08 (Aqil).
 - Scheduled Task / Artisan Command: `app/Console/Commands/CancelExpiredOrdersCommand.php` (`orders:cancel-expired`, opsi `--dry-run`), didaftarkan pada scheduler `routes/console.php` (`everyMinute()`).
 - Controller & Web UI: `app/Http/Controllers/OrderController.php`, rute `/pesanan` & `/pesanan/{order}`, view `resources/views/orders/index.blade.php` (tab Aktif, Selesai, Dibatalkan, rincian item, alasan pembatalan) dan `resources/views/orders/show.blade.php` mengacu mockup proposal hal 44.
 - Navigasi: Tautan "Pesanan Saya" ditambahkan pada navigasi pembeli (`layouts/partials/nav.blade.php`) dan dashboard pembeli (`dashboard.blade.php`).
 - Database: Migration `2026_11_19_000002_add_cancellation_reason_to_orders_table.php`, update model `Order.php`.
-- Test: 15/15 test di `tests/Feature/OrderAutoCancelTest.php` lulus (50 assertion). Suite penuh: 118 lulus, 2 gagal (baseline F-03 aturan diskon tetap). Zero regression.
+- Test: 15/15 test di `tests/Feature/OrderAutoCancelTest.php` lulus (50 assertion). Zero regression.
 
 ## Rencana Batch 2 — Sprint 2: PBI-03 sampai 07
 Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test kolektif. Pekerjaan teridentifikasi: F-01, F-03, F-02, F-09/F-10; PBI-03 periksa apakah halaman notifikasi perlu dihubungkan (rute `/notifikasi` mengembalikan JSON menurut komentar di `routes/web.php`, belum diverifikasi); cocokkan kriteria `docs/backlog/PBI-03..07` dengan kode dan test. Bukan lingkup Batch 2: PBI-08 ke atas.
@@ -93,6 +108,7 @@ Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test k
 | D-01 | Info | `docs/README.md` memuat catatan teknis; tabel status lamanya diganti tautan ke berkas ini | Selesai |
 
 ## Tertunda
+- **PBI-03 ditunda ke Sprint 2 (mulai setelah 22 November 2026).** Branch `fix/tunda-pbi-03-sprint-2` mencabut jadwal harian `batches:refresh-status` dari `routes/console.php`; test jadwal di `ExpiryNotificationTest` diubah untuk memastikan jadwal itu tidak terdaftar. Command, job `RefreshBatchStatuses`, `ExpiryNotificationService`, dan test PBI-03 lainnya tetap ada, karena job dan service dipakai test PBI-05 (Andhika) di `ClearanceCatalogAndAutoDelistingTest`. Inbox `/notifikasi` (rute, view, menu) tetap aktif untuk notifikasi verifikasi PBI-13 (Farha). Status warning/critical batch tetap diperbarui setiap hari oleh `clearance:process` (`DiscountEngine`, 00:01 WIB). Notifikasi H-n yang sudah tersimpan tidak dihapus. Referensi: `33ffa5b` (implementasi), `af311c1` (penyesuaian job oleh PBI-05). Melanjutkan: branch baru dari `main`, `git revert` commit penundaan, lalu PR.
 - ~~Menjalankan migration FK RESTRICT di MySQL~~: **selesai pada 19 November 2026** di database lokal `pangankita` (MariaDB 10.4.32, XAMPP). Seluruh 18 migration berjalan (`php artisan migrate`, bukan `fresh`); `order_items.batch_id` terverifikasi `RESTRICT`. Berlaku untuk lokal saja; database bersama/produksi tetap butuh persetujuan PM/tim.
 - Verifikasi visual di browser dan pencocokan mockup (inventaris, dashboard, edit batch expired, halaman verifikasi admin); butuh berkas mockup dari proposal.
 - Commit/PR perubahan Batch 1 dan dokumentasi ini.

@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Batch;
-use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Merchant;
 use App\Models\Notification;
@@ -350,44 +349,50 @@ class OrderAutoCancelTest extends TestCase
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 4. INTEGRASI CHECKOUT -> AUTO-CANCEL (Class Diagram: processCheckout)
+    // 4. PENGUJIAN RESTORASI MULTI-ITEM PESANAN (SKF-11)
     // ══════════════════════════════════════════════════════════════════════════
 
-    public function test_process_checkout_reservasi_stok_dan_auto_cancel_mengembalikannya(): void
+    public function test_pesanan_multi_item_auto_cancel_mengembalikan_seluruh_stok_batch(): void
     {
-        $batch = $this->createBatch(['qty_available' => 10]);
+        $batch1 = $this->createBatch(['qty_available' => 6]);
+        $batch2 = $this->createBatch(['qty_available' => 3]);
 
-        // Buat keranjang belanja pembeli
-        $cart = Cart::create(['user_id' => $this->buyer->id]);
-        $cart->items()->create([
-            'batch_id' => $batch->id,
-            'qty'      => 4,
+        $order = Order::create([
+            'user_id'       => $this->buyer->id,
+            'merchant_id'   => $this->merchant->id,
+            'status'        => Order::STATUS_PENDING_PAYMENT,
+            'pickup_method' => 'pickup',
+            'expires_at'    => Carbon::now('Asia/Jakarta')->subMinutes(16),
+        ]);
+
+        OrderItem::create([
+            'order_id'   => $order->id,
+            'batch_id'   => $batch1->id,
+            'qty'        => 4,
+            'unit_price' => $batch1->clearance_price ?: $batch1->normal_price,
+            'unit_cost'  => $batch1->cost_price,
+        ]);
+
+        OrderItem::create([
+            'order_id'   => $order->id,
+            'batch_id'   => $batch2->id,
+            'qty'        => 2,
+            'unit_price' => $batch2->clearance_price ?: $batch2->normal_price,
+            'unit_cost'  => $batch2->cost_price,
         ]);
 
         $service = app(CheckoutService::class);
-        $order = $service->processCheckout($cart);
+        $cancelledCount = $service->cancelExpiredOrders();
 
-        $this->assertEquals(Order::STATUS_PENDING_PAYMENT, $order->status);
-        $this->assertNotNull($order->expires_at);
-
-        // Stok batch terpotong 4 menjadi 6
-        $batch->refresh();
-        $this->assertEquals(6.0, (float) $batch->qty_available);
-
-        // Keranjang sekarang kosong
-        $this->assertDatabaseMissing('cart_items', ['cart_id' => $cart->id]);
-
-        // Simulasikan waktu melewati batas (15 menit)
-        $order->update(['expires_at' => Carbon::now('Asia/Jakarta')->subMinute()]);
-
-        // Jalankan auto-cancel
-        $service->cancelExpiredOrders();
+        $this->assertEquals(1, $cancelledCount);
 
         $order->refresh();
         $this->assertEquals(Order::STATUS_CANCELLED, $order->status);
 
-        // Stok kembali utuh 10
-        $batch->refresh();
-        $this->assertEquals(10.0, (float) $batch->qty_available);
+        // Stok kedua batch berhasil dipulihkan
+        $batch1->refresh();
+        $batch2->refresh();
+        $this->assertEquals(10.0, (float) $batch1->qty_available);
+        $this->assertEquals(5.0, (float) $batch2->qty_available);
     }
 }

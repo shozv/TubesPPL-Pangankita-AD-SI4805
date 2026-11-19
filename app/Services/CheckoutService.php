@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Batch;
-use App\Models\Cart;
 use App\Models\Notification;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -12,10 +11,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Service pusat transaksi pemesanan, reservasi stok, dan pembatalan otomatis (SKF-08, SKF-11).
+ * Service pembatalan otomatis pesanan timeout (PBI-11 / SKF-11 & UC-11).
  * Mengacu pada Class Diagram Bab IV (CheckoutService):
- *   - cancelExpiredOrders(): int / void
- *   - processCheckout(cartId): Order
+ *   - cancelExpiredOrders(): int
+ *   - cancelOrder(Order, reason): bool
  */
 class CheckoutService
 {
@@ -160,103 +159,5 @@ class CheckoutService
             // Jangan gagalkan transaksi pembatalan jika notifikasi gagal
             Log::warning("PBI-11: Gagal mengirim notifikasi pembatalan untuk pesanan #{$order->id}: " . $e->getMessage());
         }
-    }
-
-    /**
-     * Implementasi Class Diagram Bab IV: processCheckout(cartId): Order.
-     * Mengunci stok batch, mengurangi qty_available (reservasi), membuat order pending_payment
-     * dengan batas waktu expires_at 15 menit.
-     *
-     * @param int|Cart $cart Keranjang belanja
-     * @param array $options Opsi tambahan (pickup_method, shipping_fee, service_fee, note)
-     * @return Order
-     * @throws \InvalidArgumentException|\RuntimeException
-     */
-    public function processCheckout(int|Cart $cart, array $options = []): Order
-    {
-        $cartModel = is_int($cart) ? Cart::with('items.batch.product')->findOrFail($cart) : $cart;
-        $cartModel->loadMissing('items.batch.product');
-
-        if ($cartModel->items->isEmpty()) {
-            throw new \InvalidArgumentException('Keranjang belanja kosong.');
-        }
-
-        return DB::transaction(function () use ($cartModel, $options) {
-            $merchantId = null;
-
-            // Validasi kepemilikan dan ketersediaan stok tiap item dengan lockForUpdate
-            foreach ($cartModel->items as $cartItem) {
-                $batch = Batch::query()
-                    ->where('id', $cartItem->batch_id)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $batch) {
-                    throw new \RuntimeException('Batch produk tidak ditemukan.');
-                }
-
-                if ($batch->isExpired() || Carbon::today('Asia/Jakarta')->gt($batch->expiry_date)) {
-                    throw new \RuntimeException("Produk {$batch->product->name} (Lot: {$batch->lot_number}) telah kedaluwarsa.");
-                }
-
-                if ((float) $batch->qty_available < (float) $cartItem->qty) {
-                    throw new \RuntimeException("Stok untuk {$batch->product->name} tidak mencukupi (tersisa {$batch->qty_available}).");
-                }
-
-                $itemMerchantId = $batch->product->merchant_id;
-                if ($merchantId === null) {
-                    $merchantId = $itemMerchantId;
-                } elseif ($merchantId !== $itemMerchantId) {
-                    throw new \InvalidArgumentException('Checkout harus berasal dari merchant yang sama.');
-                }
-            }
-
-            $timeoutMinutes = $options['timeout_minutes'] ?? self::DEFAULT_TIMEOUT_MINUTES;
-            $expiresAt = Carbon::now('Asia/Jakarta')->addMinutes($timeoutMinutes);
-
-            // Buat pesanan baru
-            $order = Order::create([
-                'user_id'       => $cartModel->user_id,
-                'merchant_id'   => $merchantId,
-                'status'        => Order::STATUS_PENDING_PAYMENT,
-                'pickup_method' => $options['pickup_method'] ?? 'pickup',
-                'shipping_fee'  => $options['shipping_fee'] ?? 0,
-                'service_fee'   => $options['service_fee'] ?? 0,
-                'pickup_code'   => $options['pickup_code'] ?? null,
-                'code_type'     => $options['code_type'] ?? 'qr',
-                'note'          => $options['note'] ?? null,
-                'expires_at'    => $expiresAt,
-            ]);
-
-            // Pindahkan tiap item ke order_items & kurangi stok batch (reservasi)
-            foreach ($cartModel->items as $cartItem) {
-                $batch = Batch::query()->where('id', $cartItem->batch_id)->lockForUpdate()->first();
-
-                $unitPrice = $batch->clearance_price ?: $batch->normal_price;
-
-                OrderItem::create([
-                    'order_id'   => $order->id,
-                    'batch_id'   => $batch->id,
-                    'qty'        => $cartItem->qty,
-                    'unit_price' => $unitPrice,
-                    'unit_cost'  => $batch->cost_price,
-                ]);
-
-                // Kurangi stok reservasi
-                $batch->qty_available = max(0, (float) $batch->qty_available - (float) $cartItem->qty);
-                $batch->save();
-
-                // Evaluasi status batch (jika stok 0 menjadi sold)
-                $this->discountEngine->evaluateBatch($batch);
-            }
-
-            // Kosongkan keranjang belanja
-            $cartModel->items()->delete();
-
-            // Flush cache katalog
-            $this->discountEngine->flushCatalogCache();
-
-            return $order->fresh(['items.batch.product', 'merchant', 'user']);
-        });
     }
 }

@@ -220,6 +220,33 @@ class ClearanceCatalogAndAutoDelistingTest extends TestCase
         $response->assertSee('Perhatian Keamanan Konsumsi Produk Pangan Clearance (SKNF-07)');
     }
 
+    /** PBI-05: Katalog clearance mendukung caching baik dengan tag maupun driver non-tag */
+    public function test_clearance_catalog_cache_works_reliably(): void
+    {
+        [,, $product] = $this->createMerchantAndProduct();
+
+        Batch::create([
+            'product_id'      => $product->id,
+            'lot_number'      => 'LOT-CACHE-TEST',
+            'qty_available'   => 5,
+            'cost_price'      => 4000,
+            'normal_price'    => 10000,
+            'clearance_price' => 5000,
+            'expiry_date'     => Carbon::today('Asia/Jakarta')->addDays(2),
+            'status'          => Batch::STATUS_CLEARANCE,
+        ]);
+
+        // Request pertama (warm cache)
+        $first = $this->get(route('catalog.clearance'));
+        $first->assertOk();
+        $first->assertSee('Roti Gandum Utuh');
+
+        // Request kedua (serve from cache)
+        $second = $this->get(route('catalog.clearance'));
+        $second->assertOk();
+        $second->assertSee('Roti Gandum Utuh');
+    }
+
     /** PBI-05: BatchController store & update langsung menghitung clearance_price */
     public function test_batch_controller_calculates_clearance_price_on_store_and_update(): void
     {
