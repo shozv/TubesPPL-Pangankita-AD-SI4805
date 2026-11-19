@@ -1,0 +1,310 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Batch;
+use App\Models\Category;
+use App\Models\Merchant;
+use App\Models\Product;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+class PublicCatalogProximityTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_catalog_displays_active_clearance_batches_and_delists_expired(): void
+    {
+        $category = Category::create(['name' => 'Bakery']);
+        $merchantUser = User::factory()->create(['role' => 'merchant']);
+        $merchant = Merchant::create([
+            'user_id' => $merchantUser->id,
+            'store_name' => 'Toko Berkah',
+            'address' => 'Jl. Dipatiukur No. 21',
+            'city' => 'Bandung',
+            'district' => 'Coblong',
+            'latitude' => -6.8950000,
+            'longitude' => 107.6190000,
+            'verification_status' => 'verified',
+        ]);
+
+        $prodActive = Product::create([
+            'merchant_id' => $merchant->id,
+            'category_id' => $category->id,
+            'name' => 'Roti Tawar Gandum',
+            'unit' => 'pcs',
+        ]);
+
+        $prodExpired = Product::create([
+            'merchant_id' => $merchant->id,
+            'category_id' => $category->id,
+            'name' => 'Roti Kedaluwarsa',
+            'unit' => 'pcs',
+        ]);
+
+        // Batch aktif clearance
+        Batch::create([
+            'product_id' => $prodActive->id,
+            'lot_number' => 'LOT-AKTIF',
+            'qty_available' => 10,
+            'cost_price' => 5000,
+            'normal_price' => 10000,
+            'clearance_price' => 6000,
+            'expiry_date' => Carbon::today('Asia/Jakarta')->addDays(3),
+            'status' => Batch::STATUS_CLEARANCE,
+        ]);
+
+        // Batch expired (SKNF-07 zero tolerance)
+        Batch::create([
+            'product_id' => $prodExpired->id,
+            'lot_number' => 'LOT-EXPIRED',
+            'qty_available' => 5,
+            'cost_price' => 5000,
+            'normal_price' => 10000,
+            'clearance_price' => 4000,
+            'expiry_date' => Carbon::today('Asia/Jakarta')->subDay(),
+            'status' => Batch::STATUS_EXPIRED,
+        ]);
+
+        $response = $this->get('/katalog');
+
+        $response->assertStatus(200);
+        $response->assertSee('Roti Tawar Gandum');
+        $response->assertDontSee('Roti Kedaluwarsa');
+    }
+
+    public function test_can_search_by_product_name_keyword(): void
+    {
+        $category = Category::create(['name' => 'Sayur & Buah']);
+        $merchantUser = User::factory()->create(['role' => 'merchant']);
+        $merchant = Merchant::create([
+            'user_id' => $merchantUser->id,
+            'store_name' => 'Pasar Segar',
+            'address' => 'Jl. Cihampelas No. 88',
+            'city' => 'Bandung',
+            'district' => 'Coblong',
+            'latitude' => -6.8850000,
+            'longitude' => 107.6050000,
+            'verification_status' => 'verified',
+        ]);
+
+        $p1 = Product::create(['merchant_id' => $merchant->id, 'category_id' => $category->id, 'name' => 'Bayam Hijau Segar', 'unit' => 'ikat']);
+        $p2 = Product::create(['merchant_id' => $merchant->id, 'category_id' => $category->id, 'name' => 'Wortel Brastagi', 'unit' => 'kg']);
+
+        Batch::create([
+            'product_id' => $p1->id,
+            'lot_number' => 'LOT-BYM',
+            'qty_available' => 15,
+            'cost_price' => 2000,
+            'normal_price' => 5000,
+            'clearance_price' => 3000,
+            'expiry_date' => Carbon::today('Asia/Jakarta')->addDays(2),
+            'status' => Batch::STATUS_CLEARANCE,
+        ]);
+
+        Batch::create([
+            'product_id' => $p2->id,
+            'lot_number' => 'LOT-WRT',
+            'qty_available' => 10,
+            'cost_price' => 5000,
+            'normal_price' => 12000,
+            'clearance_price' => 8000,
+            'expiry_date' => Carbon::today('Asia/Jakarta')->addDays(4),
+            'status' => Batch::STATUS_CLEARANCE,
+        ]);
+
+        $response = $this->get('/katalog?search=Bayam');
+
+        $response->assertStatus(200);
+        $response->assertSee('Bayam Hijau Segar');
+        $response->assertDontSee('Wortel Brastagi');
+    }
+
+    public function test_can_filter_by_category(): void
+    {
+        $cat1 = Category::create(['name' => 'Bakery']);
+        $cat2 = Category::create(['name' => 'Dairy']);
+
+        $mUser = User::factory()->create(['role' => 'merchant']);
+        $merchant = Merchant::create([
+            'user_id' => $mUser->id,
+            'store_name' => 'Toko Aneka',
+            'address' => 'Jl. Dago No. 10',
+            'city' => 'Bandung',
+            'district' => 'Coblong',
+            'verification_status' => 'verified',
+        ]);
+
+        $p1 = Product::create(['merchant_id' => $merchant->id, 'category_id' => $cat1->id, 'name' => 'Roti Sobek Coklat', 'unit' => 'pcs']);
+        $p2 = Product::create(['merchant_id' => $merchant->id, 'category_id' => $cat2->id, 'name' => 'Susu Murni UHT', 'unit' => 'liter']);
+
+        Batch::create([
+            'product_id' => $p1->id,
+            'lot_number' => 'LOT-ROTI',
+            'qty_available' => 5,
+            'cost_price' => 4000,
+            'normal_price' => 10000,
+            'clearance_price' => 6000,
+            'expiry_date' => Carbon::today('Asia/Jakarta')->addDays(3),
+            'status' => Batch::STATUS_CLEARANCE,
+        ]);
+
+        Batch::create([
+            'product_id' => $p2->id,
+            'lot_number' => 'LOT-SUSU',
+            'qty_available' => 8,
+            'cost_price' => 6000,
+            'normal_price' => 15000,
+            'clearance_price' => 9000,
+            'expiry_date' => Carbon::today('Asia/Jakarta')->addDays(4),
+            'status' => Batch::STATUS_CLEARANCE,
+        ]);
+
+        $response = $this->get("/katalog?category_id[]={$cat1->id}");
+
+        $response->assertStatus(200);
+        $response->assertSee('Roti Sobek Coklat');
+        $response->assertDontSee('Susu Murni UHT');
+    }
+
+    public function test_can_sort_by_haversine_nearest_merchant(): void
+    {
+        $cat = Category::create(['name' => 'Umum']);
+
+        // Toko Dekat: Koordinat Coblong (-6.8950, 107.6190)
+        $mUserNear = User::factory()->create(['role' => 'merchant']);
+        $nearMerchant = Merchant::create([
+            'user_id' => $mUserNear->id,
+            'store_name' => 'Toko Dekat Coblong',
+            'address' => 'Jl. Dipatiukur',
+            'city' => 'Bandung',
+            'district' => 'Coblong',
+            'latitude' => -6.8950000,
+            'longitude' => 107.6190000,
+            'verification_status' => 'verified',
+        ]);
+
+        // Toko Jauh: Koordinat Lembang (-6.8100, 107.6100)
+        $mUserFar = User::factory()->create(['role' => 'merchant']);
+        $farMerchant = Merchant::create([
+            'user_id' => $mUserFar->id,
+            'store_name' => 'Toko Jauh Lembang',
+            'address' => 'Jl. Raya Lembang',
+            'city' => 'Bandung Barat',
+            'district' => 'Lembang',
+            'latitude' => -6.8100000,
+            'longitude' => 107.6100000,
+            'verification_status' => 'verified',
+        ]);
+
+        $pNear = Product::create(['merchant_id' => $nearMerchant->id, 'category_id' => $cat->id, 'name' => 'Produk Dekat', 'unit' => 'pcs']);
+        $pFar = Product::create(['merchant_id' => $farMerchant->id, 'category_id' => $cat->id, 'name' => 'Produk Jauh', 'unit' => 'pcs']);
+
+        Batch::create([
+            'product_id' => $pNear->id,
+            'lot_number' => 'LOT-N',
+            'qty_available' => 10,
+            'cost_price' => 5000,
+            'normal_price' => 10000,
+            'clearance_price' => 7000,
+            'expiry_date' => Carbon::today('Asia/Jakarta')->addDays(3),
+            'status' => Batch::STATUS_CLEARANCE,
+        ]);
+
+        Batch::create([
+            'product_id' => $pFar->id,
+            'lot_number' => 'LOT-F',
+            'qty_available' => 10,
+            'cost_price' => 5000,
+            'normal_price' => 10000,
+            'clearance_price' => 7000,
+            'expiry_date' => Carbon::today('Asia/Jakarta')->addDays(3),
+            'status' => Batch::STATUS_CLEARANCE,
+        ]);
+
+        // Request dengan koordinat pembeli di sekitar Coblong
+        $response = $this->get('/katalog?lat=-6.8957000&lng=107.6191000&sort=terdekat');
+
+        $response->assertStatus(200);
+        $batches = $response->viewData('batches');
+
+        // Pastikan toko terdekat muncul pertama
+        $this->assertEquals('Toko Dekat Coblong', $batches->first()->product->merchant->store_name);
+    }
+
+    public function test_unverified_merchants_are_excluded_from_catalog(): void
+    {
+        $category = Category::create(['name' => 'Bakery']);
+
+        // Merchant terverifikasi
+        $verifiedUser = User::factory()->create(['role' => 'merchant']);
+        $verifiedMerchant = Merchant::create([
+            'user_id' => $verifiedUser->id,
+            'store_name' => 'Toko Terverifikasi',
+            'address' => 'Jl. Sah No. 1',
+            'city' => 'Bandung',
+            'district' => 'Coblong',
+            'verification_status' => Merchant::STATUS_VERIFIED,
+        ]);
+        $prodVerified = Product::create([
+            'merchant_id' => $verifiedMerchant->id,
+            'category_id' => $category->id,
+            'name' => 'Produk Toko Terverifikasi',
+            'unit' => 'pcs',
+        ]);
+        Batch::create([
+            'product_id' => $prodVerified->id,
+            'lot_number' => 'LOT-VERIFIED',
+            'qty_available' => 5,
+            'cost_price' => 2000,
+            'normal_price' => 5000,
+            'clearance_price' => 3000,
+            'expiry_date' => Carbon::today('Asia/Jakarta')->addDays(3),
+            'status' => Batch::STATUS_CLEARANCE,
+        ]);
+
+        // Merchant pending / belum diverifikasi
+        $pendingUser = User::factory()->create(['role' => 'merchant']);
+        $pendingMerchant = Merchant::create([
+            'user_id' => $pendingUser->id,
+            'store_name' => 'Toko Belum Diverifikasi',
+            'address' => 'Jl. Pending No. 1',
+            'city' => 'Bandung',
+            'district' => 'Coblong',
+            'verification_status' => 'pending',
+        ]);
+        $prodPending = Product::create([
+            'merchant_id' => $pendingMerchant->id,
+            'category_id' => $category->id,
+            'name' => 'Produk Toko Pending',
+            'unit' => 'pcs',
+        ]);
+        Batch::create([
+            'product_id' => $prodPending->id,
+            'lot_number' => 'LOT-PENDING',
+            'qty_available' => 5,
+            'cost_price' => 2000,
+            'normal_price' => 5000,
+            'clearance_price' => 3000,
+            'expiry_date' => Carbon::today('Asia/Jakarta')->addDays(3),
+            'status' => Batch::STATUS_CLEARANCE,
+        ]);
+
+        $response = $this->get('/katalog');
+
+        $response->assertStatus(200);
+        $response->assertSee('Produk Toko Terverifikasi');
+        $response->assertDontSee('Produk Toko Pending');
+        $response->assertDontSee('Toko Belum Diverifikasi');
+    }
+
+    public function test_invalid_location_inputs_fail_validation(): void
+    {
+        $response = $this->get('/katalog?lat=120&lng=200&radius=100');
+
+        $response->assertSessionHasErrors(['lat', 'lng', 'radius']);
+    }
+}
+
