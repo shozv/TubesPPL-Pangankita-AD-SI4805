@@ -14,8 +14,6 @@ class UpdateBatchRequest extends FormRequest
 
     public function rules(): array
     {
-        $batchId = $this->route('batch')?->id;
-
         // Batch yang sudah kedaluwarsa: tanggal dikunci (koreksi hanya lewat persetujuan Admin),
         // supaya batch expired tidak bisa aktif kembali lewat form merchant.
         $batch = $this->route('batch');
@@ -27,14 +25,8 @@ class UpdateBatchRequest extends FormRequest
         }
 
         return [
-            'lot_number' => [
-                'required',
-                'string',
-                'max:50',
-                Rule::unique('batches', 'lot_number')
-                    ->where(fn ($query) => $query->where('product_id', $this->route('batch')?->product_id))
-                    ->ignore($batchId),
-            ],
+            // Nomor batch tetap sejak dibuat (TD-09), jadi tidak termasuk isian form.
+            'manufacturer_lot' => ['nullable', 'string', 'max:50'],
             'qty_available' => ['required', 'numeric', 'min:0'],
             'cost_price' => ['required', 'numeric', 'min:0'],
             'normal_price' => ['required', 'numeric', 'min:0'],
@@ -45,8 +37,7 @@ class UpdateBatchRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'lot_number.required' => 'Nomor lot wajib diisi.',
-            'lot_number.unique' => 'Nomor lot itu sudah dipakai untuk produk yang sama.',
+            'manufacturer_lot.max' => 'LOT produsen maksimal 50 karakter.',
             'qty_available.required' => 'Kuantitas wajib diisi.',
             'qty_available.min' => 'Kuantitas tidak boleh negatif.',
             'cost_price.required' => 'Harga pokok wajib diisi.',

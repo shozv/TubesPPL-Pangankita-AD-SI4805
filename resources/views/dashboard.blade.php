@@ -95,7 +95,7 @@
                         <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
                             <tr>
                                 <th scope="col" class="px-5 py-2 font-medium">Produk</th>
-                                <th scope="col" class="px-5 py-2 font-medium">Lot</th>
+                                <th scope="col" class="px-5 py-2 font-medium">No. batch</th>
                                 <th scope="col" class="px-5 py-2 font-medium">Expired</th>
                                 <th scope="col" class="px-5 py-2 font-medium">Sisa</th>
                                 <th scope="col" class="px-5 py-2 text-right font-medium">Qty</th>

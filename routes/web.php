@@ -53,6 +53,7 @@ Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant
 
     // PBI-04 — Konfigurasi aturan dynamic pricing bertingkat
     Route::resource('aturan-diskon', DiscountRuleController::class)
+        ->parameters(['aturan-diskon' => 'discountRule'])
         ->names('discount-rules')
         ->except(['create', 'show', 'edit']);
 });

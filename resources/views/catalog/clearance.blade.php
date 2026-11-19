@@ -168,11 +168,13 @@
                                 {{ $batch->expiry_date->format('d M Y') }}
                             </span>
                         </div>
-                        <div class="flex justify-between">
+                        <div class="flex justify-between items-center">
                             <span class="text-slate-400">Tersedia</span>
                             <span class="font-medium text-slate-800">
-                                {{ number_format($batch->qty_available, 0) }}
-                                {{ $batch->product->unit }}
+                                {{ number_format($batch->qty_available, 0) }} {{ $batch->product->unit }}
+                                @if($batch->qty_available <= 5)
+                                    <span class="text-[10px] text-amber-700 bg-amber-50 rounded px-1 ml-1 font-semibold">Stok terbatas</span>
+                                @endif
                             </span>
                         </div>
                     </div>
