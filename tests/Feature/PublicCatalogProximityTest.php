@@ -233,5 +233,78 @@ class PublicCatalogProximityTest extends TestCase
         // Pastikan toko terdekat muncul pertama
         $this->assertEquals('Toko Dekat Coblong', $batches->first()->product->merchant->store_name);
     }
+
+    public function test_unverified_merchants_are_excluded_from_catalog(): void
+    {
+        $category = Category::create(['name' => 'Bakery']);
+
+        // Merchant terverifikasi
+        $verifiedUser = User::factory()->create(['role' => 'merchant']);
+        $verifiedMerchant = Merchant::create([
+            'user_id' => $verifiedUser->id,
+            'store_name' => 'Toko Terverifikasi',
+            'address' => 'Jl. Sah No. 1',
+            'city' => 'Bandung',
+            'district' => 'Coblong',
+            'verification_status' => Merchant::STATUS_VERIFIED,
+        ]);
+        $prodVerified = Product::create([
+            'merchant_id' => $verifiedMerchant->id,
+            'category_id' => $category->id,
+            'name' => 'Produk Toko Terverifikasi',
+            'unit' => 'pcs',
+        ]);
+        Batch::create([
+            'product_id' => $prodVerified->id,
+            'lot_number' => 'LOT-VERIFIED',
+            'qty_available' => 5,
+            'cost_price' => 2000,
+            'normal_price' => 5000,
+            'clearance_price' => 3000,
+            'expiry_date' => Carbon::today('Asia/Jakarta')->addDays(3),
+            'status' => Batch::STATUS_CLEARANCE,
+        ]);
+
+        // Merchant pending / belum diverifikasi
+        $pendingUser = User::factory()->create(['role' => 'merchant']);
+        $pendingMerchant = Merchant::create([
+            'user_id' => $pendingUser->id,
+            'store_name' => 'Toko Belum Diverifikasi',
+            'address' => 'Jl. Pending No. 1',
+            'city' => 'Bandung',
+            'district' => 'Coblong',
+            'verification_status' => 'pending',
+        ]);
+        $prodPending = Product::create([
+            'merchant_id' => $pendingMerchant->id,
+            'category_id' => $category->id,
+            'name' => 'Produk Toko Pending',
+            'unit' => 'pcs',
+        ]);
+        Batch::create([
+            'product_id' => $prodPending->id,
+            'lot_number' => 'LOT-PENDING',
+            'qty_available' => 5,
+            'cost_price' => 2000,
+            'normal_price' => 5000,
+            'clearance_price' => 3000,
+            'expiry_date' => Carbon::today('Asia/Jakarta')->addDays(3),
+            'status' => Batch::STATUS_CLEARANCE,
+        ]);
+
+        $response = $this->get('/katalog');
+
+        $response->assertStatus(200);
+        $response->assertSee('Produk Toko Terverifikasi');
+        $response->assertDontSee('Produk Toko Pending');
+        $response->assertDontSee('Toko Belum Diverifikasi');
+    }
+
+    public function test_invalid_location_inputs_fail_validation(): void
+    {
+        $response = $this->get('/katalog?lat=120&lng=200&radius=100');
+
+        $response->assertSessionHasErrors(['lat', 'lng', 'radius']);
+    }
 }
 

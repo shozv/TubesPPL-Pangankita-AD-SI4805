@@ -20,6 +20,12 @@ class PublicCatalogController extends Controller
      */
     public function index(Request $request): View
     {
+        $request->validate([
+            'lat'    => ['nullable', 'numeric', 'between:-90,90'],
+            'lng'    => ['nullable', 'numeric', 'between:-180,180'],
+            'radius' => ['nullable', 'numeric', 'min:0.1', 'max:50'],
+        ]);
+
         $today = Carbon::today('Asia/Jakarta')->toDateString();
 
         // 1. Ekstraksi Parameter Pencarian & Filter
@@ -40,6 +46,7 @@ class PublicCatalogController extends Controller
             ->select('batches.*')
             ->join('products', 'batches.product_id', '=', 'products.id')
             ->join('merchants', 'products.merchant_id', '=', 'merchants.id')
+            ->where('merchants.verification_status', \App\Models\Merchant::STATUS_VERIFIED)
             ->join('categories', 'products.category_id', '=', 'categories.id')
             ->where('batches.qty_available', '>', 0)
             ->whereDate('batches.expiry_date', '>=', $today)
@@ -112,7 +119,8 @@ class PublicCatalogController extends Controller
         switch ($effectiveSort) {
             case 'terdekat':
                 if ($hasLocation) {
-                    $query->orderBy('distance_km', 'asc');
+                    $query->orderByRaw('distance_km IS NULL')
+                        ->orderBy('distance_km', 'asc');
                 } else {
                     $query->orderBy('batches.expiry_date', 'asc');
                 }
