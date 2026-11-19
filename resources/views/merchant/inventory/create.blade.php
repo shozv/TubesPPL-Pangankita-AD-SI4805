@@ -2,7 +2,8 @@
 
 @section('title', 'Tambah Batch | PanganKita')
 @section('page-title', 'Tambah batch')
-@section('page-subtitle', 'Catat barang masuk lengkap dengan nomor lot dan tanggal kedaluwarsa')
+@section('page-subtitle', 'Catat barang masuk beserta tanggal kedaluwarsa; nomor batch dibuat sistem')
+@use('App\Services\BatchNumberService')
 
 @push('header-actions')
     <a href="{{ route('merchant.inventory.index') }}" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Kembali ke inventaris</a>
@@ -41,17 +42,31 @@
                                 <select id="product_id" name="product_id" required {!! $invalid('product_id') !!} class="{{ $input('product_id') }}">
                                     <option value="">Pilih produk</option>
                                     @foreach ($products as $product)
-                                        <option value="{{ $product->id }}" @selected(old('product_id') == $product->id)>{{ $product->name }} ({{ $product->unit }})</option>
+                                        <option value="{{ $product->id }}" @selected(old('product_id') == $product->id)
+                                                data-batch-prefix="{{ BatchNumberService::prefix($product->category) }}"
+                                                data-category="{{ $product->category?->name ?? 'Tanpa kategori' }}">{{ $product->name }} ({{ $product->unit }})</option>
                                     @endforeach
                                 </select>
                                 <a href="{{ route('merchant.products.index') }}#form-tambah" class="tap-target mt-1 shrink-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Produk baru</a>
                             </div>
                             @error('product_id') <p id="product_id-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
                         </div>
+                        @php $selectedProduct = $products->firstWhere('id', (int) old('product_id')); @endphp
+                        <div data-batch-preview="#product_id">
+                            <span class="text-sm font-medium text-slate-700" id="batch-number-label">Nomor batch</span>
+                            <output for="product_id" class="mt-1 flex min-h-[38px] flex-wrap items-baseline gap-x-1 rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm" aria-labelledby="batch-number-label" aria-describedby="batch-number-hint">
+                                <span data-batch-empty class="text-slate-600" @if ($selectedProduct) hidden @endif>Pilih produk untuk melihat kode</span>
+                                <span data-batch-code class="font-mono font-medium text-slate-900" @unless ($selectedProduct) hidden @endunless>{{ $selectedProduct ? BatchNumberService::prefix($selectedProduct->category) . '-' : '' }}</span>
+                                <span data-batch-seq class="text-xs text-slate-600" @unless ($selectedProduct) hidden @endunless>+ nomor urut toko</span>
+                            </output>
+                            <p id="batch-number-hint" class="mt-1 text-xs text-slate-600">
+                                <span data-batch-source>{{ $selectedProduct ? 'Kode dari kategori ' . ($selectedProduct->category?->name ?? 'Tanpa kategori') . '. ' : '' }}</span>Nomor batch akan dibuat otomatis oleh sistem saat data disimpan.
+                            </p>
+                        </div>
                         <div>
-                            <label class="text-sm font-medium text-slate-700" for="lot_number">Nomor lot / batch</label>
-                            <input id="lot_number" type="text" name="lot_number" value="{{ old('lot_number') }}" placeholder="mis. LOT-2026-11-01" required maxlength="50" autocomplete="off" {!! $invalid('lot_number') !!} class="{{ $input('lot_number') }} font-mono">
-                            @error('lot_number') <p id="lot_number-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
+                            <label class="text-sm font-medium text-slate-700" for="manufacturer_lot">LOT produsen <span class="font-normal text-slate-600">(opsional)</span></label>
+                            <input id="manufacturer_lot" type="text" name="manufacturer_lot" value="{{ old('manufacturer_lot') }}" placeholder="Sesuai kemasan, mis. L-231" maxlength="50" autocomplete="off" {!! $invalid('manufacturer_lot') !!} class="{{ $input('manufacturer_lot') }} font-mono placeholder:font-sans">
+                            @error('manufacturer_lot') <p id="manufacturer_lot-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
                         </div>
                     </div>
                 </section>
@@ -103,7 +118,7 @@
                     <ul class="mt-2 list-disc space-y-1.5 pl-5 text-sm text-slate-600">
                         <li>Tanggal kedaluwarsa tidak boleh lewat</li>
                         <li>Kuantitas harus lebih dari 0</li>
-                        <li>Nomor lot wajib unik per produk</li>
+                        <li>Nomor batch dibuat sistem, unik dalam satu toko, dan tetap setelah diubah</li>
                         <li>Batch dengan riwayat pesanan tidak dapat dihapus</li>
                     </ul>
                 </div>
