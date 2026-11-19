@@ -32,22 +32,11 @@ class FefoService
             ->orderBy('id');
 
         if ($onlyAllocatable) {
-            $this->applyAllocatable($query);
+            $query->where('qty_available', '>', 0)
+                ->whereDate('expiry_date', '>=', Carbon::today());
         }
 
         return $query->get();
-    }
-
-    /**
-     * Syarat batch layak dialokasikan: ada stok, status bukan final (expired/wasted/sold),
-     * dan tanggal kedaluwarsa dicek langsung sehingga batch yang sudah lewat tanggal tidak
-     * teralokasi walau kolom status belum diperbarui scheduler.
-     */
-    private function applyAllocatable($query): void
-    {
-        $query->where('qty_available', '>', 0)
-            ->whereDate('expiry_date', '>=', Carbon::today('Asia/Jakarta'))
-            ->whereNotIn('status', [Batch::STATUS_EXPIRED, Batch::STATUS_WASTED, Batch::STATUS_SOLD]);
     }
 
     /**
@@ -66,7 +55,8 @@ class FefoService
             ->orderBy('id');
 
         if ($onlyAllocatable) {
-            $this->applyAllocatable($query);
+            $query->where('qty_available', '>', 0)
+                ->whereDate('expiry_date', '>=', Carbon::today());
         }
 
         return $query->get();

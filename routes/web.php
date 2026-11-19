@@ -36,7 +36,7 @@ Route::get('/katalog-clearance/{batch}', [ClearanceCatalogController::class, 'sh
 Route::post('/keranjang/tambah/{batch}', [CartController::class, 'add'])->name('cart.add')->middleware('auth');
 
 // PBI-01 — Pengelolaan data batch dan masa simpan (menu Produk + Inventaris).
-Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant', 'merchant.verified'])->group(function () {
+Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant'])->group(function () {
     Route::get('/produk', [ProductController::class, 'index'])->name('products.index');
     Route::post('/produk', [ProductController::class, 'store'])->name('products.store');
 

@@ -84,15 +84,6 @@ class Batch extends Model
         };
     }
 
-    /**
-     * Tingkat masa simpan (normal/warning/critical/expired) murni dari sisa hari (PBI-01).
-     * Terpisah dari kolom `status`, yang bisa bernilai 'clearance' setelah dievaluasi DiscountEngine.
-     */
-    public function shelfLifeLevel(): string
-    {
-        return self::statusFromDaysLeft($this->daysLeft());
-    }
-
     // ── Scopes ───────────────────────────────────────────────────────────────
 
     /**

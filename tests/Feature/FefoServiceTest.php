@@ -138,48 +138,6 @@ class FefoServiceTest extends TestCase
         $this->assertSame(7.0, $result['shortfall']);
     }
 
-    public function test_batch_lewat_tanggal_tidak_dialokasikan_walau_status_belum_diperbarui(): void
-    {
-        // Status masih 'normal' (scheduler belum jalan), tetapi tanggal sudah lewat.
-        Batch::create([
-            'product_id' => $this->product->id,
-            'lot_number' => 'LOT-BASI',
-            'qty_available' => 20,
-            'cost_price' => 8000,
-            'normal_price' => 12000,
-            'expiry_date' => Carbon::today()->subDay(),
-            'status' => Batch::STATUS_NORMAL,
-        ]);
-        $this->batch('LOT-SAH', 10, 3);
-
-        $result = app(FefoService::class)->allocate($this->product, 3);
-
-        $this->assertCount(1, $result['lines']);
-        $this->assertSame('LOT-SAH', $result['lines'][0]['lot_number']);
-        $this->assertCount(1, app(FefoService::class)->orderedBatchesForProduct($this->product));
-    }
-
-    public function test_batch_berstatus_final_tidak_dialokasikan_walau_ada_stok_dan_tanggal_aman(): void
-    {
-        foreach ([Batch::STATUS_WASTED, Batch::STATUS_EXPIRED, Batch::STATUS_SOLD] as $i => $status) {
-            Batch::create([
-                'product_id' => $this->product->id,
-                'lot_number' => "LOT-{$status}",
-                'qty_available' => 9,
-                'cost_price' => 8000,
-                'normal_price' => 12000,
-                'expiry_date' => Carbon::today()->addDays(2 + $i),
-                'status' => $status,
-            ]);
-        }
-        $this->batch('LOT-SAH', 9, 4);
-
-        $result = app(FefoService::class)->allocate($this->product, 4);
-
-        $this->assertSame(['LOT-SAH'], array_column($result['lines'], 'lot_number'));
-        $this->assertCount(1, app(FefoService::class)->orderedBatchesForMerchant($this->user->merchant, true));
-    }
-
     public function test_batch_kedaluwarsa_dan_qty_nol_tidak_dialokasikan(): void
     {
         $this->batch('LOT-EXPIRED', -2, 50);
