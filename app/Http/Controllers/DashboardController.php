@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Batch;
+use App\Services\FefoService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, FefoService $fefo): View
     {
         $user = $request->user();
         $merchant = $user->merchant;
@@ -19,12 +19,8 @@ class DashboardController extends Controller
         if ($merchant) {
             $merchant->load('products');
 
-            $batches = Batch::query()
-                ->with('product.category')
-                ->whereIn('product_id', $merchant->products->pluck('id'))
-                ->orderBy('expiry_date')
-                ->orderBy('id')
-                ->get();
+            // Urutan FEFO satu sumber: FefoService (PBI-02), sama dengan halaman inventaris.
+            $batches = $fefo->orderedBatchesForMerchant($merchant);
             $urgentBatches = $batches->take(5);
         }
 
