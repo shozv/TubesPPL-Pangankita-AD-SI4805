@@ -28,7 +28,7 @@ Suite penuh terakhir (19 Nov 2026, setelah Batch UI Sprint 1): **106 lulus, 3 ga
 | 08 Keranjang & checkout | 3 | Aqil | Sebagian (tambah ke keranjang) | Tidak ada | — | Belum selesai |
 | 09 Payment & webhook | 3 | Aqil | Tidak | — | — | Belum dimulai |
 | 10 Serah terima QR/OTP | 3 | Arvi | Tidak | — | — | Belum dimulai |
-| 11 Auto-cancel | 3 | Arvi | Tidak | — | — | Belum dimulai |
+| 11 Auto-cancel timeout | 1 (Proposal §5.1) | Arvi | Ya (CheckoutService, Command, Controller, views) | Lulus (15 test, 50 assertions) | Ya (views/orders) | Selesai (test) |
 | 12 Ulasan & dispute | 4 | Arvi | Tidak (model/migration saja) | — | — | Belum dimulai |
 | 14 Laporan finansial | 4 | Farha | Tidak | — | — | Belum dimulai |
 | 15 Metrik penyelamatan pangan | 4 | Farha | Tidak | — | — | Belum dimulai |
@@ -63,6 +63,15 @@ Suite penuh terakhir (19 Nov 2026, setelah Batch UI Sprint 1): **106 lulus, 3 ga
 - Verifikasi browser (headless Chrome, server lokal dengan database SQLite sementara di luar repo; MySQL tidak disentuh): 57/57 cek lulus, 0 error console. Meliputi tata letak tanpa overflow di 1440/820/390 px untuk 13 halaman, login benar/salah, tampilkan sandi, dialog lupa sandi, laci menu + Escape, filter inventaris, hapus batch (batal dan konfirmasi, termasuk lot bertanda kutip), simpan batch, pratinjau H-n, menu terkunci merchant pending, tolak tanpa alasan (diblokir), tolak dan setujui dengan konfirmasi, error validasi daftar merchant. Screenshot diperiksa manual. Belum diuji: perangkat fisik, pembaca layar, unggah berkas sukses lewat browser (dicakup feature test).
 - Lanjutan (19 Nov 2026): panel kiri login ditata ulang mengacu referensi gaya halaman masuk (latar hijau tua dengan satu cahaya lembut, judul besar, garis waktu harga Normal → H-7 → H-3 → H-1 langsung di atas latar, menggantikan kartu putih dengan grafik batang yang terasa seperti widget tempelan, strip "Diurus sistem"). Testimoni dan logo pelanggan dari referensi tidak ditiru karena tidak ada data nyata. Angka diskon disamakan dengan aturan default aplikasi (25/50/70%). Kontras teks terendah 4,81:1. Screenshot diperiksa di 1024×768, 1280×800, 1366×768, 1440×900, 1920×1080; test Sprint 1 tetap 62 lulus, suite penuh 106/3.
 - Catatan demo: database MySQL lokal sudah berisi akun seeder tetapi belum ada produk/batch; data contoh bisa diisi lewat form atau `php artisan db:seed --class=DemoSeeder` (perlu persetujuan sesuai aturan tim).
+
+**Batch PBI-11 — Auto-Cancel Timeout Pesanan (Arvi Ahmad Nahid, 19 November 2026).**
+- Implementasi penuh PBI-11 sesuai Proposal Bab III (SKF-11), Bab IV (UC-11, Class Diagram `CheckoutService`), dan backlog.
+- Logika bisnis: `app/Services/CheckoutService.php` (`cancelExpiredOrders`, `cancelOrder` dengan DB transaction dan row locking `lockForUpdate` sesuai SKNF-04, pemulihan kuota stok batch, evaluasi ulang status batch via `DiscountEngine`, flush cache katalog clearance, serta notifikasi ke pembeli).
+- Scheduled Task / Artisan Command: `app/Console/Commands/CancelExpiredOrdersCommand.php` (`orders:cancel-expired`, opsi `--dry-run`), didaftarkan pada scheduler `routes/console.php` (`everyMinute()`).
+- Controller & Web UI: `app/Http/Controllers/OrderController.php`, rute `/pesanan` & `/pesanan/{order}`, view `resources/views/orders/index.blade.php` (tab Aktif, Selesai, Dibatalkan, rincian item, alasan pembatalan) dan `resources/views/orders/show.blade.php` mengacu mockup proposal hal 44.
+- Navigasi: Tautan "Pesanan Saya" ditambahkan pada navigasi pembeli (`layouts/partials/nav.blade.php`) dan dashboard pembeli (`dashboard.blade.php`).
+- Database: Migration `2026_11_19_000002_add_cancellation_reason_to_orders_table.php`, update model `Order.php`.
+- Test: 15/15 test di `tests/Feature/OrderAutoCancelTest.php` lulus (50 assertion). Suite penuh: 118 lulus, 2 gagal (baseline F-03 aturan diskon tetap). Zero regression.
 
 ## Rencana Batch 2 — Sprint 2: PBI-03 sampai 07
 Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test kolektif. Pekerjaan teridentifikasi: F-01, F-03, F-02, F-09/F-10; PBI-03 periksa apakah halaman notifikasi perlu dihubungkan (rute `/notifikasi` mengembalikan JSON menurut komentar di `routes/web.php`, belum diverifikasi); cocokkan kriteria `docs/backlog/PBI-03..07` dengan kode dan test. Bukan lingkup Batch 2: PBI-08 ke atas.

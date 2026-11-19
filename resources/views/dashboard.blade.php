@@ -231,7 +231,10 @@
             <p class="mt-1 max-w-2xl text-sm text-slate-600">
                 Produk layak konsumsi dengan harga jauh lebih murah ada di katalog Pangan Clearance. Harga turun mengikuti sisa masa simpan.
             </p>
-            <a href="{{ route('catalog.clearance') }}" class="mt-4 inline-flex rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Buka katalog clearance</a>
+            <div class="mt-4 flex flex-wrap gap-3">
+                <a href="{{ route('catalog.clearance') }}" class="inline-flex rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Buka katalog clearance</a>
+                <a href="{{ route('orders.index') }}" class="inline-flex rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Pesanan Saya</a>
+            </div>
         </div>
     @endif
 @endsection
