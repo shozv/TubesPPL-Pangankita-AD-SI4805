@@ -33,7 +33,7 @@ Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('aut
 Route::get('/katalog', [PublicCatalogController::class, 'index'])->name('public.catalog.index');
 
 // PBI-05 & PBI-06 — Katalog Publik Pangan Clearance & Zero-Tolerance Delisting
-Route::get('/katalog-clearance', [PublicCatalogController::class, 'index'])->name('catalog.clearance');
+Route::get('/katalog-clearance', [ClearanceCatalogController::class, 'index'])->name('catalog.clearance');
 Route::get('/katalog-clearance/{batch}', [ClearanceCatalogController::class, 'show'])->name('catalog.clearance.show');
 
 // PBI-06 & PBI-08 — Tambah ke keranjang belanja dengan validasi zero-tolerance expired batch
