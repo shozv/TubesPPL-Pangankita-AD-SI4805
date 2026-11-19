@@ -18,13 +18,20 @@ use Illuminate\Support\Carbon;
 class ProcessClearanceBatchesCommand extends Command
 {
     protected $signature = 'clearance:process
-                            {--dry-run : Simulasi — tampilkan hitungan tanpa menyimpan ke database}';
+                            {--dry-run : Simulasi — tampilkan hitungan tanpa menyimpan ke database}
+                            {--flush-only : Hanya bersihkan cache katalog clearance tanpa kalkulasi ulang}';
 
-    protected $description = 'PBI-05 & PBI-06: Evaluasi harga clearance harian dan auto-delist batch kedaluwarsa';
+    protected $description = 'PBI-05 & PBI-06: Evaluasi harga clearance harian dan auto-delist batch kedaluwarsa (SKF-05 & SKNF-07)';
 
     public function handle(DiscountEngine $engine): int
     {
-        $isDryRun = $this->option('dry-run');
+        if ($this->option('flush-only')) {
+            $engine->flushCatalogCache();
+            $this->info('✅ Cache katalog clearance berhasil dibersihkan.');
+            return Command::SUCCESS;
+        }
+
+        $isDryRun = (bool) $this->option('dry-run');
 
         $this->info('');
         $this->info('🌾 PanganKita — Evaluasi Batch Clearance & Auto-Delisting');

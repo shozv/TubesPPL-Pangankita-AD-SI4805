@@ -6,6 +6,7 @@ use App\Http\Requests\StoreBatchRequest;
 use App\Http\Requests\UpdateBatchRequest;
 use App\Models\Batch;
 use App\Models\Product;
+use App\Services\BatchNumberService;
 use App\Services\DiscountEngine;
 use App\Services\FefoService;
 use Illuminate\Http\RedirectResponse;
@@ -45,7 +46,7 @@ class BatchController extends MerchantController
 
         return view('merchant.inventory.create', [
             'merchant'     => $merchant,
-            'products'     => $merchant->products()->orderBy('name')->get(),
+            'products'     => $merchant->products()->with('category')->orderBy('name')->get(),
             'recentBatches'=> $recentBatches,
         ]);
     }
@@ -68,8 +69,8 @@ class BatchController extends MerchantController
         $expiry   = Carbon::parse($request->string('expiry_date')->toString());
         $daysLeft = (int) Carbon::today()->diffInDays($expiry, false);
 
-        $batch = $product->batches()->create([
-            'lot_number'    => $request->string('lot_number')->toString(),
+        $batch = app(BatchNumberService::class)->createBatch($product, [
+            'manufacturer_lot' => $request->filled('manufacturer_lot') ? $request->string('manufacturer_lot')->trim()->toString() : null,
             'qty_available' => $request->input('qty_available'),
             'cost_price'    => $request->input('cost_price'),
             'normal_price'  => $request->input('normal_price'),
@@ -131,7 +132,7 @@ class BatchController extends MerchantController
         $daysLeft = (int) Carbon::today()->diffInDays($expiry, false);
 
         $batch->update([
-            'lot_number'    => $request->string('lot_number')->toString(),
+            'manufacturer_lot' => $request->filled('manufacturer_lot') ? $request->string('manufacturer_lot')->trim()->toString() : null,
             'qty_available' => $request->input('qty_available'),
             'cost_price'    => $request->input('cost_price'),
             'normal_price'  => $request->input('normal_price'),

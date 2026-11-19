@@ -295,8 +295,34 @@
     });
   }
 
+  /* ---------------------------------------------------------------- pratinjau nomor batch */
+
+  // Hanya pratinjau awalan; nomor urut final diberikan server saat batch disimpan (TD-09).
+  function wireBatchNumberPreview() {
+    document.querySelectorAll('[data-batch-preview]').forEach(function (box) {
+      var select = document.querySelector(box.getAttribute('data-batch-preview'));
+      if (!select) return;
+      var empty = box.querySelector('[data-batch-empty]');
+      var code = box.querySelector('[data-batch-code]');
+      var seq = box.querySelector('[data-batch-seq]');
+      var source = box.querySelector('[data-batch-source]');
+      function render() {
+        var option = select.options[select.selectedIndex];
+        var prefix = option ? option.getAttribute('data-batch-prefix') : null;
+        empty.hidden = !!prefix;
+        code.hidden = !prefix;
+        seq.hidden = !prefix;
+        code.textContent = prefix ? prefix + '-' : '';
+        source.textContent = prefix ? 'Kode dari kategori ' + option.getAttribute('data-category') + '. ' : '';
+      }
+      select.addEventListener('change', render);
+      render();
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     wireShelfPreview();
+    wireBatchNumberPreview();
     wireDialogs();
     wireConfirm();
     wireDrawer();

@@ -39,39 +39,50 @@ class ClearanceCatalogController extends Controller
         $searchHash = ! empty($search) ? md5($search) : 'none';
         $cacheKey   = DiscountEngine::CACHE_PREFIX . "p{$page}_cat_" . ($categoryId ?? 'all') . "_s_{$searchHash}";
 
-        // SKNF-01: Cache respons ≤ 2 detik
-        $cached = Cache::tags(['clearance_catalog'])
-            ->remember($cacheKey, DiscountEngine::CACHE_TTL, function () use ($categoryId, $search, $perPage) {
-                $query = Batch::query()
-                    ->clearance()
-                    ->with(['product.merchant', 'product.category'])
-                    ->sortedByExpiry();
+        $fetchData = function () use ($categoryId, $search, $perPage) {
+            $query = Batch::query()
+                ->clearance()
+                ->with(['product.merchant', 'product.category'])
+                ->sortedByExpiry();
 
-                if (! empty($categoryId)) {
-                    $query->whereHas('product', function ($q) use ($categoryId) {
-                        $q->where('category_id', $categoryId);
-                    });
-                }
+            if (! empty($categoryId)) {
+                $query->whereHas('product', function ($q) use ($categoryId) {
+                    $q->where('category_id', $categoryId);
+                });
+            }
 
-                if (! empty($search)) {
-                    $query->whereHas('product', function ($q) use ($search) {
-                        $q->where('name', 'like', "%{$search}%")
-                            ->orWhereHas('merchant', function ($mq) use ($search) {
-                                $mq->where('store_name', 'like', "%{$search}%");
-                            });
-                    });
-                }
+            if (! empty($search)) {
+                $query->whereHas('product', function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhereHas('merchant', function ($mq) use ($search) {
+                            $mq->where('store_name', 'like', "%{$search}%");
+                        });
+                });
+            }
 
-                $paginator = $query->paginate($perPage);
+            $paginator = $query->paginate($perPage);
 
-                return [
-                    'items'       => $paginator->items(),
-                    'total'       => $paginator->total(),
-                    'currentPage' => $paginator->currentPage(),
-                    'lastPage'    => $paginator->lastPage(),
-                    'perPage'     => $paginator->perPage(),
-                ];
-            });
+            return [
+                'items'       => $paginator->items(),
+                'total'       => $paginator->total(),
+                'currentPage' => $paginator->currentPage(),
+                'lastPage'    => $paginator->lastPage(),
+                'perPage'     => $paginator->perPage(),
+            ];
+        };
+
+        // SKNF-01: Cache respons ≤ 2 detik (dukung Redis/tag dan fallback driver non-tag seperti database/file)
+        try {
+            $cached = Cache::tags(['clearance_catalog'])
+                ->remember($cacheKey, DiscountEngine::CACHE_TTL, $fetchData);
+        } catch (\BadMethodCallException|\Exception) {
+            $knownKeys = Cache::get(DiscountEngine::CACHE_PREFIX . '_known_keys', []);
+            if (! in_array($cacheKey, $knownKeys, true)) {
+                $knownKeys[] = $cacheKey;
+                Cache::put(DiscountEngine::CACHE_PREFIX . '_known_keys', $knownKeys, DiscountEngine::CACHE_TTL);
+            }
+            $cached = Cache::remember($cacheKey, DiscountEngine::CACHE_TTL, $fetchData);
+        }
 
         // Rekonstruksi LengthAwarePaginator dari data cache
         $batches = new \Illuminate\Pagination\LengthAwarePaginator(
