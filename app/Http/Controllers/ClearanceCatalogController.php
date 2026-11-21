@@ -75,7 +75,7 @@ class ClearanceCatalogController extends Controller
         try {
             $cached = Cache::tags(['clearance_catalog'])
                 ->remember($cacheKey, DiscountEngine::CACHE_TTL, $fetchData);
-        } catch (\BadMethodCallException|\Exception) {
+        } catch (\BadMethodCallException) {
             $knownKeys = Cache::get(DiscountEngine::CACHE_PREFIX . '_known_keys', []);
             if (! in_array($cacheKey, $knownKeys, true)) {
                 $knownKeys[] = $cacheKey;
