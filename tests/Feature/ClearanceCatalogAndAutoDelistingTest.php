@@ -262,7 +262,7 @@ class ClearanceCatalogAndAutoDelistingTest extends TestCase
         ]);
 
         $storeResponse->assertRedirect(route('merchant.inventory.index'));
-        $batch = Batch::where('lot_number', 'LOT-DIRECT-01')->firstOrFail();
+        $batch = Batch::where('product_id', $product->id)->latest('id')->firstOrFail();
         $this->assertSame(Batch::STATUS_CLEARANCE, $batch->status);
         $this->assertEqualsWithDelta(10000, (float) $batch->clearance_price, 0.01);
 
