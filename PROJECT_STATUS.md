@@ -7,7 +7,7 @@ Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual*
 ## Ringkasan Sprint
 | Sprint | PBI | Status |
 |---|---|---|
-| 1 | Fondasi + 01, 02, 13 | Selesai secara fungsional (86 test PBI Sprint 1 + 7 test pendaftaran pembeli lulus, 0 gagal). Menunggu keputusan tim TD-09 dan centang kriteria PBI-13 |
+| 1 | Fondasi + 01, 02, 13 | Selesai secara fungsional (86 test PBI Sprint 1 + 7 test pendaftaran pembeli lulus, 0 gagal). TD-09 disetujui tim 22 November 2026. Menunggu centang kriteria PBI-13 (Farha) |
 | 2 | 03, 04, 05, 06, 07 | Sedang berjalan: kode 04–07 sudah di `main` dan semua test lulus; jadwal PBI-03 diaktifkan kembali setelah 22 November 2026 |
 | 3 | 08, 09, 10, 11 | PBI-11 selesai lebih awal (PR #7); 08 baru `CartController::add`; 09 dan 10 belum dimulai |
 | 4 | 12, 14, 15 | Belum dimulai (hanya model/migration review dan dispute) |
