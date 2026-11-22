@@ -98,6 +98,22 @@ class FefoServiceTest extends TestCase
         $this->assertSame(['LOT-A', 'LOT-B'], $lots);
     }
 
+    public function test_urutan_ikut_berubah_setelah_tanggal_kedaluwarsa_diubah(): void
+    {
+        $this->batch('LOT-A', 5, 5);
+        $b = $this->batch('LOT-B', 30, 5);
+
+        // tanggal LOT-B dimajukan sehingga kini paling dekat kedaluwarsa
+        $b->update(['expiry_date' => Carbon::today()->addDay()]);
+
+        $lots = app(FefoService::class)
+            ->orderedBatchesForMerchant($this->user->fresh()->merchant)
+            ->pluck('lot_number')
+            ->all();
+        $this->assertSame(['LOT-B', 'LOT-A'], $lots);
+        $this->assertSame('LOT-B', app(FefoService::class)->allocate($this->product, 1)['lines'][0]['lot_number']);
+    }
+
     public function test_alokasi_memakai_batch_terdekat_dulu(): void
     {
         $dekat = $this->batch('LOT-DEKAT', 2, 4);
