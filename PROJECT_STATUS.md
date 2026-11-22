@@ -1,18 +1,18 @@
 # Status Proyek PanganKita
 
-Sumber status bersama tim. Terakhir diperbarui: 19 November 2026, setelah penerapan UI Sprint 1 ke Laravel. Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
+Sumber status bersama tim. Terakhir diperbarui: 22 November 2026, setelah PR #8 dan penambahan pendaftaran pembeli. Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
 
 Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual** = diverifikasi di browser dan dibanding mockup (proposal asli dan mockup tidak ada di repo, jadi kesesuaian mockup belum dapat dinilai); **Selesai** = kriteria penerimaan terpenuhi berdasarkan test.
 
 ## Ringkasan Sprint
 | Sprint | PBI | Status |
 |---|---|---|
-| 1 | 01, 02, 13 | Selesai secara fungsional (62 test Sprint 1 lulus, 0 gagal); UI baru diverifikasi di headless Chrome (lihat Batch UI Sprint 1) |
-| 2 | 03, 04, 05, 06, 07 | Belum diselesaikan: kode ada, ada test merah |
-| 3 | 08, 09, 10, 11 | Belum dimulai (hanya `CartController::add`) |
+| 1 | Fondasi + 01, 02, 13 | Selesai secara fungsional (86 test PBI Sprint 1 + 7 test pendaftaran pembeli lulus, 0 gagal). Menunggu keputusan tim TD-09 dan centang kriteria PBI-13 |
+| 2 | 03, 04, 05, 06, 07 | Sedang berjalan: kode 04–07 sudah di `main` dan semua test lulus; jadwal PBI-03 diaktifkan kembali setelah 22 November 2026 |
+| 3 | 08, 09, 10, 11 | PBI-11 selesai lebih awal (PR #7); 08 baru `CartController::add`; 09 dan 10 belum dimulai |
 | 4 | 12, 14, 15 | Belum dimulai (hanya model/migration review dan dispute) |
 
-Suite penuh terakhir (19 Nov 2026, branch `Arif` = `main` 13096c6 + nomor batch otomatis PBI-01): **125 lulus, 3 gagal** (486 assertion). Baseline `main` tanpa perubahan: 103 lulus, 2 gagal (F-03 ×2). Kegagalan ketiga adalah test PBI-05 `test_batch_controller_calculates_clearance_price_on_store_and_update` yang mencari batch lewat nomor lot ketikan; perbaikan satu baris menunggu persetujuan Andhika (lihat bagian nomor batch). Test "Hemat 50%" lulus di `main` karena PBI-07 sedang di-revert (30361b9). Angka 129/3 sebelumnya diukur di `fix/sprint-1-completion` yang masih berisi PBI-07.
+Suite penuh terakhir (22 Nov 2026, branch `Arif` = `main` 974c1d0 + pendaftaran pembeli): **158 lulus, 0 gagal**. `main` 974c1d0 tanpa perubahan: 150 lulus, 0 gagal (diperiksa 21 Nov 2026 setelah PR #8 memperbaiki test PBI-05 yang mencari batch lewat nomor lot ketikan).
 
 ## Status per PBI
 | PBI | Sprint | Pemilik | Implementasi | Test | Visual | Status |
@@ -21,10 +21,10 @@ Suite penuh terakhir (19 Nov 2026, branch `Arif` = `main` 13096c6 + nomor batch 
 | 02 FEFO | 1 | Arif | Ya (layanan; dipakai inventaris/dashboard) | Lulus | Ya (headless Chrome) | Selesai (test); pemakaian checkout menunggu PBI-08 |
 | 13 Verifikasi merchant | 1 | Farha | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
 | 03 Notifikasi kedaluwarsa | 2 | Arif | Ya; jadwal harian dinonaktifkan | Lulus (15 test) | Belum | Ditunda ke Sprint 2 |
-| 04 Aturan diskon | 2 | Andhika | Ya | 2 test merah (F-03) | Belum | Belum ditutup |
-| 05 Katalog clearance | 2 | Andhika | Ya | 1 test merah (label "Hemat"; F-01 sudah diperbaiki) | Belum | Belum ditutup |
-| 06 Auto-delisting | 2 | Andhika | Ya | Lulus setelah F-01 diperbaiki | Belum | Belum ditutup |
-| 07 Cari/filter/jarak | 2 | Aqil | Ya | Lulus setelah F-01 diperbaiki | Belum | Belum ditutup |
+| 04 Aturan diskon | 2 | Andhika | Ya | Lulus (10 test) | Belum | Belum ditutup |
+| 05 Katalog clearance | 2 | Andhika | Ya | Lulus (`ClearanceCatalogAndAutoDelistingTest` 18 test, bersama PBI-06) | Belum | Belum ditutup |
+| 06 Auto-delisting | 2 | Andhika | Ya | Lulus | Belum | Belum ditutup |
+| 07 Cari/filter/jarak | 2 | Aqil | Ya | Lulus (`PublicCatalogProximityTest` 8 test) | Belum | Belum ditutup |
 | 08 Keranjang & checkout | 3 | Aqil | Sebagian (tambah ke keranjang) | Tidak ada | — | Belum selesai |
 | 09 Payment & webhook | 3 | Aqil | Tidak | — | — | Belum dimulai |
 | 10 Serah terima QR/OTP | 3 | Arvi | Tidak | — | — | Belum dimulai |
@@ -76,8 +76,14 @@ Suite penuh terakhir (19 Nov 2026, branch `Arif` = `main` 13096c6 + nomor batch 
 
 **Pengulangan alur integrasi PBI-01, 02, 03 (19 November 2026).** PBI-01 (`615bc30`), PBI-02 (`a50214b`), dan PBI-03 (`33ffa5b`) dulu masuk `main` lewat push langsung. Atas keputusan PM, ketiganya dikeluarkan dari `main` lalu diajukan ulang lewat branch `Arif`, dalam tiga PR berurutan:
 - **PR 1 (keluarkan):** `9237152` revert PBI-02, `e008c0e` tunda jadwal PBI-03, `11fa606` revert selektif PBI-01. Model `Batch`, migration, seeder, guard PBI-13, rute aturan diskon, ringkasan dashboard, dan inbox notifikasi tetap ada. Test: 61 lulus / 6 gagal (F-03 ×2; PBI-05 `test_batch_controller_calculates_clearance_price_on_store_and_update`; PBI-13 `test_merchant_pending_tidak_bisa_membuka_menu_jual`, `test_setelah_disetujui_merchant_bisa_membuka_inventaris`, `test_merchant_rejected_tetap_tidak_bisa_membuka_menu_jual`). Kegagalan PBI-05 dan PBI-13 sengaja dan sementara: rute inventaris belum ada sampai PR 2. Merge dengan "Create a merge commit" agar hash di atas tetap berlaku. **Sudah masuk `main` 19 November 2026 sebagai PR #5 (merge commit `ee1b2a2`).**
-- **PR 2 (kembalikan PBI-01 dan PBI-02):** `git revert 11fa606` lalu `git revert 9237152`, ditambah perbaikan test PBI-05 setelah Andhika setuju. Disiapkan lokal sebelum PR 1 di-merge agar jeda `main` tanpa inventaris sesingkat mungkin. Hasil di branch `Arif`: `abd0db8` (PBI-01, termasuk nomor batch otomatis) dan `796eff2` (PBI-02); kode identik dengan sebelum dikeluarkan. Test: 125 lulus / 3 gagal (F-03 ×2; test PBI-05 yang masih mencari nomor lot ketikan). Dengan perbaikan satu baris test PBI-05, test PBI-05 lulus 17/17; perbaikan itu belum diterapkan karena menunggu persetujuan Andhika.
+- **PR 2 (kembalikan PBI-01 dan PBI-02):** `git revert 11fa606` lalu `git revert 9237152`, ditambah perbaikan test PBI-05 setelah Andhika setuju. Disiapkan lokal sebelum PR 1 di-merge agar jeda `main` tanpa inventaris sesingkat mungkin. Hasil di branch `Arif`: `abd0db8` (PBI-01, termasuk nomor batch otomatis) dan `796eff2` (PBI-02); kode identik dengan sebelum dikeluarkan. Test: 125 lulus / 3 gagal (F-03 ×2; test PBI-05 yang masih mencari nomor lot ketikan). **Sudah masuk `main` 19 November 2026 sebagai PR #6 (merge commit `04f49d0`).** Perbaikan satu baris test PBI-05 dikerjakan Andhika sendiri dan masuk lewat PR #8 (21 November 2026).
 - **PR 3 (Sprint 2, setelah 22 November 2026):** `git revert e008c0e` untuk mengaktifkan kembali jadwal PBI-03.
+
+**Pendaftaran pembeli — fondasi autentikasi multi-peran Sprint 1 (22 November 2026, branch `Arif`).** UC-01 di proposal dan PRD (Autentikasi multi-peran) mewajibkan registrasi untuk merchant, pembeli, dan admin; sebelumnya hanya merchant yang bisa mendaftar, sehingga akun pembeli hanya bisa dibuat lewat seeder.
+- Baru: `BuyerRegistrationController`, `RegisterBuyerRequest`, view `auth/register-buyer.blade.php` (gaya sama dengan daftar merchant), rute `GET/POST /daftar` (`buyer.register`, hanya tamu, POST dibatasi `throttle:10,1`). Peran selalu `buyer` dari server; isian `role` di request diabaikan. Setelah daftar, pembeli langsung masuk (sesi diganti) dan diarahkan ke dashboard. Tidak ada migration baru (kolom `role` default `buyer` dan `phone` sudah ada).
+- Berubah: `auth/login.blade.php` (tautan "Daftar sebagai pembeli"), `routes/web.php`.
+- Test: `tests/Feature/BuyerRegistrationTest.php` (7 test). PBI-02: test baru `test_urutan_ikut_berubah_setelah_tanggal_kedaluwarsa_diubah` melengkapi kriteria 2; kriteria 1–3 PBI-02 dicentang di backlog.
+- Akun admin tetap dibuat lewat seeder (tidak ada pendaftaran admin publik).
 
 **Batch PBI-11 — Auto-Cancel Timeout Pesanan (Arvi Ahmad Nahid, 19 November 2026).**
 - Implementasi penuh PBI-11 sesuai Proposal Bab III (SKF-11), Bab IV (UC-11, Class Diagram `CheckoutService`), dan backlog.
@@ -96,12 +102,12 @@ Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test k
 |---|---|---|---|
 | S-01 | High (keamanan) | Kredensial demo tertanam di source | Kata sandi demo literal ada di `database/seeders/UserSeeder.php` (baris 27) dan tombol "Masuk sebagai demo" di `resources/views/auth/login.blade.php` (baris ~80–88). Bila seeder demo dijalankan di lingkungan bersama/produksi, akun dengan kata sandi yang dapat ditebak aktif dan tombolnya membocorkannya. Sebagian ditangani 19 Nov 2026: kotak akun demo di halaman login kini hanya tampil saat `APP_ENV=local` dan hanya mengisi form. Kata sandi seeder tetap literal; perlu keputusan tim untuk seeder produksi |
 | F-01 | Critical → diperbaiki 19 Nov 2026 | `/katalog` dan `/katalog-clearance` crash 500 untuk tamu | Layout kini mendukung tamu (header publik tanpa sidebar). Tamu mendapat HTTP 200; 6 dari 7 test katalog kini lulus. Sisa 1 test gagal karena label "Hemat 50%" tidak ada di view katalog publik (milik PBI-05/07), bukan crash |
-| F-03 | Medium | 2 test aturan diskon (update/hapus) 403 | Dugaan penyebab dari kode: `Route::resource('aturan-diskon')` menghasilkan parameter `aturan_diskon`, tidak cocok dengan `DiscountRule $discountRule`. Usul: `->parameters(['aturan-diskon' => 'discountRule'])`; belum diuji |
-| F-02 | High | Katalog tidak memfilter merchant `verified` | `PublicCatalogController` |
-| F-07 | High | `CheckoutService`, `PaymentService`, `ImpactCalculator`, rute webhook belum ada | Sprint 3/4 |
+| F-03 | Medium → diperbaiki | 2 test aturan diskon (update/hapus) 403 | `routes/web.php` kini memakai `->parameters(['aturan-diskon' => 'discountRule'])`; `DiscountRuleTest` lulus 10/10 |
+| F-02 | High → diperbaiki (PR #3) | Katalog tidak memfilter merchant `verified` | `PublicCatalogController` kini menyaring `merchants.verification_status = verified`; ada test-nya |
+| F-07 | High | Checkout, `PaymentService`, `ImpactCalculator`, rute webhook belum ada | `CheckoutService` baru berisi pembatalan pesanan (PBI-11). Sprint 3/4 |
 | F-08 | Medium | Stack berbeda dari PRD: cache/queue `database`, bukan Redis | Perubahan konfigurasi lewat keputusan tim |
-| F-09 | Low | `ClearanceCatalogController::index` (cache) kode mati; jalur aktif `PublicCatalogController` tanpa cache | |
-| F-10 | Low | Koordinat default Bandung hard-coded; `lat`/`lng`/`radius` tanpa validasi; radius hanya aktif di tab "terdekat" | |
+| F-09 | Low → selesai (PR #3) | `ClearanceCatalogController::index` (cache) kode mati | Rute `/katalog-clearance` kembali memakai `ClearanceCatalogController`; `/katalog` memakai `PublicCatalogController` |
+| F-10 | Low → sebagian | Koordinat default Bandung hard-coded; `lat`/`lng`/`radius` tanpa validasi; radius hanya aktif di tab "terdekat" | Validasi `lat`/`lng`/`radius` sudah ada (PR #3); koordinat default Bandung masih tertulis di kode |
 | F-11 | Medium | `POST /keranjang/tambah/{batch}` tanpa `role:buyer`; tidak ada rute lihat/ubah keranjang | Sprint 3 |
 | T-01 | Medium | Koreksi tanggal batch expired lewat persetujuan Admin belum dibangun | Butuh tabel, UI, dan notifikasi baru; belum ada di PRD; usul backlog terpisah |
 | T-02 | Info | Validasi `UpdateBatchRequest` berjalan sebelum `ensureOwnedBy` | Dampak kecil |
