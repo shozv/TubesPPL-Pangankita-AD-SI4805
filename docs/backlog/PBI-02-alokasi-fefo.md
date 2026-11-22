@@ -22,10 +22,11 @@ Sistem mengurutkan dan mengalokasikan pengeluaran persediaan secara otomatis ber
 
 ## Kriteria Penerimaan
 
-- [ ] Batch dengan tanggal kedaluwarsa paling dekat tampil di baris teratas daftar stok.
-- [ ] Urutan tetap benar setelah ada batch baru, perubahan, atau penghapusan.
-- [ ] Saat stok batch terdekat tidak mencukupi, sistem melanjutkan ke batch berikutnya menurut urutan FEFO.
+- [x] Batch dengan tanggal kedaluwarsa paling dekat tampil di baris teratas daftar stok.
+- [x] Urutan tetap benar setelah ada batch baru, perubahan, atau penghapusan.
+- [x] Saat stok batch terdekat tidak mencukupi, sistem melanjutkan ke batch berikutnya menurut urutan FEFO.
 - [ ] Fungsi pengurutan dipusatkan pada `FefoService` dan dipakai ulang oleh proses checkout.
+  Pemusatan sudah: inventaris dan dashboard memakai `FefoService`. Pemakaian oleh checkout dicentang setelah PBI-08 (Sprint 3) dibangun.
 
 ## Di Luar Cakupan
 
