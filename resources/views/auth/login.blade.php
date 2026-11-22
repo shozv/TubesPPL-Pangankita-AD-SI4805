@@ -125,7 +125,9 @@
 
                     <p class="mt-8 border-t border-slate-200 pt-6 text-sm text-slate-600">
                         Mau belanja produk clearance?
-                        <a href="{{ route('catalog.clearance') }}" class="font-medium text-emerald-700 hover:underline">Lihat katalog</a>
+                        <a href="{{ route('buyer.register') }}" class="font-medium text-emerald-700 hover:underline">Daftar sebagai pembeli</a>
+                        atau
+                        <a href="{{ route('catalog.clearance') }}" class="font-medium text-emerald-700 hover:underline">lihat katalog</a>
                     </p>
                 </div>
             </main>
