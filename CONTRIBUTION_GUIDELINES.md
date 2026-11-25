@@ -1,6 +1,6 @@
 # Panduan Kontribusi
 
-Berlaku untuk seluruh anggota tim dan AI assistant. Standar kode ada di [DEVELOPMENT_GUIDELINES.md](DEVELOPMENT_GUIDELINES.md); pemilik PBI di [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
+Berlaku untuk seluruh anggota tim. Standar kode ada di [DEVELOPMENT_GUIDELINES.md](DEVELOPMENT_GUIDELINES.md); pemilik PBI di [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
 
 ## Branch
 - `main` selalu stabil; tidak ada commit langsung ke `main`.
@@ -9,8 +9,8 @@ Berlaku untuk seluruh anggota tim dan AI assistant. Standar kode ada di [DEVELOP
 
 ## Commit
 - Pola riwayat repo: `PBI-XX judul singkat` (mis. `PBI-07 Pencarian, filter diskon, dan sortir toko terdekat`). Lintas PBI: `PBI-04/05 ...`. Non-PBI: `fix:`, `docs:`, `chore:` diikuti ringkasan.
-- Commit kecil dan bermakna; satu tujuan per commit. Commit yang dibantu AI mencantumkan trailer co-author sesuai alat yang dipakai.
-- Jangan commit atau push tanpa sepengetahuan penulis perubahan. AI assistant hanya commit atas persetujuan penggunanya.
+- Commit kecil dan bermakna; satu tujuan per commit. Author commit adalah anggota yang mengerjakan perubahan.
+- Jangan commit atau push perubahan milik anggota lain tanpa sepengetahuan penulisnya.
 
 ## Pull Request
 - Target `main`. Satu PBI per PR; bila lintas PBI, cantumkan **semua PBI terdampak dan anggota yang terlibat**, dan beri tahu pemilik tiap PBI sebelum PR dibuka.

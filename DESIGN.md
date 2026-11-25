@@ -1,6 +1,6 @@
 # DESIGN.md: Sistem Desain PanganKita
 
-Arah desain bersama untuk mockup dan UI aplikasi. Sumber utama: mockup HTML di `../mockup/` (di luar repo, satu folder di atas `Pangankita/`), proposal (`Proposal PPL_V01_Kelompok A-D.docx.pdf` §4.5), dan [docs/PRD.md](docs/PRD.md). Dipakai bersama aturan antislop (`.claude/skills/antislop/`) sebagai filter kualitas; antislop tidak menggantikan dokumen ini.
+Arah desain bersama untuk mockup dan UI aplikasi. Sumber utama: mockup HTML di `../mockup/` (di luar repo, satu folder di atas `Pangankita/`), proposal (`Proposal PPL_V01_Kelompok A-D.docx.pdf` §4.5), dan [docs/PRD.md](docs/PRD.md). Review kode UI sebelum merge memakai dokumen ini sebagai acuan (TD-07).
 
 Status setiap keputusan:
 - **Diterapkan**: sudah ada di mockup dan menjadi acuan.
@@ -21,7 +21,7 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 1 (**Diterapkan**). Alasan: pengguna utama be
 | Warna utama | Emerald (`emerald-700` #047857) | Diterapkan | Mengasosiasikan pangan segar dan keberlanjutan (SDG 2/12.3); kontras putih di atasnya 5.48:1. |
 | Netral | Slate (`slate-50` latar, `slate-200` garis, `slate-600..900` teks) | Diterapkan | Netral dingin membuat warna status menonjol tanpa bersaing. |
 | Motif identitas | Penanda sisa hari "H-n" dan coret harga normal vs harga clearance | Diterapkan | Inti produk (FEFO dan diskon bertingkat) terlihat di setiap kartu dan tabel. |
-| Logo | Monogram "PK" di kotak emerald | **Rekomendasi** | Placeholder dari mockup awal. Logo final belum dikonfirmasi tim (antislop R-23). |
+| Logo | Monogram "PK" di kotak emerald | **Rekomendasi** | Placeholder dari mockup awal. Logo final belum dikonfirmasi tim. |
 | Gradasi | Satu gradasi `emerald-800 → emerald-700` hanya di hero katalog | Diterapkan | Menandai satu-satunya halaman pemasaran (katalog pembeli). Tidak dipakai di panel kerja. |
 
 ## 2. Palet warna
@@ -169,7 +169,7 @@ Referensi yang dipelajari (screenshot dan computed style lewat Chrome headless):
 | Penanda urgensi tabel | — | Baris tidak lagi diwarnai; garis kiri 3px (rose/amber) + chip H-n berteks |
 | Kartu tautan | Padding lega, tautan teks "›" | Kartu index `p-7` + "Buka halaman ›"; kartu laporan di dashboard jadi kartu putih berbingkai |
 
-Catatan antislop: meniru gaya produk populer hanya boleh bila diminta (Part 1, Clone of Popular Products); di sini diminta eksplisit. Frasa berwarna di judul hero adalah pola yang disebut generik oleh `frontend-design`; dipertahankan karena bagian dari gaya referensi yang diminta, cukup sekali per halaman.
+Catatan: meniru gaya produk lain hanya dilakukan bila diminta; di sini diminta eksplisit. Frasa berwarna di judul hero termasuk pola yang umum dipakai; dipertahankan karena bagian dari gaya referensi yang diminta, cukup sekali per halaman.
 
 ## Konvensi prototipe (mockup)
 
@@ -177,7 +177,7 @@ Catatan antislop: meniru gaya produk populer hanya boleh bila diminta (Part 1, C
 
 ## Pengecualian teknis yang disengaja
 
-- **Tailwind Play CDN** (`cdn.tailwindcss.com/3.4.16`) dimuat sinkron di `<head>` pada semua mockup. Disengaja untuk prototipe tanpa build step. Keterbatasan: butuh internet; memblokir render (antislop R-40); tidak untuk produksi. Aplikasi Laravel saat ini juga memuat Tailwind via CDN di `resources/views/layouts/app.blade.php`. **Rekomendasi**: untuk produksi, kompilasi Tailwind lewat Vite (konfigurasinya sudah ada di repo) dan hapus CDN. Belum diubah karena di luar lingkup mockup.
+- **Tailwind Play CDN** (`cdn.tailwindcss.com/3.4.16`) dimuat sinkron di `<head>` pada semua mockup. Disengaja untuk prototipe tanpa build step. Keterbatasan: butuh internet; memblokir render; tidak untuk produksi. Aplikasi Laravel saat ini juga memuat Tailwind via CDN di `resources/views/layouts/app.blade.php`. **Rekomendasi**: untuk produksi, kompilasi Tailwind lewat Vite (konfigurasinya sudah ada di repo) dan hapus CDN. Belum diubah karena di luar lingkup mockup.
 - **Google Fonts** dimuat lewat `@import` di CSS; bila luring, fallback font sistem.
 
 ## Rekomendasi terbuka (belum keputusan)
