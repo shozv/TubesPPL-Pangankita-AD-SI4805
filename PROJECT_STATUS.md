@@ -7,7 +7,7 @@ Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual*
 ## Ringkasan Sprint
 | Sprint | PBI | Status |
 |---|---|---|
-| 1 | Fondasi + 01, 02, 13 | Selesai secara fungsional (86 test PBI Sprint 1 + 7 test pendaftaran pembeli lulus, 0 gagal). Menunggu keputusan tim TD-09 dan centang kriteria PBI-13 |
+| 1 | Fondasi + 01, 02, 13 | Selesai secara fungsional (86 test PBI Sprint 1 + 7 test pendaftaran pembeli lulus, 0 gagal). TD-09 disetujui tim 22 November 2026. Menunggu centang kriteria PBI-13 (Farha) |
 | 2 | 03, 04, 05, 06, 07 | Sedang berjalan: kode 04–07 sudah di `main` dan semua test lulus; jadwal PBI-03 diaktifkan kembali setelah 22 November 2026 |
 | 3 | 08, 09, 10, 11 | PBI-11 selesai lebih awal (PR #7); 08 baru `CartController::add`; 09 dan 10 belum dimulai |
 | 4 | 12, 14, 15 | Belum dimulai (hanya model/migration review dan dispute) |
@@ -51,7 +51,7 @@ Suite penuh terakhir (22 Nov 2026, branch `Arif` = `main` 974c1d0 + pendaftaran 
 - Hasil audit-002: 13/13 temuan PASS; R-40 (Tailwind Play CDN) BLOCKED sebagai pengecualian prototipe. Verifikasi otomatis: pemeriksa struktur 0 masalah, tata letak 54/54 PASS (1440/820/390 px), 0 error console, 32/32 alur klik terskrip PASS.
 - Kode aplikasi Laravel tidak berubah (diperiksa lewat `git status`/`git diff`: hanya berkas dokumentasi).
 
-**Design skills project-level (19 November 2026).** `web-design-guidelines` (Vercel, aturan dipatok lokal + `pangankita-overrides.md`) dan `frontend-design` (Anthropic, tidak diubah) dipasang di `.claude/skills/`; Stageshow dan Kubai Icons tidak dipasang. Keputusan dan urutan prioritas: TD-07; cara pakai: [CLAUDE.md](CLAUDE.md). Bukan pekerjaan PBI; kode aplikasi tidak berubah.
+**Design skills project-level (19 November 2026).** `web-design-guidelines` (Vercel, aturan dipatok lokal + `pangankita-overrides.md`) dan `frontend-design` (Anthropic, tidak diubah) dipasang di `.claude/skills/`; Stageshow dan Kubai Icons tidak dipasang. Keputusan dan urutan prioritas: TD-07. Catatan: `.claude/skills/` dan `CLAUDE.md` tidak jadi masuk repo. Bukan pekerjaan PBI; kode aplikasi tidak berubah.
 
 **Eksperimen gaya mockup ala Zoho Inventory (19 November 2026, mockup saja).** Bahasa visual referensi (sudut hampir siku, tanpa bayangan, border kebiruan, tab bergaris bawah, hero peach → putih, sub-navigasi sticky) diterapkan ke 18 halaman lewat token `assets/tailwind-theme.js`, `mock.css`, `mock.js`, serta edit tertarget di katalog, index, dan dashboard. Identitas PanganKita tetap. Verifikasi: pemeriksa struktur 0 masalah, tata letak 54/54 PASS, 0 error console, 32/32 klik-uji PASS, screenshot diperiksa (1440/820/390). Cadangan sebelum eksperimen ada di scratchpad sesi (sementara). **Menunggu keputusan tim** sebelum diterapkan ke UI Laravel; detail di [DESIGN.md](DESIGN.md) "Eksperimen gaya referensi". Lanjutan: `login.html` ditata ulang ke pola halaman masuk umum (panel merek dengan contoh harga H-7/H-3/H-1, tombol tampilkan kata sandi, dialog "Lupa kata sandi?" yang menjelaskan reset belum masuk lingkup proposal, tautan daftar di kanan atas, pintasan mockup dipindah ke bawah); verifikasi ulang: 0 masalah struktur, 54/54 tata letak, 0 error console, 33/33 klik-uji, screenshot 1440/820/390 diperiksa. Bila diterapkan ke `auth/login.blade.php`, perhatikan S-01.
 
