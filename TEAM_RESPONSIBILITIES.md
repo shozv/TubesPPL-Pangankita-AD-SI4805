@@ -27,5 +27,5 @@ Kriteria penerimaan dan batas tiap PBI: `docs/backlog/PBI-XX-*.md`.
 - **Pemilik PBI** bertanggung jawab atas kriteria penerimaan, test, dan status PBI-nya di PROJECT_STATUS.md.
 - **Menyentuh file/PBI milik anggota lain** (mis. perbaikan lintas modul atau perubahan oleh AI assistant) boleh bila diperlukan, tetapi: beri tahu pemiliknya, cantumkan di PR dan di PROJECT_STATUS.md, dan jangan mengubah business logic yang sudah disepakati ([TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md)).
 - **Project Manager** (Arif) mengoordinasi sprint, memutuskan sengketa review, dan menyetujui tindakan berisiko (migration pada database bersama, perubahan lingkup).
-- **Penggunaan AI assistant:** semua anggota boleh memakainya; asisten wajib menghormati pembagian di atas dan tidak menganggap seluruh pekerjaan milik satu orang ([CLAUDE.md](CLAUDE.md)).
+- **Penggunaan AI assistant:** semua anggota boleh memakainya; asisten wajib menghormati pembagian di atas dan tidak menganggap seluruh pekerjaan milik satu orang.
 - Riwayat pergantian assignee: belum ada.

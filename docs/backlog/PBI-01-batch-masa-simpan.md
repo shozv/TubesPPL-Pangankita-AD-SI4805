@@ -25,8 +25,8 @@ Merchant dapat mencatat, mengubah, dan menghapus batch bahan pangan beserta nomo
 ## Kriteria Penerimaan
 
 - [x] Merchant berstatus `verified` dapat membuka menu Inventaris dan menambah batch.
-- [ ] Field batch lengkap: produk, nomor lot, kuantitas, harga pokok, harga jual normal, tanggal kedaluwarsa.
-  Semua field ada; nomor lot kini dibuat sistem (TD-09), bukan diisi merchant. Dicentang setelah tim menyetujui perbedaan ini dari proposal.
+- [x] Field batch lengkap: produk, nomor lot, kuantitas, harga pokok, harga jual normal, tanggal kedaluwarsa.
+  Nomor lot dibuat sistem (TD-09); LOT produsen tetap bisa diisi merchant. Perbedaan dari proposal disetujui tim pada 22 November 2026.
 - [x] Input dengan tanggal kedaluwarsa lampau atau kuantitas ≤ 0 ditolak dengan pesan error yang jelas.
 - [x] Penghapusan batch yang terikat pesanan aktif ditolak.
 - [x] Setelah batch disimpan, daftar batch menampilkan status `normal`/`warning`/`critical` hasil hitungan sistem.
