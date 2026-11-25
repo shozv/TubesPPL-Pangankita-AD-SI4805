@@ -25,7 +25,7 @@ Kriteria penerimaan dan batas tiap PBI: `docs/backlog/PBI-XX-*.md`.
 ## Aturan
 - **Assignee tidak diubah tanpa keputusan tim.** Perubahan dicatat di berkas ini (tanggal, PBI, dari/ke, alasan); pembagian di atas adalah baseline proposal.
 - **Pemilik PBI** bertanggung jawab atas kriteria penerimaan, test, dan status PBI-nya di PROJECT_STATUS.md.
-- **Menyentuh file/PBI milik anggota lain** (mis. perbaikan lintas modul) boleh bila diperlukan, tetapi: beri tahu pemiliknya, cantumkan di PR dan di PROJECT_STATUS.md, dan jangan mengubah business logic yang sudah disepakati ([TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md)).
+- **Menyentuh file/PBI milik anggota lain** (mis. perbaikan lintas modul atau perubahan oleh AI assistant) boleh bila diperlukan, tetapi: beri tahu pemiliknya, cantumkan di PR dan di PROJECT_STATUS.md, dan jangan mengubah business logic yang sudah disepakati ([TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md)).
 - **Project Manager** (Arif) mengoordinasi sprint, memutuskan sengketa review, dan menyetujui tindakan berisiko (migration pada database bersama, perubahan lingkup).
-- **Pembagian kerja:** setiap anggota menghormati pembagian di atas; pekerjaan tim tidak diklaim sebagai milik satu orang.
+- **Penggunaan AI assistant:** semua anggota boleh memakainya; asisten wajib menghormati pembagian di atas dan tidak menganggap seluruh pekerjaan milik satu orang.
 - Riwayat pergantian assignee: belum ada.
