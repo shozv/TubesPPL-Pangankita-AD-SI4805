@@ -2,15 +2,25 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Services\FefoService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request, FefoService $fefo): View
+    public function index(Request $request, FefoService $fefo): View|RedirectResponse
     {
         $user = $request->user();
+
+        // Halaman utama pembeli adalah Katalog Pangan Clearance.
+        if ($user->role === User::ROLE_BUYER) {
+            $request->session()->reflash();
+
+            return redirect()->route('catalog.clearance');
+        }
+
         $merchant = $user->merchant;
 
         $batches = collect();

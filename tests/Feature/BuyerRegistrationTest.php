@@ -39,7 +39,7 @@ class BuyerRegistrationTest extends TestCase
     public function test_pendaftaran_membuat_akun_buyer_dan_langsung_masuk(): void
     {
         $this->post('/daftar', $this->payload())
-            ->assertRedirect('/dashboard')
+            ->assertRedirect(route('catalog.clearance'))
             ->assertSessionHas('status');
 
         $user = User::where('email', 'sinta@contoh.com')->firstOrFail();
@@ -53,7 +53,7 @@ class BuyerRegistrationTest extends TestCase
     public function test_peran_dari_request_diabaikan(): void
     {
         $this->post('/daftar', $this->payload(['role' => User::ROLE_ADMIN]))
-            ->assertRedirect('/dashboard');
+            ->assertRedirect(route('catalog.clearance'));
 
         $this->assertSame(
             User::ROLE_BUYER,
@@ -106,10 +106,10 @@ class BuyerRegistrationTest extends TestCase
         $this->assertGuest();
 
         $this->post('/login', ['email' => 'sinta@contoh.com', 'password' => 'rahasia123'])
-            ->assertRedirect('/dashboard');
+            ->assertRedirect(route('catalog.clearance'));
         $this->assertAuthenticated();
 
         $this->get('/merchant/inventaris')->assertForbidden();
-        $this->get('/dashboard')->assertOk();
+        $this->get('/dashboard')->assertRedirect(route('catalog.clearance'));
     }
 }

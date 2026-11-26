@@ -215,8 +215,8 @@ class ClearanceCatalogAndAutoDelistingTest extends TestCase
         $response->assertSee('Toko Pangan Berkah');
         $response->assertSee('Rp10.000');
         $response->assertSee('Rp5.000');
-        $response->assertSee('Hemat 50%');
-        $response->assertSee('Sisa 2 Hari');
+        $response->assertSee('-50%');
+        $response->assertSee('H-2');
         $response->assertSee('Perhatian Keamanan Konsumsi Produk Pangan Clearance (SKNF-07)');
     }
 
