@@ -17,9 +17,13 @@ use Illuminate\View\View;
  */
 class ClearanceCatalogController extends Controller
 {
+    private const DEFAULT_LAT = -6.8957;
+
+    private const DEFAULT_LNG = 107.6191;
+
     /**
      * Katalog Pangan Clearance untuk tamu dan pembeli (satu halaman).
-     * PBI-05/06: hanya batch terbit dari toko terverifikasi, hasil di-cache 60 menit (SKNF-01).
+     * PBI-05/06: hanya batch terbit dari toko terverifikasi, tampilan utama di-cache 60 menit (SKNF-01).
      * PBI-07: pencarian produk/toko, filter kategori dan diskon, tab kritis, dan toko terdekat (Haversine).
      */
     public function index(Request $request): View
@@ -41,8 +45,8 @@ class ClearanceCatalogController extends Controller
         $sort = $request->input('sort');
 
         // Koordinat pembeli (default lokasi: Coblong, Bandung)
-        $userLat = $request->input('lat', -6.8957000);
-        $userLng = $request->input('lng', 107.6191000);
+        $userLat = $request->input('lat', self::DEFAULT_LAT);
+        $userLng = $request->input('lng', self::DEFAULT_LNG);
         $hasLocation = ! is_null($userLat) && ! is_null($userLng) && is_numeric($userLat) && is_numeric($userLng);
 
         // 2. Kueri Dasar: Pangan Clearance Aktif (SKNF-07 Zero-Tolerance Expired)
@@ -147,9 +151,6 @@ class ClearanceCatalogController extends Controller
             'longitude' => $userLng,
         ];
 
-        // SKNF-01: hasil di-cache per kombinasi filter dan per tanggal; DiscountEngine membersihkannya saat stok/harga berubah.
-        $cacheKey = DiscountEngine::CACHE_PREFIX . md5(json_encode([$today, $page, $filters]));
-
         $fetchData = function () use ($query, $page) {
             $paginator = $query->with(['product.category', 'product.merchant'])->paginate(12, ['*'], 'page', $page);
 
@@ -161,17 +162,35 @@ class ClearanceCatalogController extends Controller
             ];
         };
 
-        // SKNF-01: Cache respons ≤ 2 detik (dukung Redis/tag dan fallback driver non-tag seperti database/file)
-        try {
-            $cached = Cache::tags(['clearance_catalog'])
-                ->remember($cacheKey, DiscountEngine::CACHE_TTL, $fetchData);
-        } catch (\BadMethodCallException) {
-            $knownKeys = Cache::get(DiscountEngine::CACHE_PREFIX . '_known_keys', []);
-            if (! in_array($cacheKey, $knownKeys, true)) {
-                $knownKeys[] = $cacheKey;
-                Cache::put(DiscountEngine::CACHE_PREFIX . '_known_keys', $knownKeys, DiscountEngine::CACHE_TTL);
+        // Hanya tampilan utama yang di-cache. Pencarian, filter, lokasi, dan nilai URL bebas langsung ke database,
+        // supaya jumlah entri cache tetap kecil (satu per tab per hari).
+        $isMainView = $search === ''
+            && empty($categoryId)
+            && empty($discountRange)
+            && in_array($tab, ['semua', 'kritis'], true)
+            && $effectiveSort === 'expiry_asc'
+            && $page === 1
+            && (float) $userLat === self::DEFAULT_LAT
+            && (float) $userLng === self::DEFAULT_LNG;
+
+        if (! $isMainView) {
+            $cached = $fetchData();
+        } else {
+            // SKNF-01: Cache respons ≤ 2 detik (dukung Redis/tag dan fallback driver non-tag seperti database/file).
+            // DiscountEngine membersihkannya saat stok/harga berubah.
+            $cacheKey = DiscountEngine::CACHE_PREFIX . "{$today}_{$tab}";
+
+            try {
+                $cached = Cache::tags(['clearance_catalog'])
+                    ->remember($cacheKey, DiscountEngine::CACHE_TTL, $fetchData);
+            } catch (\BadMethodCallException) {
+                $knownKeys = Cache::get(DiscountEngine::CACHE_PREFIX . '_known_keys', []);
+                if (! in_array($cacheKey, $knownKeys, true)) {
+                    $knownKeys[] = $cacheKey;
+                    Cache::put(DiscountEngine::CACHE_PREFIX . '_known_keys', $knownKeys, DiscountEngine::CACHE_TTL);
+                }
+                $cached = Cache::remember($cacheKey, DiscountEngine::CACHE_TTL, $fetchData);
             }
-            $cached = Cache::remember($cacheKey, DiscountEngine::CACHE_TTL, $fetchData);
         }
 
         // Rekonstruksi LengthAwarePaginator dari data cache
