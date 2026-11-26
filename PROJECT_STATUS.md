@@ -1,6 +1,6 @@
 # Status Proyek PanganKita
 
-Sumber status bersama tim. Terakhir diperbarui: 22 November 2026, setelah PR #8 dan penambahan pendaftaran pembeli. Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
+Sumber status bersama tim. Terakhir diperbarui: 26 November 2026, setelah implementasi PBI-08 (Keranjang Multi-Item dan Checkout). Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
 
 Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual** = diverifikasi di browser dan dibanding mockup (proposal asli dan mockup tidak ada di repo, jadi kesesuaian mockup belum dapat dinilai); **Selesai** = kriteria penerimaan terpenuhi berdasarkan test.
 
@@ -9,10 +9,10 @@ Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual*
 |---|---|---|
 | 1 | Fondasi + 01, 02, 13 | Selesai secara fungsional (86 test PBI Sprint 1 + 7 test pendaftaran pembeli lulus, 0 gagal). TD-09 disetujui tim 22 November 2026. Menunggu centang kriteria PBI-13 (Farha) |
 | 2 | 03, 04, 05, 06, 07 | Sedang berjalan: kode 04–07 sudah di `main` dan semua test lulus; jadwal PBI-03 diaktifkan kembali setelah 22 November 2026 |
-| 3 | 08, 09, 10, 11 | PBI-11 selesai lebih awal (PR #7); 08 baru `CartController::add`; 09 dan 10 belum dimulai |
+| 3 | 08, 09, 10, 11 | PBI-11 selesai lebih awal (PR #7); PBI-08 selesai (keranjang & checkout, 10 test lulus); 09 dan 10 belum dimulai |
 | 4 | 12, 14, 15 | Belum dimulai (hanya model/migration review dan dispute) |
 
-Suite penuh terakhir (22 Nov 2026, branch `Arif` = `main` 974c1d0 + pendaftaran pembeli): **158 lulus, 0 gagal**. `main` 974c1d0 tanpa perubahan: 150 lulus, 0 gagal (diperiksa 21 Nov 2026 setelah PR #8 memperbaiki test PBI-05 yang mencari batch lewat nomor lot ketikan).
+Suite penuh terakhir (26 Nov 2026, branch `aqil`): **170 lulus, 0 gagal** (665 assertion). Seluruh test aplikasi lulus 100%.
 
 ## Status per PBI
 | PBI | Sprint | Pemilik | Implementasi | Test | Visual | Status |
