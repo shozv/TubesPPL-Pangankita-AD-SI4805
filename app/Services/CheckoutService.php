@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\Batch;
+use App\Models\Cart;
 use App\Models\Notification;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -26,6 +28,127 @@ class CheckoutService
     public function __construct(
         protected DiscountEngine $discountEngine
     ) {}
+
+    /**
+     * Memproses checkout keranjang belanja pembeli (PBI-08 / SKF-08 & SKNF-04).
+     *
+     * Kriteria penerimaan:
+     * 1. Multi-Item & Pemisahan Dokumen Pesanan:
+     *    Item dari merchant berbeda dipisah menjadi dokumen pesanan terpisah.
+     * 2. Pessimistic Locking & Transaksi Atomik (SKNF-04):
+     *    Menggunakan DB::transaction dan lockForUpdate() pada setiap baris batch untuk
+     *    mencegah race condition dan overselling.
+     * 3. Validasi Zero-Tolerance & Ketersediaan Stok (SKNF-07):
+     *    Jika ada produk yang kedaluwarsa atau stok tidak mencukupi, transaksi dibatalkan
+     *    dan exception dilemparkan agar pembeli segera mengetahui masalahnya.
+     * 4. Reservasi Kuota Stok:
+     *    Mengurangi qty_available batch sesuai kuantitas yang dipesan. Jika sisa kuantitas 0,
+     *    status batch diubah menjadi 'sold'.
+     * 5. Pembuatan Dokumen Pesanan:
+     *    Setiap pesanan dibuat dengan status 'pending_payment', pickup_method 'pickup',
+     *    dan batas waktu pembayaran expires_at (15 menit).
+     * 6. Snapshot Finansial:
+     *    Menyimpan harga jual saat transaksi (unit_price) dan harga pokok (unit_cost)
+     *    pada setiap baris order_items untuk audit finansial dan cost recovery (PBI-14).
+     * 7. Pembersihan Keranjang Belanja:
+     *    Menghapus seluruh item keranjang belanja pembeli setelah pesanan berhasil terbit.
+     * 8. Pembersihan Cache:
+     *    Menghapus cache katalog clearance agar perubahan stok segera tercermin di etalase.
+     *
+     * @param User $user Pembeli yang melakukan checkout
+     * @param string|null $note Catatan opsional untuk penjual
+     * @return Order[] Daftar pesanan yang berhasil dibuat
+     * @throws \InvalidArgumentException|\RuntimeException
+     */
+    public function processCheckout(User $user, ?string $note = null): array
+    {
+        $cart = Cart::with(['items.batch.product.merchant'])
+            ->where('user_id', $user->id)
+            ->first();
+
+        if (! $cart || $cart->items->isEmpty()) {
+            throw new \InvalidArgumentException('Keranjang belanja Anda masih kosong.');
+        }
+
+        // Kelompokkan item keranjang berdasarkan merchant pemilik produk (PBI-08)
+        $itemsByMerchant = $cart->items->groupBy(fn ($item) => $item->batch->product->merchant_id);
+
+        return DB::transaction(function () use ($user, $cart, $itemsByMerchant, $note) {
+            $createdOrders = [];
+            $now = Carbon::now('Asia/Jakarta');
+
+            foreach ($itemsByMerchant as $merchantId => $cartItems) {
+                // Buat dokumen pesanan terpisah untuk masing-masing merchant
+                $order = Order::create([
+                    'user_id'       => $user->id,
+                    'merchant_id'   => $merchantId,
+                    'status'        => Order::STATUS_PENDING_PAYMENT,
+                    'pickup_method' => 'pickup',
+                    'shipping_fee'  => 0,
+                    'service_fee'   => 1000,
+                    'pickup_code'   => null,
+                    'code_type'     => 'qr',
+                    'note'          => $note,
+                    'expires_at'    => $now->copy()->addMinutes(self::DEFAULT_TIMEOUT_MINUTES),
+                ]);
+
+                foreach ($cartItems as $cartItem) {
+                    $qtyToBuy = (float) $cartItem->qty;
+                    if ($qtyToBuy <= 0) {
+                        throw new \InvalidArgumentException('Jumlah pesanan untuk item tidak valid.');
+                    }
+
+                    // Kunci baris batch di database (SELECT ... FOR UPDATE sesuai SKNF-04)
+                    /** @var Batch|null $batch */
+                    $batch = Batch::query()
+                        ->where('id', $cartItem->batch_id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $batch) {
+                        throw new \RuntimeException('Batch produk tidak ditemukan dalam sistem.');
+                    }
+
+                    // Validasi Zero-Tolerance Expired Delisting (SKNF-07)
+                    if ($batch->isExpired() || Carbon::today('Asia/Jakarta')->gt($batch->expiry_date) || $batch->status === Batch::STATUS_EXPIRED) {
+                        throw new \RuntimeException("Produk '{$batch->product->name}' (Lot: {$batch->lot_number}) telah melampaui tanggal kedaluwarsa dan ditarik demi kepatuhan keamanan pangan (SKNF-07). Pesanan tidak dapat dilanjutkan.");
+                    }
+
+                    // Validasi kecukupan kuota stok (Pencegahan race condition & overselling)
+                    if ((float) $batch->qty_available < $qtyToBuy) {
+                        throw new \RuntimeException("Stok untuk produk '{$batch->product->name}' tidak mencukupi (tersedia: {$batch->qty_available}, diminta: {$qtyToBuy}). Pesanan tidak dapat dilanjutkan.");
+                    }
+
+                    // Reservasi stok batch
+                    $batch->qty_available = (float) $batch->qty_available - $qtyToBuy;
+                    if ((float) $batch->qty_available <= 0) {
+                        $batch->status = Batch::STATUS_SOLD;
+                    }
+                    $batch->save();
+
+                    // Snapshot harga jual dan harga modal pada rincian pesanan
+                    $effectivePrice = $batch->clearance_price ?? $batch->normal_price;
+                    OrderItem::create([
+                        'order_id'   => $order->id,
+                        'batch_id'   => $batch->id,
+                        'qty'        => $qtyToBuy,
+                        'unit_price' => $effectivePrice,
+                        'unit_cost'  => $batch->cost_price,
+                    ]);
+                }
+
+                $createdOrders[] = $order;
+            }
+
+            // Kosongkan keranjang belanja setelah checkout berhasil
+            $cart->items()->delete();
+
+            // Refresh cache etalase clearance
+            $this->discountEngine->flushCatalogCache();
+
+            return $createdOrders;
+        });
+    }
 
     /**
      * Membatalkan seluruh pesanan yang melewati batas waktu pembayaran (SKF-11 & UC-11).

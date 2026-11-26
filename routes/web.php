@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\MerchantVerificationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ClearanceCatalogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Merchant\BatchController;
@@ -37,8 +38,16 @@ Route::get('/katalog', [PublicCatalogController::class, 'index'])->name('public.
 Route::get('/katalog-clearance', [ClearanceCatalogController::class, 'index'])->name('catalog.clearance');
 Route::get('/katalog-clearance/{batch}', [ClearanceCatalogController::class, 'show'])->name('catalog.clearance.show');
 
-// PBI-06 & PBI-08 — Tambah ke keranjang belanja dengan validasi zero-tolerance expired batch
-Route::post('/keranjang/tambah/{batch}', [CartController::class, 'add'])->name('cart.add')->middleware('auth');
+// PBI-08 — Keranjang Multi-Item dan Checkout (SKF-08 & SKNF-04)
+Route::middleware('auth')->group(function () {
+    Route::get('/keranjang', [CartController::class, 'index'])->name('cart.index');
+    Route::post('/keranjang/tambah/{batch}', [CartController::class, 'add'])->name('cart.add');
+    Route::patch('/keranjang/{cartItem}', [CartController::class, 'update'])->name('cart.update');
+    Route::delete('/keranjang/{cartItem}', [CartController::class, 'destroy'])->name('cart.destroy');
+
+    Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+    Route::post('/checkout', [CheckoutController::class, 'process'])->name('checkout.process');
+});
 
 // PBI-11 — Riwayat dan manajemen pesanan pembeli (termasuk status auto-cancel timeout & alasan pembatalan)
 Route::middleware('auth')->group(function () {

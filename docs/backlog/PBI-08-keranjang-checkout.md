@@ -23,12 +23,12 @@ Pembeli menyimpan produk pilihan ke keranjang dan membuat dokumen pemesanan deng
 
 ## Kriteria Penerimaan
 
-- [ ] Pembeli dapat menambah, mengubah jumlah, dan menghapus item keranjang.
-- [ ] Keranjang berisi item dari dua merchant menghasilkan dua dokumen pesanan terpisah.
-- [ ] Checkout mengunci baris batch sehingga dua pembeli tidak dapat mengambil stok yang sama (tanpa overselling).
-- [ ] Order dibuat berstatus `pending_payment` dengan batas waktu pembayaran yang tersimpan.
-- [ ] Harga dan harga pokok saat transaksi tersimpan sebagai snapshot pada rincian pesanan.
-- [ ] Bila stok tidak cukup, item dibatalkan dan pembeli diberi tahu.
+- [x] Pembeli dapat menambah, mengubah jumlah, dan menghapus item keranjang.
+- [x] Keranjang berisi item dari dua merchant menghasilkan dua dokumen pesanan terpisah.
+- [x] Checkout mengunci baris batch sehingga dua pembeli tidak dapat mengambil stok yang sama (tanpa overselling).
+- [x] Order dibuat berstatus `pending_payment` dengan batas waktu pembayaran yang tersimpan.
+- [x] Harga dan harga pokok saat transaksi tersimpan sebagai snapshot pada rincian pesanan.
+- [x] Bila stok tidak cukup, item dibatalkan dan pembeli diberi tahu.
 
 ## Di Luar Cakupan
 

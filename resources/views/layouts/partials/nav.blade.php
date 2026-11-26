@@ -55,6 +55,15 @@
             <p class="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">Pembeli</p>
             <div class="space-y-1">
                 <a href="{{ url('/dashboard') }}" @class([$link, 'active' => $isActive('dashboard')]) @if ($isActive('dashboard')) aria-current="page" @endif>Dashboard</a>
+                <a href="{{ route('cart.index') }}" @class([$link, 'active' => $isActive('keranjang*')]) @if ($isActive('keranjang*')) aria-current="page" @endif>
+                    <span>Keranjang Belanja</span>
+                    @php
+                        $cartCount = \App\Models\Cart::where('user_id', $user->id)->first()?->items()->count() ?? 0;
+                    @endphp
+                    @if ($cartCount > 0)
+                        <span class="status-chip bg-emerald-100 text-emerald-800" aria-label="{{ $cartCount }} item">{{ $cartCount }}</span>
+                    @endif
+                </a>
                 <a href="{{ route('orders.index') }}" @class([$link, 'active' => $isActive('pesanan*')]) @if ($isActive('pesanan*')) aria-current="page" @endif>Pesanan Saya</a>
             </div>
         </div>

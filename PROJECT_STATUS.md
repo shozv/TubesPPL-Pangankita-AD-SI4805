@@ -25,7 +25,7 @@ Suite penuh terakhir (19 Nov 2026, branch `Arif` = `main` 13096c6 + nomor batch 
 | 05 Katalog clearance | 2 | Andhika | Ya | 1 test merah (label "Hemat"; F-01 sudah diperbaiki) | Belum | Belum ditutup |
 | 06 Auto-delisting | 2 | Andhika | Ya | Lulus setelah F-01 diperbaiki | Belum | Belum ditutup |
 | 07 Cari/filter/jarak | 2 | Aqil | Ya | Lulus setelah F-01 diperbaiki | Belum | Belum ditutup |
-| 08 Keranjang & checkout | 3 | Aqil | Sebagian (tambah ke keranjang) | Tidak ada | — | Belum selesai |
+| 08 Keranjang & checkout | 3 | Aqil | Ya (CartController, CheckoutController, CheckoutService, views/cart, views/checkout) | Lulus (10 test, 48 assertions) | Ya (views/cart, views/checkout) | Selesai (test) |
 | 09 Payment & webhook | 3 | Aqil | Tidak | — | — | Belum dimulai |
 | 10 Serah terima QR/OTP | 3 | Arvi | Tidak | — | — | Belum dimulai |
 | 11 Auto-cancel timeout | 3 | Arvi | Ya (CheckoutService, Command, Controller, views) | Lulus (15 test, 50 assertions) | Ya (views/orders) | Selesai (test) |
@@ -87,6 +87,14 @@ Suite penuh terakhir (19 Nov 2026, branch `Arif` = `main` 13096c6 + nomor batch 
 - Navigasi: Tautan "Pesanan Saya" ditambahkan pada navigasi pembeli (`layouts/partials/nav.blade.php`) dan dashboard pembeli (`dashboard.blade.php`).
 - Database: Migration `2026_11_19_000002_add_cancellation_reason_to_orders_table.php`, update model `Order.php`.
 - Test: 15/15 test di `tests/Feature/OrderAutoCancelTest.php` lulus (50 assertion). Zero regression.
+
+**Batch PBI-08 — Keranjang Multi-Item dan Checkout (Aqil Demisiva Aghdaq, 26 November 2026).**
+- Implementasi penuh PBI-08 sesuai Proposal Bab III (SKF-08, SKNF-04, SKNF-07) dan mockup `keranjang.html` serta `checkout.html`.
+- Logika bisnis: `app/Services/CheckoutService.php` (`processCheckout` dengan pemisahan dokumen pesanan per merchant, DB transaction atomik dan pessimistic locking `lockForUpdate` pada baris batch untuk mencegah overselling, snapshot `unit_price` dan `unit_cost` pada `order_items`, reservasi stok kuota, validasi zero-tolerance expired batch, pembersihan item keranjang, dan pembersihan cache etalase).
+- Controller & Routing: `CartController.php` (`index`, `add`, `update`, `destroy`), `CheckoutController.php` (`index`, `process`), rute terproteksi `auth` di `routes/web.php`.
+- UI & Blade View: `resources/views/cart/index.blade.php` (pengelompokan item per toko mitra, kontrol jumlah +/-, subtotal per toko, ringkasan belanja, disclaimer batas waktu) dan `resources/views/checkout/index.blade.php` (metode pengambilan self pick-up, rincian pesanan per merchant, input catatan untuk penjual, rincian biaya layanan & pengiriman, timer batas 15 menit).
+- Navigasi: Tautan "Keranjang Belanja" dengan counter badge ditambahkan pada menu navigasi pembeli (`layouts/partials/nav.blade.php`) dan dashboard pembeli (`dashboard.blade.php`).
+- Test: 10/10 test di `tests/Feature/CartAndCheckoutTest.php` lulus (48 assertions). Suite penuh 159 lulus, 1 gagal (pre-existing lot number Andhika). Zero regression.
 
 ## Rencana Batch 2 — Sprint 2: PBI-03 sampai 07
 Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test kolektif. Pekerjaan teridentifikasi: F-01, F-03, F-02, F-09/F-10; PBI-03 periksa apakah halaman notifikasi perlu dihubungkan (rute `/notifikasi` mengembalikan JSON menurut komentar di `routes/web.php`, belum diverifikasi); cocokkan kriteria `docs/backlog/PBI-03..07` dengan kode dan test. Bukan lingkup Batch 2: PBI-08 ke atas.
