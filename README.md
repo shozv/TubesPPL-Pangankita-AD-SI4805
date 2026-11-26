@@ -16,7 +16,6 @@ Proyek tugas besar PPL (Telkom University, Semester 5) yang dikerjakan tim lima 
 | Alasan keputusan teknis | [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) |
 | Kebutuhan, ERD, alur bisnis | [docs/PRD.md](docs/PRD.md) |
 | Kriteria penerimaan tiap PBI | [docs/backlog/](docs/backlog/README.md) |
-| Instruksi AI coding assistant | [CLAUDE.md](CLAUDE.md) |
 
 ## Teknologi
 

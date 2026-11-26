@@ -262,7 +262,7 @@ class ClearanceCatalogAndAutoDelistingTest extends TestCase
         ]);
 
         $storeResponse->assertRedirect(route('merchant.inventory.index'));
-        $batch = Batch::where('lot_number', 'LOT-DIRECT-01')->firstOrFail();
+        $batch = Batch::where('product_id', $product->id)->latest('id')->firstOrFail();
         $this->assertSame(Batch::STATUS_CLEARANCE, $batch->status);
         $this->assertEqualsWithDelta(10000, (float) $batch->clearance_price, 0.01);
 
@@ -511,5 +511,58 @@ class ClearanceCatalogAndAutoDelistingTest extends TestCase
         $batch->refresh();
         $this->assertSame(Batch::STATUS_EXPIRED, $batch->status);
         $this->assertNull($batch->clearance_price);
+    }
+
+    /** PBI-06: Zero-tolerance tetap berlaku jika expiry_date sudah lewat walau status belum sempat diubah ke expired */
+    public function test_buyer_cannot_access_detail_or_add_to_cart_when_expiry_passed_even_if_status_still_clearance(): void
+    {
+        [,, $product] = $this->createMerchantAndProduct();
+        $buyer = User::factory()->create(['role' => User::ROLE_BUYER]);
+
+        $staleBatch = Batch::create([
+            'product_id'      => $product->id,
+            'lot_number'      => 'LOT-STALE-CLEARANCE',
+            'qty_available'   => 8,
+            'cost_price'      => 5000,
+            'normal_price'    => 10000,
+            'clearance_price' => 5000,
+            'expiry_date'     => Carbon::yesterday('Asia/Jakarta'),
+            'status'          => Batch::STATUS_CLEARANCE,
+        ]);
+
+        $this->get(route('catalog.clearance.show', $staleBatch))
+            ->assertNotFound();
+
+        $this->actingAs($buyer)
+            ->post(route('cart.add', $staleBatch), ['qty' => 1])
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseMissing('cart_items', [
+            'batch_id' => $staleBatch->id,
+        ]);
+    }
+
+    /** PBI-06: Command batches:delist-expired tidak menonaktifkan batch yang kedaluwarsanya masih hari ini (H-0) */
+    public function test_delist_expired_batches_command_does_not_affect_valid_today_batch(): void
+    {
+        [,, $product] = $this->createMerchantAndProduct();
+
+        $todayBatch = Batch::create([
+            'product_id'      => $product->id,
+            'lot_number'      => 'LOT-VALID-TODAY',
+            'qty_available'   => 5,
+            'cost_price'      => 4000,
+            'normal_price'    => 8000,
+            'clearance_price' => 2400,
+            'expiry_date'     => Carbon::today('Asia/Jakarta'),
+            'status'          => Batch::STATUS_CLEARANCE,
+        ]);
+
+        $this->artisan('batches:delist-expired')
+            ->assertSuccessful();
+
+        $todayBatch->refresh();
+        $this->assertSame(Batch::STATUS_CLEARANCE, $todayBatch->status);
+        $this->assertEqualsWithDelta(2400, (float) $todayBatch->clearance_price, 0.01);
     }
 }
