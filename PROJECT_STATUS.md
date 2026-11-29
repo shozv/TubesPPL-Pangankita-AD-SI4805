@@ -7,7 +7,7 @@ Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual*
 ## Ringkasan Sprint
 | Sprint | PBI | Status |
 |---|---|---|
-| 1 | Fondasi + 01, 02, 13 | Selesai secara fungsional (86 test PBI Sprint 1 + 7 test pendaftaran pembeli lulus, 0 gagal). TD-09 disetujui tim 22 November 2026. Menunggu centang kriteria PBI-13 (Farha) |
+| 1 | Fondasi + 01, 02, 13 | Selesai secara fungsional (86 test PBI Sprint 1 + 7 test pendaftaran pembeli lulus, 0 gagal). TD-09 disetujui tim 22 November 2026. Kriteria PBI-13 dicentang 26 November 2026 atas keputusan PM berdasarkan `MerchantVerificationTest` 24/24 lulus; Farha perlu diinformasikan |
 | 2 | 03, 04, 05, 06, 07 | Sedang berjalan: kode 04–07 sudah di `main` dan semua test lulus; jadwal PBI-03 diaktifkan kembali setelah 22 November 2026 |
 | 3 | 08, 09, 10, 11 | PBI-11 selesai lebih awal (PR #7); 08 baru `CartController::add`; 09 dan 10 belum dimulai |
 | 4 | 12, 14, 15 | Belum dimulai (hanya model/migration review dan dispute) |
@@ -34,6 +34,8 @@ Suite penuh terakhir (22 Nov 2026, branch `Arif` = `main` 974c1d0 + pendaftaran 
 | 15 Metrik penyelamatan pangan | 4 | Farha | Tidak | — | — | Belum dimulai |
 
 ## Riwayat Batch
+
+**Satu Katalog Pangan Clearance untuk tamu dan pembeli (26 November 2026, keputusan PM, menyentuh PBI-05/06 milik Andhika dan PBI-07 milik Aqil).** `/katalog` dan `PublicCatalogController` dihapus. `/katalog-clearance` (`ClearanceCatalogController`) kini berisi pencarian, filter diskon, tab kritis, dan toko terdekat, dengan cache PBI-05 tetap dipakai. Cache hanya untuk tampilan utama (tab Semua dan Paling Kritis tanpa filter, lokasi bawaan, halaman 1); pencarian, filter, lokasi khusus, dan halaman lanjutan langsung ke database supaya entri cache tidak bertambah tanpa batas (sebelumnya kategori dan pencarian juga di-cache). Daftar hanya menampilkan batch berstatus clearance dari toko terverifikasi. Pembeli diarahkan ke halaman ini setelah login/daftar dan dari `/dashboard`; menu pembeli: Pangan Clearance, Pesanan Saya. Tombol keranjang hanya untuk pembeli, tamu melihat "Masuk untuk Membeli". Label kartu menjadi "-50%" dan "H-2" (test PBI-05 disesuaikan). Belum: pencarian saat diketik (kriteria 1 PBI-07), radius di semua tab. Semua halaman web mengirim `Cache-Control: no-store` agar halaman akun tidak tampil lagi lewat tombol Back setelah keluar (`BackAfterLogoutTest`). Andhika dan Aqil perlu diinformasikan; PR #12 mengubah `routes/web.php`, `nav.blade.php`, dan `dashboard.blade.php`.
 **Batch 0 — Audit (selesai).** Audit menyeluruh terhadap PRD, backlog, dan kode; tidak perlu diulang. Hasilnya ada di bagian bug di bawah.
 
 **Batch 1 — Sprint 1: PBI-01, 02, 13 (selesai, belum di-commit/PR).**
