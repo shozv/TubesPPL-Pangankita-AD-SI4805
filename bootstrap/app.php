@@ -19,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => CheckRole::class,
             'merchant.verified' => EnsureMerchantVerified::class,
         ]);
+
+        // Browser tidak menyimpan salinan halaman, supaya tombol Back setelah Keluar tidak menampilkan data akun.
+        $middleware->web(append: ['cache.headers:no_store;private']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Token CSRF basi (tombol Back/tab lama setelah login atau logout): request tetap ditolak,
