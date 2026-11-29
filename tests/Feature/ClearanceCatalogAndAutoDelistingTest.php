@@ -215,8 +215,8 @@ class ClearanceCatalogAndAutoDelistingTest extends TestCase
         $response->assertSee('Toko Pangan Berkah');
         $response->assertSee('Rp10.000');
         $response->assertSee('Rp5.000');
-        $response->assertSee('Hemat 50%');
-        $response->assertSee('Sisa 2 Hari');
+        $response->assertSee('-50%');
+        $response->assertSee('H-2');
         $response->assertSee('Perhatian Keamanan Konsumsi Produk Pangan Clearance (SKNF-07)');
     }
 
@@ -245,6 +245,35 @@ class ClearanceCatalogAndAutoDelistingTest extends TestCase
         $second = $this->get(route('catalog.clearance'));
         $second->assertOk();
         $second->assertSee('Roti Gandum Utuh');
+    }
+
+    /** PBI-05: hanya tampilan utama yang di-cache; pencarian, filter, lokasi, dan nilai URL bebas selalu membaca database */
+    public function test_only_main_catalog_view_is_cached(): void
+    {
+        [,, $product] = $this->createMerchantAndProduct();
+        Batch::create([
+            'product_id' => $product->id, 'lot_number' => 'LOT-CACHE', 'qty_available' => 5, 'cost_price' => 5000,
+            'normal_price' => 10000, 'clearance_price' => 5000, 'expiry_date' => Carbon::today('Asia/Jakarta')->addDays(2),
+            'status' => Batch::STATUS_CLEARANCE,
+        ]);
+        $url = fn (string $query) => route('catalog.clearance') . $query;
+        $utama = ['', '?tab=kritis'];
+        $langsung = ['?search=Berkah', '?category_id=' . $product->category_id, '?diskon=acak', '?sort=harga_asc',
+            '?lat=-6.9&lng=107.6', '?sort=acak', '?tab=acak'];
+
+        foreach ([...$utama, ...$langsung] as $query) {
+            $this->get($url($query))->assertOk()->assertSee('Roti Gandum Utuh');
+        }
+
+        // diubah tanpa membersihkan cache
+        $product->update(['name' => 'Nama Setelah Diubah']);
+
+        foreach ($utama as $query) {
+            $this->get($url($query))->assertSee('Roti Gandum Utuh')->assertDontSee('Nama Setelah Diubah');
+        }
+        foreach ($langsung as $query) {
+            $this->get($url($query))->assertSee('Nama Setelah Diubah');
+        }
     }
 
     /** PBI-05: BatchController store & update langsung menghitung clearance_price */
