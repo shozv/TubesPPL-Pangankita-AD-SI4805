@@ -235,4 +235,28 @@ class ExpiryNotificationTest extends TestCase
             ->assertSee('LOT-H3')
             ->assertSee('H-3');
     }
+
+    public function test_pembeli_melihat_menu_dan_notifikasi_pembatalan_pesanannya(): void
+    {
+        $buyer = User::factory()->create(['role' => User::ROLE_BUYER]);
+        Notification::create([
+            'user_id' => $buyer->id,
+            'type' => 'order_cancelled_1',
+            'title' => 'Pesanan Dibatalkan Otomatis',
+            'body' => 'Pesanan PK-1 dibatalkan karena batas waktu pembayaran habis.',
+        ]);
+
+        $this->actingAs($buyer)->get('/katalog-clearance')
+            ->assertOk()
+            ->assertSee(route('notifications.index'), false)
+            ->assertSee('1 belum dibaca', false);
+
+        $this->actingAs($buyer)->get('/notifikasi')
+            ->assertOk()
+            ->assertSee('Kabar tentang pesanan Anda')
+            ->assertSee('Pesanan dibatalkan')
+            ->assertSee('Lihat pesanan')
+            ->assertDontSee('Cek di Inventaris')
+            ->assertDontSee('order_cancelled_1');
+    }
 }

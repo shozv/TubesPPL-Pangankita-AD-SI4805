@@ -20,7 +20,7 @@ Suite penuh terakhir (22 Nov 2026, branch `Arif` = `main` 974c1d0 + pendaftaran 
 | 01 Batch & masa simpan | 1 | Arif | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
 | 02 FEFO | 1 | Arif | Ya (layanan; dipakai inventaris/dashboard) | Lulus | Ya (headless Chrome) | Selesai (test); pemakaian checkout menunggu PBI-08 |
 | 13 Verifikasi merchant | 1 | Farha | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
-| 03 Notifikasi kedaluwarsa | 2 | Arif | Ya; jadwal harian aktif lagi (30 Nov) | Lulus (15 test) | Belum | Sedang dikerjakan (Sprint 2) |
+| 03 Notifikasi kedaluwarsa | 2 | Arif | Ya; jadwal harian aktif lagi (30 Nov), menu notifikasi pembeli | Lulus (16 test) | Belum | Sedang dikerjakan (Sprint 2) |
 | 04 Aturan diskon | 2 | Andhika | Ya | Lulus (10 test) | Belum | Belum ditutup |
 | 05 Katalog clearance | 2 | Andhika | Ya | Lulus (`ClearanceCatalogAndAutoDelistingTest` 18 test, bersama PBI-06) | Belum | Belum ditutup |
 | 06 Auto-delisting | 2 | Andhika | Ya | Lulus | Belum | Belum ditutup |
