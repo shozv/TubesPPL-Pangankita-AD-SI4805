@@ -4,6 +4,7 @@
     $link = 'nav-link flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900';
     $isActive = fn (string $pattern) => request()->is($pattern);
     $sellerLocked = $user->isMerchant() && ! $user->merchant?->isVerified();
+    $unreadNavCount = $user->isAdmin() ? 0 : \App\Models\Notification::where('user_id', $user->id)->where('is_read', false)->count();
 @endphp
 <nav aria-label="{{ $navLabel }}" class="flex-1 space-y-6 overflow-y-auto px-3 py-5">
     @if ($user->isMerchant())
@@ -23,13 +24,7 @@
                     <a href="{{ route('merchant.products.index') }}" @class([$link, 'active' => $isActive('merchant/produk*')]) @if ($isActive('merchant/produk*')) aria-current="page" @endif>Produk</a>
                     <a href="{{ route('merchant.discount-rules.index') }}" @class([$link, 'active' => $isActive('merchant/aturan-diskon*')]) @if ($isActive('merchant/aturan-diskon*')) aria-current="page" @endif>Aturan Diskon</a>
                 @endif
-                @php $unreadNavCount = \App\Models\Notification::where('user_id', $user->id)->where('is_read', false)->count(); @endphp
-                <a href="{{ route('notifications.index') }}" @class([$link, 'active' => $isActive('notifikasi*')]) @if ($isActive('notifikasi*')) aria-current="page" @endif>
-                    <span>Notifikasi</span>
-                    @if ($unreadNavCount > 0)
-                        <span class="status-chip bg-rose-600 text-white" aria-label="{{ $unreadNavCount }} belum dibaca">{{ $unreadNavCount }}</span>
-                    @endif
-                </a>
+                @include('layouts.partials.nav-notifications')
             </div>
         </div>
     @endif
@@ -56,6 +51,7 @@
             <div class="space-y-1">
                 <a href="{{ route('catalog.clearance') }}" @class([$link, 'active' => $isActive('katalog-clearance*')]) @if ($isActive('katalog-clearance*')) aria-current="page" @endif>Pangan Clearance</a>
                 <a href="{{ route('orders.index') }}" @class([$link, 'active' => $isActive('pesanan*')]) @if ($isActive('pesanan*')) aria-current="page" @endif>Pesanan Saya</a>
+                @include('layouts.partials.nav-notifications')
             </div>
         </div>
     @endif
