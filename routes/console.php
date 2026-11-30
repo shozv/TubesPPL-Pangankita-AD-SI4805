@@ -58,3 +58,17 @@ Schedule::command('orders:cancel-expired')
     ->withoutOverlapping()
     ->runInBackground()
     ->appendOutputTo(storage_path('logs/orders-cancel-expired.log'));
+
+/*
+|--------------------------------------------------------------------------
+| PBI-03 — Penyegaran Status Batch & Notifikasi H-7/H-3/H-1
+|--------------------------------------------------------------------------
+| Dijalankan pukul 00:05 WIB, sesudah clearance:process (00:01). Job tidak
+| menimpa status clearance yang sudah ditetapkan DiscountEngine.
+*/
+Schedule::command('batches:refresh-status')
+    ->dailyAt('00:05')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping()
+    ->runInBackground()
+    ->appendOutputTo(storage_path('logs/batch-refresh.log'));
