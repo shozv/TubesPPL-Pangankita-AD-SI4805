@@ -10,7 +10,7 @@
 | Bergantung pada | PBI-01, PBI-02 |
 | Membuka jalan untuk | — |
 
-> **Ditunda ke Sprint 2 (19 November 2026).** Jadwal harian `batches:refresh-status` dicabut dari `routes/console.php` lewat branch `fix/tunda-pbi-03-sprint-2`, sehingga notifikasi H-7/H-3/H-1 tidak lagi dibuat otomatis. Kode PBI-03 (command, job, service, test) tetap ada. Inbox `/notifikasi` tetap aktif karena dipakai PBI-13. Referensi implementasi: commit `33ffa5b`, penyesuaian job oleh PBI-05 di `af311c1`. Untuk melanjutkan di Sprint 2: buat branch dari `main`, lalu `git revert` commit penundaan ini.
+> **Dilanjutkan di Sprint 2 (30 November 2026).** Jadwal harian `batches:refresh-status` (00:05 WIB) diaktifkan kembali setelah sempat dicabut pada 19 November (`e008c0e`). Job tidak menimpa status clearance dari PBI-05. Referensi implementasi: `33ffa5b`, penyesuaian job oleh PBI-05 di `af311c1`.
 
 ## Tujuan
 
