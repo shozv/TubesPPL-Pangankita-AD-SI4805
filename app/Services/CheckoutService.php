@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\CheckoutException;
 use App\Models\Batch;
 use App\Models\Cart;
 use App\Models\Notification;
@@ -25,6 +26,11 @@ class CheckoutService
      */
     public const DEFAULT_TIMEOUT_MINUTES = 15;
 
+    /**
+     * Biaya layanan per pesanan. Keranjang dari dua toko menjadi dua pesanan, jadi dikenakan dua kali.
+     */
+    public const SERVICE_FEE = 1000;
+
     public function __construct(
         protected DiscountEngine $discountEngine
     ) {}
@@ -36,8 +42,8 @@ class CheckoutService
      * 1. Multi-Item & Pemisahan Dokumen Pesanan:
      *    Item dari merchant berbeda dipisah menjadi dokumen pesanan terpisah.
      * 2. Pessimistic Locking & Transaksi Atomik (SKNF-04):
-     *    Menggunakan DB::transaction dan lockForUpdate() pada setiap baris batch untuk
-     *    mencegah race condition dan overselling.
+     *    Menggunakan DB::transaction dan lockForUpdate() pada keranjang dan setiap baris batch
+     *    (urut id) untuk mencegah checkout ganda, race condition, dan overselling.
      * 3. Validasi Zero-Tolerance & Ketersediaan Stok (SKNF-07):
      *    Jika ada produk yang kedaluwarsa atau stok tidak mencukupi, transaksi dibatalkan
      *    dan exception dilemparkan agar pembeli segera mengetahui masalahnya.
@@ -58,22 +64,30 @@ class CheckoutService
      * @param User $user Pembeli yang melakukan checkout
      * @param string|null $note Catatan opsional untuk penjual
      * @return Order[] Daftar pesanan yang berhasil dibuat
-     * @throws \InvalidArgumentException|\RuntimeException
+     * @throws CheckoutException Alasan penolakan yang boleh ditampilkan ke pembeli
      */
     public function processCheckout(User $user, ?string $note = null): array
     {
-        $cart = Cart::with(['items.batch.product.merchant'])
-            ->where('user_id', $user->id)
-            ->first();
+        return DB::transaction(function () use ($user, $note) {
+            // Dikunci di dalam transaksi: request kedua dari klik ganda menunggu di sini, lalu mendapati keranjang kosong.
+            $cart = Cart::where('user_id', $user->id)->lockForUpdate()->first();
+            $items = $cart ? $cart->items()->with('batch.product')->get() : collect();
 
-        if (! $cart || $cart->items->isEmpty()) {
-            throw new \InvalidArgumentException('Keranjang belanja Anda masih kosong.');
-        }
+            if ($items->isEmpty()) {
+                throw new CheckoutException('Keranjang belanja Anda masih kosong.');
+            }
 
-        // Kelompokkan item keranjang berdasarkan merchant pemilik produk (PBI-08)
-        $itemsByMerchant = $cart->items->groupBy(fn ($item) => $item->batch->product->merchant_id);
+            // Semua batch dikunci sekaligus dalam urutan id agar dua checkout bersamaan tidak saling menunggu (deadlock, SKNF-04).
+            $lockedBatches = Batch::query()
+                ->whereIn('id', $items->pluck('batch_id'))
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
 
-        return DB::transaction(function () use ($user, $cart, $itemsByMerchant, $note) {
+            // Kelompokkan item keranjang berdasarkan merchant pemilik produk (PBI-08)
+            $itemsByMerchant = $items->groupBy(fn ($item) => $item->batch->product->merchant_id);
+
             $createdOrders = [];
             $now = Carbon::now('Asia/Jakarta');
 
@@ -85,7 +99,7 @@ class CheckoutService
                     'status'        => Order::STATUS_PENDING_PAYMENT,
                     'pickup_method' => 'pickup',
                     'shipping_fee'  => 0,
-                    'service_fee'   => 1000,
+                    'service_fee'   => self::SERVICE_FEE,
                     'pickup_code'   => null,
                     'code_type'     => 'qr',
                     'note'          => $note,
@@ -95,28 +109,29 @@ class CheckoutService
                 foreach ($cartItems as $cartItem) {
                     $qtyToBuy = (float) $cartItem->qty;
                     if ($qtyToBuy <= 0) {
-                        throw new \InvalidArgumentException('Jumlah pesanan untuk item tidak valid.');
+                        throw new CheckoutException('Jumlah pesanan untuk item tidak valid.');
                     }
 
-                    // Kunci baris batch di database (SELECT ... FOR UPDATE sesuai SKNF-04)
                     /** @var Batch|null $batch */
-                    $batch = Batch::query()
-                        ->where('id', $cartItem->batch_id)
-                        ->lockForUpdate()
-                        ->first();
+                    $batch = $lockedBatches->get($cartItem->batch_id);
 
                     if (! $batch) {
-                        throw new \RuntimeException('Batch produk tidak ditemukan dalam sistem.');
+                        throw new CheckoutException('Batch produk tidak ditemukan dalam sistem.');
                     }
 
                     // Validasi Zero-Tolerance Expired Delisting (SKNF-07)
                     if ($batch->isExpired() || Carbon::today('Asia/Jakarta')->gt($batch->expiry_date) || $batch->status === Batch::STATUS_EXPIRED) {
-                        throw new \RuntimeException("Produk '{$batch->product->name}' (Lot: {$batch->lot_number}) telah melampaui tanggal kedaluwarsa dan ditarik demi kepatuhan keamanan pangan (SKNF-07). Pesanan tidak dapat dilanjutkan.");
+                        throw new CheckoutException("Produk '{$batch->product->name}' (Lot: {$batch->lot_number}) telah melampaui tanggal kedaluwarsa dan ditarik demi kepatuhan keamanan pangan (SKNF-07). Pesanan tidak dapat dilanjutkan.");
                     }
 
                     // Validasi kecukupan kuota stok (Pencegahan race condition & overselling)
                     if ((float) $batch->qty_available < $qtyToBuy) {
-                        throw new \RuntimeException("Stok untuk produk '{$batch->product->name}' tidak mencukupi (tersedia: {$batch->qty_available}, diminta: {$qtyToBuy}). Pesanan tidak dapat dilanjutkan.");
+                        throw new CheckoutException("Stok untuk produk '{$batch->product->name}' tidak mencukupi (tersedia: {$batch->qty_available}, diminta: {$qtyToBuy}). Pesanan tidak dapat dilanjutkan.");
+                    }
+
+                    // Status bisa berubah setelah item masuk keranjang; aturannya sama dengan CartController::add.
+                    if ($batch->status !== Batch::STATUS_CLEARANCE || empty($batch->clearance_price)) {
+                        throw new CheckoutException("Produk '{$batch->product->name}' sedang tidak tersedia dalam program Pangan Clearance. Pesanan tidak dapat dilanjutkan.");
                     }
 
                     // Reservasi stok batch

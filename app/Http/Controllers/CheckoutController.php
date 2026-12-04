@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\CheckoutException;
 use App\Models\Cart;
 use App\Services\CheckoutService;
 use Illuminate\Http\RedirectResponse;
@@ -32,7 +33,7 @@ class CheckoutController extends Controller
         $groupedItems = $cart->items->groupBy(fn ($item) => $item->batch->product->merchant_id);
 
         $subtotal = $cart->items->sum(fn ($i) => (float) ($i->batch->clearance_price ?? $i->batch->normal_price) * (float) $i->qty);
-        $serviceFee = 1000; // Biaya layanan sesuai proposal dan mockup
+        $serviceFee = CheckoutService::SERVICE_FEE * $groupedItems->count(); // satu pesanan, satu biaya layanan per toko
         $shippingFee = 0;   // Self pick-up
         $total = $subtotal + $serviceFee + $shippingFee;
 
@@ -68,8 +69,13 @@ class CheckoutController extends Controller
 
             return redirect()->route('orders.index', ['tab' => 'aktif'])
                 ->with('status', count($createdOrders) . ' pesanan terpisah berhasil dibuat untuk masing-masing toko. Silakan selesaikan pembayaran.');
-        } catch (\Throwable $e) {
+        } catch (CheckoutException $e) {
             return redirect()->route('cart.index')->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            // Error lain (mis. database) bisa memuat teks SQL: dicatat ke log, pembeli cukup melihat pesan umum.
+            report($e);
+
+            return redirect()->route('cart.index')->with('error', 'Checkout gagal diproses. Silakan coba lagi.');
         }
     }
 }
