@@ -20,7 +20,7 @@ Suite penuh terakhir (22 Nov 2026, branch `Arif` = `main` 974c1d0 + pendaftaran 
 | 01 Batch & masa simpan | 1 | Arif | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
 | 02 FEFO | 1 | Arif | Ya (layanan; dipakai inventaris/dashboard) | Lulus | Ya (headless Chrome) | Selesai (test); pemakaian checkout menunggu PBI-08 |
 | 13 Verifikasi merchant | 1 | Farha | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
-| 03 Notifikasi kedaluwarsa | 2 | Arif | Ya; jadwal harian aktif lagi (30 Nov), menu notifikasi pembeli | Lulus (16 test) | Belum | Sedang dikerjakan (Sprint 2) |
+| 03 Notifikasi kedaluwarsa | 2 | Arif | Ya; jadwal harian aktif lagi (30 Nov), menu notifikasi pembeli | Lulus (16 test) | Ya (Chrome, 4 Des 2026: halaman notifikasi merchant dan pembeli di 1440/390 px, tanpa overflow dan error console; "Tandai semua dibaca" mengubah 4/4 notifikasi) | Selesai (test), menunggu review PR #14 (PANGANKITA-5) |
 | 04 Aturan diskon | 2 | Andhika | Ya | Lulus (10 test) | Belum | Belum ditutup |
 | 05 Katalog clearance | 2 | Andhika | Ya | Lulus (`ClearanceCatalogAndAutoDelistingTest` 18 test, bersama PBI-06) | Belum | Belum ditutup |
 | 06 Auto-delisting | 2 | Andhika | Ya | Lulus | Belum | Belum ditutup |
@@ -114,6 +114,7 @@ Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test k
 | T-01 | Medium | Koreksi tanggal batch expired lewat persetujuan Admin belum dibangun | Butuh tabel, UI, dan notifikasi baru; belum ada di PRD; usul backlog terpisah |
 | T-02 | Info | Validasi `UpdateBatchRequest` berjalan sebelum `ensureOwnedBy` | Dampak kecil |
 | D-01 | Info | `docs/README.md` memuat catatan teknis; tabel status lamanya diganti tautan ke berkas ini | Selesai |
+| F-12 | Low | Waktu notifikasi PBI-03 tampil berbahasa Inggris ("1 minute ago", "04 Dec 2026") di UI berbahasa Indonesia | Ditemukan saat verifikasi browser 4 Des 2026. Perlu locale Carbon `id`; ini perubahan teks UI, jadi tentukan mode antislop dulu. Catatan data demo: `DemoSeeder` membuat notifikasi H-7 untuk batch H-6, sehingga badge "H-7" berdampingan dengan judul "tersisa H-6" |
 
 ## Tertunda
 - ~~Menjalankan migration FK RESTRICT di MySQL~~: **selesai pada 19 November 2026** di database lokal `pangankita` (MariaDB 10.4.32, XAMPP). Seluruh 18 migration berjalan (`php artisan migrate`, bukan `fresh`); `order_items.batch_id` terverifikasi `RESTRICT`. Berlaku untuk lokal saja; database bersama/produksi tetap butuh persetujuan PM/tim.
