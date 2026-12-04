@@ -233,6 +233,7 @@
             </p>
             <div class="mt-4 flex flex-wrap gap-3">
                 <a href="{{ route('catalog.clearance') }}" class="inline-flex rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Buka katalog clearance</a>
+                <a href="{{ route('cart.index') }}" class="inline-flex rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Keranjang Belanja</a>
                 <a href="{{ route('orders.index') }}" class="inline-flex rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Pesanan Saya</a>
             </div>
         </div>

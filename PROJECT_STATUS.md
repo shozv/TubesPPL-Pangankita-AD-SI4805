@@ -1,6 +1,6 @@
 # Status Proyek PanganKita
 
-Sumber status bersama tim. Terakhir diperbarui: 22 November 2026, setelah PR #8 dan penambahan pendaftaran pembeli. Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
+Sumber status bersama tim. Terakhir diperbarui: 26 November 2026, setelah implementasi PBI-08 (Keranjang Multi-Item dan Checkout). Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
 
 Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual** = diverifikasi di browser dan dibanding mockup (proposal asli dan mockup tidak ada di repo, jadi kesesuaian mockup belum dapat dinilai); **Selesai** = kriteria penerimaan terpenuhi berdasarkan test.
 
@@ -9,10 +9,10 @@ Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual*
 |---|---|---|
 | 1 | Fondasi + 01, 02, 13 | Selesai secara fungsional (86 test PBI Sprint 1 + 7 test pendaftaran pembeli lulus, 0 gagal). TD-09 disetujui tim 22 November 2026. Kriteria PBI-13 dicentang 26 November 2026 atas keputusan PM berdasarkan `MerchantVerificationTest` 24/24 lulus; Farha perlu diinformasikan |
 | 2 | 03, 04, 05, 06, 07 | Sedang berjalan: kode 04–07 sudah di `main` dan semua test lulus; jadwal PBI-03 diaktifkan kembali setelah 22 November 2026 |
-| 3 | 08, 09, 10, 11 | PBI-11 selesai lebih awal (PR #7); 08 baru `CartController::add`; 09 dan 10 belum dimulai |
+| 3 | 08, 09, 10, 11 | PBI-11 selesai lebih awal (PR #7); PBI-08 selesai (keranjang & checkout, 15 test lulus setelah perbaikan review PR #12); 09 dan 10 belum dimulai |
 | 4 | 12, 14, 15 | Belum dimulai (hanya model/migration review dan dispute) |
 
-Suite penuh terakhir (22 Nov 2026, branch `Arif` = `main` 974c1d0 + pendaftaran pembeli): **158 lulus, 0 gagal**. `main` 974c1d0 tanpa perubahan: 150 lulus, 0 gagal (diperiksa 21 Nov 2026 setelah PR #8 memperbaiki test PBI-05 yang mencari batch lewat nomor lot ketikan).
+Suite penuh terakhir (4 Des 2026, branch `aqil` setelah perbaikan review PR #12): **182 lulus, 0 gagal** (747 assertion).
 
 ## Status per PBI
 | PBI | Sprint | Pemilik | Implementasi | Test | Visual | Status |
@@ -25,7 +25,7 @@ Suite penuh terakhir (22 Nov 2026, branch `Arif` = `main` 974c1d0 + pendaftaran 
 | 05 Katalog clearance | 2 | Andhika | Ya | Lulus (`ClearanceCatalogAndAutoDelistingTest` 18 test, bersama PBI-06) | Belum | Belum ditutup |
 | 06 Auto-delisting | 2 | Andhika | Ya | Lulus | Belum | Belum ditutup |
 | 07 Cari/filter/jarak | 2 | Aqil | Ya | Lulus (`PublicCatalogProximityTest` 8 test) | Belum | Belum ditutup |
-| 08 Keranjang & checkout | 3 | Aqil | Sebagian (tambah ke keranjang) | Tidak ada | — | Belum selesai |
+| 08 Keranjang & checkout | 3 | Aqil | Ya (CartController, CheckoutController, CheckoutService, views/cart, views/checkout) | Lulus (15 test, 66 assertions) | Belum | Selesai (test) |
 | 09 Payment & webhook | 3 | Aqil | Tidak | — | — | Belum dimulai |
 | 10 Serah terima QR/OTP | 3 | Arvi | Tidak | — | — | Belum dimulai |
 | 11 Auto-cancel timeout | 3 | Arvi | Ya (CheckoutService, Command, Controller, views) | Lulus (15 test, 50 assertions) | Ya (views/orders) | Selesai (test) |
@@ -96,6 +96,23 @@ Suite penuh terakhir (22 Nov 2026, branch `Arif` = `main` 974c1d0 + pendaftaran 
 - Database: Migration `2026_11_19_000002_add_cancellation_reason_to_orders_table.php`, update model `Order.php`.
 - Test: 15/15 test di `tests/Feature/OrderAutoCancelTest.php` lulus (50 assertion). Zero regression.
 
+**Batch PBI-08 — Keranjang Multi-Item dan Checkout (Aqil Demisiva Aghdaq, 26 November 2026).**
+- Implementasi penuh PBI-08 sesuai Proposal Bab III (SKF-08, SKNF-04, SKNF-07) dan mockup `keranjang.html` serta `checkout.html`.
+- Logika bisnis: `app/Services/CheckoutService.php` (`processCheckout` dengan pemisahan dokumen pesanan per merchant, DB transaction atomik dan pessimistic locking `lockForUpdate` pada baris batch untuk mencegah overselling, snapshot `unit_price` dan `unit_cost` pada `order_items`, reservasi stok kuota, validasi zero-tolerance expired batch, pembersihan item keranjang, dan pembersihan cache etalase).
+- Controller & Routing: `CartController.php` (`index`, `add`, `update`, `destroy`), `CheckoutController.php` (`index`, `process`), rute terproteksi `auth` di `routes/web.php`.
+- UI & Blade View: `resources/views/cart/index.blade.php` (pengelompokan item per toko mitra, kontrol jumlah +/-, subtotal per toko, ringkasan belanja, disclaimer batas waktu) dan `resources/views/checkout/index.blade.php` (metode pengambilan self pick-up, rincian pesanan per merchant, input catatan untuk penjual, rincian biaya layanan & pengiriman, timer batas 15 menit).
+- Navigasi: Tautan "Keranjang Belanja" dengan counter badge ditambahkan pada menu navigasi pembeli (`layouts/partials/nav.blade.php`) dan dashboard pembeli (`dashboard.blade.php`).
+- Test: 10/10 test di `tests/Feature/CartAndCheckoutTest.php` lulus (48 assertions). Suite penuh 159 lulus, 1 gagal (pre-existing lot number Andhika). Zero regression.
+
+**Perbaikan hasil review PR #12, PBI-08 (Arif, 4 Desember 2026; keputusan PM, Aqil perlu diinformasikan).**
+- Biaya layanan dikenakan per pesanan (satu pesanan per toko), tetapi halaman checkout hanya menampilkan Rp1.000 sekali. Sekarang halaman menampilkan Rp1.000 × jumlah toko, sama dengan tagihan. Angkanya disatukan di `CheckoutService::SERVICE_FEE`.
+- Klik ganda "Buat pesanan" bisa membuat pesanan dan reservasi stok ganda. Sekarang keranjang dikunci dan dibaca di dalam transaksi, dan semua batch dikunci sekaligus dalam urutan id untuk mencegah deadlock antar-checkout.
+- Error database tampil mentah ke pembeli dan tidak tercatat di log. Sekarang hanya `App\Exceptions\CheckoutException` (keranjang kosong, stok kurang, kedaluwarsa, tidak lagi clearance) yang pesannya ditampilkan; error lain di-`report()` dan diganti pesan umum.
+- Rute keranjang dan checkout memakai `role:buyer` (F-11), dan checkout mengecek ulang status clearance seperti `CartController::add`.
+- File: `app/Exceptions/CheckoutException.php` (baru), `app/Services/CheckoutService.php`, `app/Http/Controllers/CheckoutController.php`, `routes/web.php`, `tests/Feature/CartAndCheckoutTest.php` (+5 test; 4 di antaranya gagal pada kode sebelum perbaikan).
+- Test: `CartAndCheckoutTest` 15/15 lulus; suite penuh 182 lulus, 0 gagal.
+- Belum: tombol "Buat pesanan" belum dinonaktifkan setelah diklik (perubahan UI); penguncian belum diuji paralel di MySQL (SQLite mengabaikan `lockForUpdate`); perlu konfirmasi tim apakah biaya layanan memang per pesanan (mockup `checkout.html` hanya memuat satu toko) dan apakah kriteria 6 ("item dibatalkan") cukup dipenuhi dengan menolak seluruh checkout.
+
 ## Rencana Batch 2 — Sprint 2: PBI-03 sampai 07
 Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test kolektif. Pekerjaan teridentifikasi: F-01, F-03, F-02, F-09/F-10; PBI-03 periksa apakah halaman notifikasi perlu dihubungkan (rute `/notifikasi` mengembalikan JSON menurut komentar di `routes/web.php`, belum diverifikasi); cocokkan kriteria `docs/backlog/PBI-03..07` dengan kode dan test. Bukan lingkup Batch 2: PBI-08 ke atas.
 
@@ -110,7 +127,7 @@ Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test k
 | F-08 | Medium | Stack berbeda dari PRD: cache/queue `database`, bukan Redis | Perubahan konfigurasi lewat keputusan tim |
 | F-09 | Low → selesai (PR #3) | `ClearanceCatalogController::index` (cache) kode mati | Rute `/katalog-clearance` kembali memakai `ClearanceCatalogController`; `/katalog` memakai `PublicCatalogController` |
 | F-10 | Low → sebagian | Koordinat default Bandung hard-coded; `lat`/`lng`/`radius` tanpa validasi; radius hanya aktif di tab "terdekat" | Validasi `lat`/`lng`/`radius` sudah ada (PR #3); koordinat default Bandung masih tertulis di kode |
-| F-11 | Medium | `POST /keranjang/tambah/{batch}` tanpa `role:buyer`; tidak ada rute lihat/ubah keranjang | Sprint 3 |
+| F-11 | Medium → diperbaiki (PR #12, 4 Des 2026) | `POST /keranjang/tambah/{batch}` tanpa `role:buyer`; tidak ada rute lihat/ubah keranjang | Rute keranjang dan checkout kini `auth` + `role:buyer`; ada test-nya |
 | T-01 | Medium | Koreksi tanggal batch expired lewat persetujuan Admin belum dibangun | Butuh tabel, UI, dan notifikasi baru; belum ada di PRD; usul backlog terpisah |
 | T-02 | Info | Validasi `UpdateBatchRequest` berjalan sebelum `ensureOwnedBy` | Dampak kecil |
 | D-01 | Info | `docs/README.md` memuat catatan teknis; tabel status lamanya diganti tautan ke berkas ini | Selesai |
