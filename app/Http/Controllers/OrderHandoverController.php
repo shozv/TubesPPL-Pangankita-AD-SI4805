@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Exceptions\HandoverException;
+use App\Http\Requests\IssuePickupCodeRequest;
+use App\Models\Order;
+use App\Services\HandoverService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Controller sisi pembeli untuk mengambil atau menerbitkan kode serah terima QR/OTP (PBI-10).
+ * Sengaja dipisah dari OrderController (PBI-11) agar logika auto-cancel tidak berubah.
+ */
+class OrderHandoverController extends Controller
+{
+    public function __construct(
+        protected HandoverService $handoverService
+    ) {}
+
+    /**
+     * Menampilkan informasi kode serah terima QR/OTP milik pembeli untuk pesanan paid.
+     */
+    public function show(Request $request, Order $order): JsonResponse|RedirectResponse
+    {
+        $this->ensureBuyerOwnsOrder($request, $order);
+
+        if (! $order->isPaid()) {
+            $exception = $order->isCompleted()
+                ? HandoverException::alreadyCompleted()
+                : HandoverException::orderNotPaid($order->status);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message'    => $exception->getMessage(),
+                    'error_code' => $exception->errorCode(),
+                ], $exception->statusCode());
+            }
+
+            return redirect()->route('orders.show', $order)
+                ->with('error', $exception->getMessage());
+        }
+
+        return response()->json([
+            'order_id'               => $order->id,
+            'order_number'           => $order->formattedOrderNumber(),
+            'status'                 => $order->status,
+            'pickup_code'            => $order->pickup_code,
+            'code_type'              => $order->code_type,
+            'pickup_code_issued_at'  => $order->pickup_code_issued_at?->toIso8601String(),
+            'pickup_code_expires_at' => $order->pickup_code_expires_at?->toIso8601String(),
+            'is_expired'             => $order->isPickupCodeExpired(),
+            'is_valid'               => $order->hasValidPickupCode(),
+        ]);
+    }
+
+    /**
+     * Menerbitkan (atau menerbitkan ulang) kode serah terima QR/OTP untuk pesanan paid.
+     */
+    public function issue(IssuePickupCodeRequest $request, Order $order): JsonResponse|RedirectResponse
+    {
+        $this->ensureBuyerOwnsOrder($request, $order);
+
+        $codeType = $request->input('code_type', Order::CODE_TYPE_QR);
+        $regenerate = $request->boolean('regenerate', false);
+
+        try {
+            $updatedOrder = $this->handoverService->issuePickupCode(
+                $order,
+                $codeType,
+                null,
+                null,
+                $regenerate
+            );
+        } catch (HandoverException $e) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message'    => $e->getMessage(),
+                    'error_code' => $e->errorCode(),
+                ], $e->statusCode());
+            }
+
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message'                => 'Kode serah terima berhasil diterbitkan.',
+                'order_id'               => $updatedOrder->id,
+                'order_number'           => $updatedOrder->formattedOrderNumber(),
+                'status'                 => $updatedOrder->status,
+                'pickup_code'            => $updatedOrder->pickup_code,
+                'code_type'              => $updatedOrder->code_type,
+                'pickup_code_issued_at'  => $updatedOrder->pickup_code_issued_at?->toIso8601String(),
+                'pickup_code_expires_at' => $updatedOrder->pickup_code_expires_at?->toIso8601String(),
+            ]);
+        }
+
+        return redirect()->back()->with('status', 'Kode serah terima berhasil diterbitkan.');
+    }
+
+    private function ensureBuyerOwnsOrder(Request $request, Order $order): void
+    {
+        abort_unless(
+            (int) $order->user_id === (int) $request->user()?->id,
+            403,
+            'Anda tidak memiliki hak akses untuk mengakses kode serah terima pesanan ini.'
+        );
+    }
+}
