@@ -320,6 +320,115 @@
     });
   }
 
+  /* ---------------------------------------------------------------- salin kode & pindai QR PBI-10 */
+
+  function wireCopyButtons() {
+    document.addEventListener('click', function (event) {
+      var btn = event.target.closest('[data-copy-text]');
+      if (!btn) return;
+      var text = btn.getAttribute('data-copy-text') || '';
+      if (!text) return;
+
+      var original = btn.textContent;
+      function markCopied() {
+        btn.textContent = 'Tersalin';
+        setTimeout(function () { btn.textContent = original; }, 1600);
+      }
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(markCopied).catch(function () {});
+      }
+    });
+  }
+
+  function wireQrScanner() {
+    var toggle = document.querySelector('[data-qr-scan-toggle]');
+    if (!toggle) return;
+    var box = document.querySelector(toggle.getAttribute('data-qr-scan-toggle'));
+    var input = document.querySelector(toggle.getAttribute('data-qr-target'));
+    if (!box || !input) return;
+
+    var video = box.querySelector('[data-qr-video]');
+    var statusEl = box.querySelector('[data-qr-status]');
+    var stopBtn = box.querySelector('[data-qr-scan-stop]');
+    var stream = null;
+    var rafId = null;
+
+    function stopScanner() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (stream) {
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        stream = null;
+      }
+      if (video) {
+        video.srcObject = null;
+        video.hidden = true;
+      }
+      box.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+    }
+
+    if (stopBtn) {
+      stopBtn.addEventListener('click', stopScanner);
+    }
+
+    toggle.addEventListener('click', function () {
+      if (!box.hidden) {
+        stopScanner();
+        return;
+      }
+
+      box.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+
+      if (!('BarcodeDetector' in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (statusEl) {
+          statusEl.textContent = 'Pemindai kamera QR tidak didukung oleh peramban ini. Silakan masukkan atau tempel kode QR/OTP pada kolom di bawah.';
+        }
+        input.focus();
+        return;
+      }
+
+      var detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+        .then(function (mediaStream) {
+          stream = mediaStream;
+          video.srcObject = mediaStream;
+          video.hidden = false;
+          if (statusEl) {
+            statusEl.textContent = 'Arahkan kamera ke QR Code pembeli…';
+          }
+          return video.play();
+        })
+        .then(function () {
+          function scanFrame() {
+            if (!stream) return;
+            detector.detect(video).then(function (codes) {
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                input.value = codes[0].rawValue.trim();
+                stopScanner();
+                input.focus();
+                return;
+              }
+              rafId = requestAnimationFrame(scanFrame);
+            }).catch(function () {
+              rafId = requestAnimationFrame(scanFrame);
+            });
+          }
+          rafId = requestAnimationFrame(scanFrame);
+        })
+        .catch(function () {
+          if (statusEl) {
+            statusEl.textContent = 'Izin kamera ditolak atau perangkat kamera tidak tersedia. Masukkan kode secara manual.';
+          }
+          input.focus();
+        });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     wireShelfPreview();
     wireBatchNumberPreview();
@@ -328,5 +437,7 @@
     wireDrawer();
     wirePasswordToggles();
     wireTableFilters();
+    wireCopyButtons();
+    wireQrScanner();
   });
 })();

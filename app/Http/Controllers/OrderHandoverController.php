@@ -9,6 +9,7 @@ use App\Services\HandoverService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 /**
  * Controller sisi pembeli untuk mengambil atau menerbitkan kode serah terima QR/OTP (PBI-10).
@@ -23,36 +24,44 @@ class OrderHandoverController extends Controller
     /**
      * Menampilkan informasi kode serah terima QR/OTP milik pembeli untuk pesanan paid.
      */
-    public function show(Request $request, Order $order): JsonResponse|RedirectResponse
+    public function show(Request $request, Order $order): JsonResponse|RedirectResponse|View
     {
         $this->ensureBuyerOwnsOrder($request, $order);
 
-        if (! $order->isPaid()) {
-            $exception = $order->isCompleted()
-                ? HandoverException::alreadyCompleted()
-                : HandoverException::orderNotPaid($order->status);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            if (! $order->isPaid()) {
+                $exception = $order->isCompleted()
+                    ? HandoverException::alreadyCompleted()
+                    : HandoverException::orderNotPaid($order->status);
 
-            if ($request->expectsJson()) {
                 return response()->json([
                     'message'    => $exception->getMessage(),
                     'error_code' => $exception->errorCode(),
                 ], $exception->statusCode());
             }
 
-            return redirect()->route('orders.show', $order)
-                ->with('error', $exception->getMessage());
+            return response()->json([
+                'order_id'               => $order->id,
+                'order_number'           => $order->formattedOrderNumber(),
+                'status'                 => $order->status,
+                'pickup_code'            => $order->pickup_code,
+                'code_type'              => $order->code_type,
+                'pickup_code_issued_at'  => $order->pickup_code_issued_at?->toIso8601String(),
+                'pickup_code_expires_at' => $order->pickup_code_expires_at?->toIso8601String(),
+                'is_expired'             => $order->isPickupCodeExpired(),
+                'is_valid'               => $order->hasValidPickupCode(),
+            ]);
         }
 
-        return response()->json([
-            'order_id'               => $order->id,
-            'order_number'           => $order->formattedOrderNumber(),
-            'status'                 => $order->status,
-            'pickup_code'            => $order->pickup_code,
-            'code_type'              => $order->code_type,
-            'pickup_code_issued_at'  => $order->pickup_code_issued_at?->toIso8601String(),
-            'pickup_code_expires_at' => $order->pickup_code_expires_at?->toIso8601String(),
-            'is_expired'             => $order->isPickupCodeExpired(),
-            'is_valid'               => $order->hasValidPickupCode(),
+        if (! $order->isPaid() && ! $order->isCompleted()) {
+            return redirect()->route('orders.show', $order)
+                ->with('error', HandoverException::orderNotPaid($order->status)->getMessage());
+        }
+
+        $order->loadMissing(['merchant', 'items.batch.product', 'pickupVerifier']);
+
+        return view('orders.handover', [
+            'order' => $order,
         ]);
     }
 
