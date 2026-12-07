@@ -234,4 +234,14 @@ class OrderHandoverViewTest extends TestCase
             ->assertSee('Serah Terima QR/OTP')
             ->assertDontSee(route('merchant.handover.index'), false);
     }
+
+    public function test_pembeli_order_pending_diarahkan_ke_rincian_pesanan_saat_buka_halaman_handover(): void
+    {
+        $pendingOrder = $this->createOrder(Order::STATUS_PENDING_PAYMENT);
+
+        $this->actingAs($this->buyer)
+            ->get(route('orders.handover.show', $pendingOrder))
+            ->assertRedirect(route('orders.show', $pendingOrder))
+            ->assertSessionHas('error');
+    }
 }

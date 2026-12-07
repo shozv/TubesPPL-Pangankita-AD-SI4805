@@ -7,9 +7,10 @@
 @section('content')
     @php
         $today = now('Asia/Jakarta')->toDateString();
-        $completedTodayCount = $completedOrders->filter(
+        $completedTodayCount ??= $completedOrders->filter(
             fn ($o) => $o->completed_at?->timezone('Asia/Jakarta')->toDateString() === $today
         )->count();
+        $totalCompletedCount ??= $completedOrders->count();
     @endphp
 
     {{-- Ringkasan Status Serah Terima --}}
@@ -26,9 +27,9 @@
             <p class="mt-1 text-xs text-slate-500">Serah terima terverifikasi hari ini</p>
         </article>
         <article class="rounded-xl border border-slate-200 bg-white p-4">
-            <p class="text-xs uppercase tracking-wide text-slate-600">Riwayat selesai tercatat</p>
-            <p class="mt-1 text-2xl font-bold tabular-nums text-slate-900">{{ $completedOrders->count() }}</p>
-            <p class="mt-1 text-xs text-slate-500">20 serah terima terbaru</p>
+            <p class="text-xs uppercase tracking-wide text-slate-600">Total serah terima selesai</p>
+            <p class="mt-1 text-2xl font-bold tabular-nums text-slate-900">{{ $totalCompletedCount }}</p>
+            <p class="mt-1 text-xs text-slate-500">Menampilkan {{ $completedOrders->count() }} riwayat terbaru</p>
         </article>
     </section>
 
@@ -86,6 +87,7 @@
                         autofocus
                         autocomplete="off"
                         placeholder="Contoh: PK-QR-... atau 482910"
+                        @if ($errors->has('pickup_code')) aria-invalid="true" aria-describedby="pickup-code-error" @endif
                         class="flex-1 rounded-md border px-3.5 py-2.5 font-mono text-sm text-slate-900 focus:border-emerald-700 {{ $errors->has('pickup_code') ? 'border-rose-500 bg-rose-50/40' : 'border-slate-300 bg-white' }}"
                     >
                     <button
@@ -96,10 +98,10 @@
                     </button>
                 </div>
                 @error('pickup_code')
-                    <p class="mt-1.5 text-xs font-medium text-rose-700" role="alert">{{ $message }}</p>
+                    <p id="pickup-code-error" class="mt-1.5 text-xs font-medium text-rose-700" role="alert">{{ $message }}</p>
                 @enderror
                 <p class="mt-1.5 text-xs text-slate-500">
-                    Sistem memeriksa kecocokan kode, kepemilikan toko Anda, status pembayaran lunas, serta masa berlaku kode.
+                    Sistem memeriksa kecocokan kode (spasi/huruf kapital otomatis dinormalkan), kepemilikan toko Anda, status pembayaran lunas, serta masa berlaku kode.
                 </p>
             </div>
 
@@ -120,6 +122,9 @@
                             </option>
                         @endforeach
                     </select>
+                    @error('order_id')
+                        <p class="mt-1 text-xs font-medium text-rose-700" role="alert">{{ $message }}</p>
+                    @enderror
                 </div>
             @endif
         </form>

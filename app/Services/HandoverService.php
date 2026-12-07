@@ -123,6 +123,16 @@ class HandoverService
     }
 
     /**
+     * Menormalkan input kode serah terima (hapus spasi dan samakan huruf kapital untuk QR).
+     */
+    public static function normalizePickupCode(string $pickupCode): string
+    {
+        $collapsed = preg_replace('/\s+/', '', trim($pickupCode)) ?? '';
+
+        return strtoupper($collapsed);
+    }
+
+    /**
      * Memvalidasi kode QR/OTP dari sisi merchant dan menyelesaikan serah terima secara atomik.
      *
      * @throws HandoverException
@@ -134,7 +144,7 @@ class HandoverService
         ?Carbon $now = null,
         ?Order $expectedOrder = null
     ): Order {
-        $normalizedCode = trim($pickupCode);
+        $normalizedCode = self::normalizePickupCode($pickupCode);
         if ($normalizedCode === '') {
             throw HandoverException::codeNotFound();
         }

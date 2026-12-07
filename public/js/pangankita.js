@@ -337,7 +337,20 @@
 
       if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
         navigator.clipboard.writeText(text).then(markCopied).catch(function () {});
+        return;
       }
+
+      var fallback = document.createElement('textarea');
+      fallback.value = text;
+      fallback.setAttribute('readonly', '');
+      fallback.style.position = 'fixed';
+      fallback.style.opacity = '0';
+      document.body.appendChild(fallback);
+      fallback.select();
+      try {
+        if (document.execCommand('copy')) markCopied();
+      } catch (e) {}
+      document.body.removeChild(fallback);
     });
   }
 

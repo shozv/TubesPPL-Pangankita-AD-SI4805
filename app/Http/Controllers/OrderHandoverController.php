@@ -72,7 +72,7 @@ class OrderHandoverController extends Controller
     {
         $this->ensureBuyerOwnsOrder($request, $order);
 
-        $codeType = $request->input('code_type', Order::CODE_TYPE_QR);
+        $codeType = $request->input('code_type') ?: ($order->code_type ?: Order::CODE_TYPE_QR);
         $regenerate = $request->boolean('regenerate', false);
 
         try {
@@ -94,9 +94,13 @@ class OrderHandoverController extends Controller
             return redirect()->back()->with('error', $e->getMessage());
         }
 
+        $typeLabel = $updatedOrder->code_type === Order::CODE_TYPE_OTP ? 'OTP' : 'QR Code';
+        $expiresWib = $updatedOrder->pickup_code_expires_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') ?? '-';
+        $statusMessage = "Kode serah terima ({$typeLabel}) berhasil diterbitkan dan berlaku hingga {$expiresWib} WIB.";
+
         if ($request->expectsJson()) {
             return response()->json([
-                'message'                => 'Kode serah terima berhasil diterbitkan.',
+                'message'                => $statusMessage,
                 'order_id'               => $updatedOrder->id,
                 'order_number'           => $updatedOrder->formattedOrderNumber(),
                 'status'                 => $updatedOrder->status,
@@ -107,7 +111,7 @@ class OrderHandoverController extends Controller
             ]);
         }
 
-        return redirect()->back()->with('status', 'Kode serah terima berhasil diterbitkan.');
+        return redirect()->back()->with('status', $statusMessage);
     }
 
     private function ensureBuyerOwnsOrder(Request $request, Order $order): void

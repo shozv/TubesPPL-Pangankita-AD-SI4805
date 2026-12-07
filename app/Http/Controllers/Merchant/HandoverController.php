@@ -9,6 +9,7 @@ use App\Services\HandoverService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 /**
@@ -41,19 +42,39 @@ class HandoverController extends MerchantController
             ->limit(20)
             ->get();
 
+        $todayStart = Carbon::now('Asia/Jakarta')->startOfDay();
+        $todayEnd = Carbon::now('Asia/Jakarta')->endOfDay();
+
+        $completedTodayCount = $merchant->orders()
+            ->where('status', Order::STATUS_COMPLETED)
+            ->whereBetween('completed_at', [$todayStart, $todayEnd])
+            ->count();
+
+        $totalCompletedCount = $merchant->orders()
+            ->where('status', Order::STATUS_COMPLETED)
+            ->count();
+
         if (! $request->wantsJson() && view()->exists('merchant.handover.index')) {
             return view('merchant.handover.index', [
-                'merchant'        => $merchant,
-                'readyOrders'     => $readyOrders,
-                'completedOrders' => $completedOrders,
+                'merchant'            => $merchant,
+                'readyOrders'         => $readyOrders,
+                'completedOrders'     => $completedOrders,
+                'completedTodayCount' => $completedTodayCount,
+                'totalCompletedCount' => $totalCompletedCount,
             ]);
         }
 
+        // Jangan bocorkan pickup_code rahasia pembeli pada daftar JSON sisi merchant.
+        $readyOrders->each->makeHidden('pickup_code');
+        $completedOrders->each->makeHidden('pickup_code');
+
         return response()->json([
-            'merchant_id'      => $merchant->id,
-            'store_name'       => $merchant->store_name,
-            'ready_orders'     => $readyOrders,
-            'completed_orders' => $completedOrders,
+            'merchant_id'           => $merchant->id,
+            'store_name'            => $merchant->store_name,
+            'completed_today_count' => $completedTodayCount,
+            'total_completed_count' => $totalCompletedCount,
+            'ready_orders'          => $readyOrders,
+            'completed_orders'      => $completedOrders,
         ]);
     }
 
@@ -68,6 +89,10 @@ class HandoverController extends MerchantController
             : null;
 
         try {
+            if ($expectedOrder !== null && (int) $expectedOrder->merchant_id !== (int) $merchant->id) {
+                throw HandoverException::merchantMismatch();
+            }
+
             $order = $this->handoverService->verifyAndComplete(
                 $request->validated('pickup_code'),
                 $merchant,

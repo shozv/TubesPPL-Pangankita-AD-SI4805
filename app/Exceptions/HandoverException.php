@@ -79,8 +79,16 @@ class HandoverException extends RuntimeException
 
     public static function orderNotPaid(string $currentStatus): self
     {
+        $label = match ($currentStatus) {
+            'pending_payment' => 'menunggu pembayaran (pending_payment)',
+            'cancelled'       => 'dibatalkan (cancelled)',
+            'disputed'        => 'dalam sengketa (disputed)',
+            'completed'       => 'sudah selesai (completed)',
+            default           => $currentStatus,
+        };
+
         return new self(
-            "Pesanan belum siap untuk serah terima (status saat ini: {$currentStatus}).",
+            "Pesanan belum siap untuk serah terima karena berstatus {$label}.",
             self::ORDER_NOT_PAID,
             422
         );

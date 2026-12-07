@@ -12,6 +12,16 @@ class IssuePickupCodeRequest extends FormRequest
         return $this->user() !== null;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('code_type') && is_string($this->input('code_type'))) {
+            $normalized = strtolower(trim($this->input('code_type')));
+            $this->merge([
+                'code_type' => $normalized === '' ? null : $normalized,
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         return [

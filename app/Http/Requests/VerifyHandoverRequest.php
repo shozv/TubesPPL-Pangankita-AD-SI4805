@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\HandoverService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class VerifyHandoverRequest extends FormRequest
@@ -15,7 +16,7 @@ class VerifyHandoverRequest extends FormRequest
     {
         if ($this->has('pickup_code') && is_string($this->input('pickup_code'))) {
             $this->merge([
-                'pickup_code' => trim($this->input('pickup_code')),
+                'pickup_code' => HandoverService::normalizePickupCode($this->input('pickup_code')),
             ]);
         }
     }

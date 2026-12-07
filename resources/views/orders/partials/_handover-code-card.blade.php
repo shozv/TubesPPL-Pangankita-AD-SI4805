@@ -103,6 +103,10 @@
                         <div class="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800" role="alert">
                             Masa berlaku kode serah terima telah habis. Terbitkan kode baru sebelum mengambil pesanan di toko.
                         </div>
+                    @else
+                        <p class="text-xs text-slate-500">
+                            Kode ini bersifat unik dan hanya berlaku satu kali hingga serah terima divalidasi oleh penjual.
+                        </p>
                     @endif
 
                     <div class="flex flex-wrap items-center gap-2 pt-1">

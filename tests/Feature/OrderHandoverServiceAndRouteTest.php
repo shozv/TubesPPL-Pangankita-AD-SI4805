@@ -361,4 +361,97 @@ class OrderHandoverServiceAndRouteTest extends TestCase
             ->assertRedirect(route('merchant.handover.index'))
             ->assertSessionHas('error');
     }
+
+    public function test_normalisasi_spasi_dan_huruf_kecil_kode_serah_terima_berfungsi(): void
+    {
+        $service = app(HandoverService::class);
+        $now = Carbon::parse('2026-12-07 10:00:00', 'Asia/Jakarta');
+
+        $qrOrder = $service->issuePickupCode($this->createOrder(), Order::CODE_TYPE_QR, 24, $now);
+        $messyQrInput = '  ' . strtolower(substr($qrOrder->pickup_code, 0, 6)) . '  ' . strtolower(substr($qrOrder->pickup_code, 6)) . ' ';
+
+        $completedQr = $service->verifyAndComplete($messyQrInput, $this->merchant, $this->merchantUser, $now);
+        $this->assertSame(Order::STATUS_COMPLETED, $completedQr->status);
+
+        $otpOrder = $service->issuePickupCode($this->createOrder(), Order::CODE_TYPE_OTP, 24, $now);
+        $messyOtpInput = ' ' . substr($otpOrder->pickup_code, 0, 3) . ' ' . substr($otpOrder->pickup_code, 3) . '  ';
+
+        $this->actingAs($this->merchantUser)
+            ->postJson(route('merchant.handover.verify'), ['pickup_code' => $messyOtpInput])
+            ->assertOk()
+            ->assertJsonPath('order.status', Order::STATUS_COMPLETED);
+    }
+
+    public function test_edge_case_input_kosong_order_mismatch_dan_rotasi_kode_kedaluwarsa(): void
+    {
+        $service = app(HandoverService::class);
+        $now = Carbon::parse('2026-12-07 10:00:00', 'Asia/Jakarta');
+
+        // Input spasi saja ditolak validasi form
+        $this->actingAs($this->merchantUser)
+            ->postJson(route('merchant.handover.verify'), ['pickup_code' => '   '])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('pickup_code');
+
+        // Penerbitan kode dengan code_type null atau huruf kapital/spasi tetap diterima
+        $order = $this->createOrder(['status' => Order::STATUS_PAID]);
+        $this->actingAs($this->buyer)
+            ->postJson(route('orders.handover.issue', $order), ['code_type' => '  OTP  '])
+            ->assertOk()
+            ->assertJsonPath('code_type', Order::CODE_TYPE_OTP);
+
+        $this->actingAs($this->buyer)
+            ->postJson(route('orders.handover.issue', $order), ['code_type' => null])
+            ->assertOk()
+            ->assertJsonPath('code_type', Order::CODE_TYPE_OTP);
+
+        // Kode kedaluwarsa otomatis diganti saat issuePickupCode dipanggil lagi
+        $expiredOrder = $service->issuePickupCode($this->createOrder(), Order::CODE_TYPE_QR, 1, $now->copy()->subHours(2));
+        $oldCode = $expiredOrder->pickup_code;
+        $rotated = $service->issuePickupCode($expiredOrder, Order::CODE_TYPE_QR, 24, $now);
+        $this->assertNotSame($oldCode, $rotated->pickup_code);
+        $this->assertTrue($rotated->hasValidPickupCode($now));
+
+        // expectedOrder yang tidak cocok atau milik toko lain ditolak
+        $anotherOrder = $service->issuePickupCode($this->createOrder(), Order::CODE_TYPE_QR, 24, $now);
+        $this->actingAs($this->merchantUser)
+            ->postJson(route('merchant.handover.verify'), [
+                'pickup_code' => $rotated->pickup_code,
+                'order_id'    => $anotherOrder->id,
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('error_code', HandoverException::ORDER_MISMATCH);
+
+        $otherMerchantOrder = $this->createOrder(['merchant_id' => $this->otherMerchant->id]);
+        $this->actingAs($this->merchantUser)
+            ->postJson(route('merchant.handover.verify'), [
+                'pickup_code' => $rotated->pickup_code,
+                'order_id'    => $otherMerchantOrder->id,
+            ])
+            ->assertForbidden()
+            ->assertJsonPath('error_code', HandoverException::MERCHANT_MISMATCH);
+
+        // Order cancelled yang masih punya pickup_code ditolak
+        $cancelledOrder = $this->createOrder([
+            'status'      => Order::STATUS_CANCELLED,
+            'pickup_code' => 'PK-QR-CANCELLED01',
+        ]);
+        try {
+            $service->verifyAndComplete('PK-QR-CANCELLED01', $this->merchant, $this->merchantUser, $now);
+            $this->fail('Order cancelled tidak boleh diselesaikan.');
+        } catch (HandoverException $e) {
+            $this->assertSame(HandoverException::ORDER_NOT_PAID, $e->errorCode());
+        }
+    }
+
+    public function test_daftar_json_merchant_tidak_membocorkan_pickup_code_pembeli(): void
+    {
+        $order = app(HandoverService::class)->issuePickupCode($this->createOrder(), Order::CODE_TYPE_OTP);
+
+        $response = $this->actingAs($this->merchantUser)
+            ->getJson(route('merchant.handover.index'));
+
+        $response->assertOk()
+            ->assertJsonMissing(['pickup_code' => $order->pickup_code]);
+    }
 }
