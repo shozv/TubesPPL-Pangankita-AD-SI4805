@@ -30,10 +30,17 @@ Suite penuh terakhir (22 Nov 2026, branch `Arif` = `main` 974c1d0 + pendaftaran 
 | 10 Serah terima QR/OTP | 3 | Arvi | Tidak | — | — | Belum dimulai |
 | 11 Auto-cancel timeout | 3 | Arvi | Ya (CheckoutService, Command, Controller, views) | Lulus (15 test, 50 assertions) | Ya (views/orders) | Selesai (test) |
 | 12 Ulasan & dispute | 4 | Arvi | Tidak (model/migration saja) | — | — | Belum dimulai |
-| 14 Laporan finansial | 4 | Farha | Tidak | — | — | Belum dimulai |
+| 14 Laporan finansial | 4 | Farha | Ya (`ImpactCalculator`, `Merchant\ReportController`, view `merchant/reports`) | Lulus (19 test) | Belum | Selesai (test), tampilan belum diverifikasi |
 | 15 Metrik penyelamatan pangan | 4 | Farha | Tidak | — | — | Belum dimulai |
 
 ## Riwayat Batch
+
+**Batch PBI-14 — Laporan Finansial dan Cost Recovery (Farha Qotrinnada, branch `feat/pbi-14-laporan-finansial`).**
+- Halaman `/merchant/laporan` (grup rute `auth` + `role:merchant` + `merchant.verified`, TD-03): recovered revenue, total penjualan, unit terjual, jumlah pesanan selesai, perputaran stok, tren harian, riwayat harian dan bulanan 6 bulan, filter periode per bulan (`?bulan=YYYY-MM`).
+- Logika di `app/Services/ImpactCalculator.php` (nama sesuai class diagram proposal). Hanya order `completed`; uang dihitung dari snapshot `order_items.unit_cost`/`unit_price`; data dibatasi per merchant. Rumus dan definisi perputaran stok: TD-10 (diusulkan).
+- File: `ImpactCalculator`, `Merchant/ReportController`, `ReportPeriodRequest`, `merchant/reports/index.blade.php`, menu "Laporan" di `layouts/partials/nav.blade.php`, rute di `routes/web.php`, `database/seeders/ReportDemoSeeder.php` (data demo; dijalankan manual), `tests/Feature/FinancialReportTest.php`. Tanpa migration.
+- Test: `FinancialReportTest` 19 lulus; suite penuh 186 lulus (167 sebelumnya + 19), 0 gagal.
+- Catatan: pesanan `completed` baru dibuat oleh PBI-10 (belum ada), jadi uji tampilan memakai `php artisan db:seed --class=ReportDemoSeeder`. Ekspor CSV/PDF di mockup di luar cakupan PBI-14 (lihat backlog). Tombol Laporan di dashboard dan kartu "modal terbuang" di mockup belum dibuat.
 
 **Satu Katalog Pangan Clearance untuk tamu dan pembeli (26 November 2026, keputusan PM, menyentuh PBI-05/06 milik Andhika dan PBI-07 milik Aqil).** `/katalog` dan `PublicCatalogController` dihapus. `/katalog-clearance` (`ClearanceCatalogController`) kini berisi pencarian, filter diskon, tab kritis, dan toko terdekat, dengan cache PBI-05 tetap dipakai. Cache hanya untuk tampilan utama (tab Semua dan Paling Kritis tanpa filter, lokasi bawaan, halaman 1); pencarian, filter, lokasi khusus, dan halaman lanjutan langsung ke database supaya entri cache tidak bertambah tanpa batas (sebelumnya kategori dan pencarian juga di-cache). Daftar hanya menampilkan batch berstatus clearance dari toko terverifikasi. Pembeli diarahkan ke halaman ini setelah login/daftar dan dari `/dashboard`; menu pembeli: Pangan Clearance, Pesanan Saya. Tombol keranjang hanya untuk pembeli, tamu melihat "Masuk untuk Membeli". Label kartu menjadi "-50%" dan "H-2" (test PBI-05 disesuaikan). Belum: pencarian saat diketik (kriteria 1 PBI-07), radius di semua tab. Semua halaman web mengirim `Cache-Control: no-store` agar halaman akun tidak tampil lagi lewat tombol Back setelah keluar (`BackAfterLogoutTest`). Andhika dan Aqil perlu diinformasikan; PR #12 mengubah `routes/web.php`, `nav.blade.php`, dan `dashboard.blade.php`.
 **Batch 0 — Audit (selesai).** Audit menyeluruh terhadap PRD, backlog, dan kode; tidak perlu diulang. Hasilnya ada di bagian bug di bawah.
