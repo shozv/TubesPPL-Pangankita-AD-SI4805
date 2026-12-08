@@ -77,7 +77,7 @@ Route::prefix('admin/verifikasi-merchant')->name('admin.merchants.')->middleware
         ->whereIn('type', ['legal', 'photo'])->name('document');
 });
 
-// PBI-03 — notifikasi peringatan kedaluwarsa (JSON; halaman tampilan menyusul).
+// PBI-03 — notifikasi penjual (H-7/H-3/H-1) dan pembeli (kabar pesanan).
 Route::middleware('auth')->group(function () {
     Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifikasi/baca-semua', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
