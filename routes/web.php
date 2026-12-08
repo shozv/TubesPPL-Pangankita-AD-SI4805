@@ -13,7 +13,6 @@ use App\Http\Controllers\Merchant\ProductController;
 use App\Http\Controllers\MerchantRegistrationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
-use App\Http\Controllers\PublicCatalogController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -34,10 +33,8 @@ Route::post('/daftar-merchant', [MerchantRegistrationController::class, 'store']
 Route::get('/daftar', [BuyerRegistrationController::class, 'create'])->name('buyer.register')->middleware('guest');
 Route::post('/daftar', [BuyerRegistrationController::class, 'store'])->middleware(['guest', 'throttle:10,1']);
 
-Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('auth');
-
-// PBI-07 — Pencarian, Filter Diskon, dan Sortir Toko Terdekat (Proximity Filter)
-Route::get('/katalog', [PublicCatalogController::class, 'index'])->name('public.catalog.index');
+// Dashboard penjual dan admin; pembeli diteruskan ke Katalog Pangan Clearance.
+Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('auth')->name('dashboard');
 
 // PBI-05 & PBI-06 — Katalog Publik Pangan Clearance & Zero-Tolerance Delisting
 Route::get('/katalog-clearance', [ClearanceCatalogController::class, 'index'])->name('catalog.clearance');

@@ -82,10 +82,19 @@
                 </div>
                 <div>
                     <label class="text-sm font-medium text-slate-700" for="category_id">Kategori</label>
+                    @php
+                        $unitsByCategory = [
+                            'Bahan Kering' => ['kg', 'gram', 'pack', 'bungkus'],
+                            'Bakery' => ['pcs', 'pack', 'bungkus'],
+                            'Dairy' => ['pcs', 'botol', 'pack', 'liter'],
+                            'Minuman' => ['botol', 'kaleng', 'liter', 'pack'],
+                            'Sayur & Segar' => ['ikat', 'kg', 'gram', 'pack'],
+                        ];
+                    @endphp
                     <select id="category_id" name="category_id" required {!! $invalid('category_id') !!} class="{{ $input('category_id') }}">
                         <option value="">Pilih kategori</option>
                         @foreach ($categories as $category)
-                            <option value="{{ $category->id }}" @selected(old('category_id') == $category->id)>{{ $category->name }}</option>
+                            <option value="{{ $category->id }}" data-units="{{ implode(',', $unitsByCategory[$category->name] ?? []) }}" @selected(old('category_id') == $category->id)>{{ $category->name }}</option>
                         @endforeach
                     </select>
                     @error('category_id') <p id="category_id-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
@@ -93,7 +102,11 @@
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label class="text-sm font-medium text-slate-700" for="unit">Satuan</label>
-                        <input type="text" id="unit" name="unit" value="{{ old('unit', 'pcs') }}" placeholder="pcs / pack / kg" required maxlength="20" {!! $invalid('unit') !!} class="{{ $input('unit') }}">
+                        <select id="unit" name="unit" required {!! $invalid('unit') !!} class="{{ $input('unit') }}">
+                            @foreach (['pcs', 'pack', 'kg', 'gram', 'liter', 'botol', 'kaleng', 'bungkus', 'ikat'] as $unit)
+                                <option value="{{ $unit }}" @selected(old('unit', 'pcs') === $unit)>{{ $unit }}</option>
+                            @endforeach
+                        </select>
                         @error('unit') <p id="unit-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
                     </div>
                     <div>
@@ -110,6 +123,22 @@
                 <p class="text-xs text-slate-600">Berat per unit dipakai untuk menghitung pangan yang terselamatkan.</p>
                 <button type="submit" class="w-full rounded-md bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">Simpan produk</button>
             </form>
+            <script>
+                // Satuan mengikuti kategori; kategori tanpa daftar (atau belum dipilih) menampilkan semua satuan.
+                (() => {
+                    const category = document.getElementById('category_id');
+                    const unit = document.getElementById('unit');
+                    const sync = () => {
+                        const allowed = (category.selectedOptions[0]?.dataset.units || '').split(',').filter(Boolean);
+                        for (const option of unit.options) {
+                            option.hidden = option.disabled = allowed.length > 0 && !allowed.includes(option.value);
+                        }
+                        if (allowed.length && !allowed.includes(unit.value)) unit.value = allowed[0];
+                    };
+                    category.addEventListener('change', sync);
+                    sync();
+                })();
+            </script>
         </section>
     </div>
 @endsection
