@@ -25,7 +25,7 @@ class ReportController extends Controller
 
         $now = Carbon::now(self::TZ);
         $month = $request->filled('bulan')
-            ? Carbon::createFromFormat('Y-m', $request->validated('bulan'), self::TZ)->startOfMonth()
+            ? Carbon::createFromFormat('!Y-m', $request->validated('bulan'), self::TZ)->startOfMonth()
             : $now->copy()->startOfMonth();
 
         $from = $month->copy()->startOfMonth();
