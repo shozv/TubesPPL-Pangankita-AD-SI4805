@@ -565,4 +565,33 @@ class ClearanceCatalogAndAutoDelistingTest extends TestCase
         $this->assertSame(Batch::STATUS_CLEARANCE, $todayBatch->status);
         $this->assertEqualsWithDelta(2400, (float) $todayBatch->clearance_price, 0.01);
     }
+
+    /** PBI-05: Command clearance:process --flush-only hanya membersihkan cache tanpa mengubah data batch */
+    public function test_clearance_process_flush_only_clears_cache_without_modifying_batches(): void
+    {
+        [,, $product] = $this->createMerchantAndProduct();
+
+        $batch = Batch::create([
+            'product_id'      => $product->id,
+            'lot_number'      => 'LOT-FLUSH-ONLY',
+            'qty_available'   => 10,
+            'cost_price'      => 5000,
+            'normal_price'    => 20000,
+            'clearance_price' => null,
+            'expiry_date'     => Carbon::today('Asia/Jakarta')->addDays(2),
+            'status'          => Batch::STATUS_NORMAL,
+        ]);
+
+        // Hangatkan cache katalog terlebih dahulu
+        $this->get(route('catalog.clearance'))->assertOk();
+
+        // Jalankan --flush-only: cache dibersihkan, tapi batch normal belum dikalkulasi ulang
+        $this->artisan('clearance:process --flush-only')
+            ->expectsOutputToContain('Cache katalog clearance berhasil dibersihkan')
+            ->assertSuccessful();
+
+        $batch->refresh();
+        $this->assertSame(Batch::STATUS_NORMAL, $batch->status);
+        $this->assertNull($batch->clearance_price);
+    }
 }
