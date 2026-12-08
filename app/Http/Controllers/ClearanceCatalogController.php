@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Batch;
 use App\Models\Category;
-use App\Models\Merchant;
 use App\Services\DiscountEngine;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -17,180 +16,72 @@ use Illuminate\View\View;
  */
 class ClearanceCatalogController extends Controller
 {
-    private const DEFAULT_LAT = -6.8957;
-
-    private const DEFAULT_LNG = 107.6191;
-
     /**
-     * Katalog Pangan Clearance untuk tamu dan pembeli (satu halaman).
-     * PBI-05/06: hanya batch terbit dari toko terverifikasi, tampilan utama di-cache 60 menit (SKNF-01).
-     * PBI-07: pencarian produk/toko, filter kategori dan diskon, tab kritis, dan toko terdekat (Haversine).
+     * Menampilkan halaman daftar katalog publik Pangan Clearance.
+     * Mendukung filter kategori dan pencarian kata kunci (PBI-06 & PBI-07).
+     *
+     * Cache Redis (SKNF-01): halaman di-cache selama 60 menit agar
+     * respons ≤ 2 detik.
+     *
+     * Filter yang diterapkan oleh scope Batch::clearance():
+     *   - status = 'clearance'
+     *   - qty_available > 0
+     *   - expiry_date >= hari ini (zero-tolerance PBI-06)
+     *   - clearance_price IS NOT NULL
      */
     public function index(Request $request): View
     {
-        $request->validate([
-            'lat'    => ['nullable', 'numeric', 'between:-90,90'],
-            'lng'    => ['nullable', 'numeric', 'between:-180,180'],
-            'radius' => ['nullable', 'numeric', 'min:0.1', 'max:50'],
-        ]);
-
-        $today = Carbon::today('Asia/Jakarta')->toDateString();
-
-        // 1. Ekstraksi Parameter Pencarian & Filter
-        $search = trim((string) $request->input('search', $request->input('q', '')));
+        $page       = max(1, $request->integer('page', 1));
         $categoryId = $request->input('category_id');
-        $discountRange = $request->input('diskon');
-        $tab = $request->input('tab', 'semua');
-        $radius = $request->input('radius', 5); // default radius 5 km sesuai mockup
-        $sort = $request->input('sort');
+        $search     = trim((string) $request->input('search', $request->input('q', '')));
+        $perPage    = 12;
 
-        // Koordinat pembeli (default lokasi: Coblong, Bandung)
-        $userLat = $request->input('lat', self::DEFAULT_LAT);
-        $userLng = $request->input('lng', self::DEFAULT_LNG);
-        $hasLocation = ! is_null($userLat) && ! is_null($userLng) && is_numeric($userLat) && is_numeric($userLng);
+        $searchHash = ! empty($search) ? md5($search) : 'none';
+        $cacheKey   = DiscountEngine::CACHE_PREFIX . "p{$page}_cat_" . ($categoryId ?? 'all') . "_s_{$searchHash}";
 
-        // 2. Kueri Dasar: Pangan Clearance Aktif (SKNF-07 Zero-Tolerance Expired)
-        $query = Batch::query()
-            ->select('batches.*')
-            ->join('products', 'batches.product_id', '=', 'products.id')
-            ->join('merchants', 'products.merchant_id', '=', 'merchants.id')
-            ->where('merchants.verification_status', Merchant::STATUS_VERIFIED)
-            ->join('categories', 'products.category_id', '=', 'categories.id')
-            ->where('batches.qty_available', '>', 0)
-            ->whereDate('batches.expiry_date', '>=', $today)
-            ->where('batches.status', Batch::STATUS_CLEARANCE)
-            ->whereNotNull('batches.clearance_price');
+        $fetchData = function () use ($categoryId, $search, $perPage) {
+            $query = Batch::query()
+                ->clearance()
+                ->with(['product.merchant', 'product.category'])
+                ->sortedByExpiry();
 
-        // 3. Formula Haversine (Jarak Toko dalam KM)
-        if ($hasLocation) {
-            $haversineSql = '(6371 * acos(
-                cos(radians(?)) * cos(radians(merchants.latitude)) 
-                * cos(radians(merchants.longitude) - radians(?)) 
-                + sin(radians(?)) * sin(radians(merchants.latitude))
-            ))';
-            $query->selectRaw("{$haversineSql} AS distance_km", [$userLat, $userLng, $userLat]);
-
-            // Filter Radius jika diaktifkan (mis. tab terdekat atau slider radius)
-            if ($tab === 'terdekat' && ! empty($radius) && is_numeric($radius)) {
-                $query->having('distance_km', '<=', (float) $radius);
+            if (! empty($categoryId)) {
+                $query->whereHas('product', function ($q) use ($categoryId) {
+                    $q->where('category_id', $categoryId);
+                });
             }
-        } else {
-            $query->selectRaw('NULL AS distance_km');
-        }
 
-        // 4. Pencarian Berdasarkan Nama Produk atau Nama Toko
-        if (! empty($search)) {
-            $keyword = '%'.$search.'%';
-            $query->where(function ($q) use ($keyword) {
-                $q->where('products.name', 'like', $keyword)
-                    ->orWhere('merchants.store_name', 'like', $keyword);
-            });
-        }
-
-        // 5. Filter Kategori Produk
-        if (! empty($categoryId)) {
-            if (is_array($categoryId)) {
-                $query->whereIn('products.category_id', $categoryId);
-            } else {
-                $query->where('products.category_id', $categoryId);
+            if (! empty($search)) {
+                $query->whereHas('product', function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhereHas('merchant', function ($mq) use ($search) {
+                            $mq->where('store_name', 'like', "%{$search}%");
+                        });
+                });
             }
-        }
 
-        // 6. Filter Rentang Diskon
-        // Rumus Diskon: ((normal_price - clearance_price) / normal_price) * 100
-        $discountExpr = '(((batches.normal_price - COALESCE(batches.clearance_price, batches.normal_price)) / batches.normal_price) * 100)';
-        if (! empty($discountRange)) {
-            match ($discountRange) {
-                '10_30' => $query->whereRaw("{$discountExpr} BETWEEN 10 AND 30"),
-                '30_50' => $query->whereRaw("{$discountExpr} >= 30 AND {$discountExpr} <= 50"),
-                'above_50' => $query->whereRaw("{$discountExpr} > 50"),
-                default => null,
-            };
-        }
-
-        // 7. Filter Tab Cepat: "kritis" (Masa simpan H-1 dan H-2)
-        if ($tab === 'kritis') {
-            $twoDaysAhead = Carbon::today('Asia/Jakarta')->addDays(2)->toDateString();
-            $query->whereDate('batches.expiry_date', '<=', $twoDaysAhead);
-        }
-
-        // 8. Logika Pengurutan (Sorting)
-        $effectiveSort = $sort ?? ($tab === 'terdekat' ? 'terdekat' : ($tab === 'kritis' ? 'expiry_asc' : 'expiry_asc'));
-
-        switch ($effectiveSort) {
-            case 'terdekat':
-                if ($hasLocation) {
-                    $query->orderByRaw('distance_km IS NULL')
-                        ->orderBy('distance_km', 'asc');
-                } else {
-                    $query->orderBy('batches.expiry_date', 'asc');
-                }
-                break;
-            case 'diskon_desc':
-                $query->orderByRaw("{$discountExpr} DESC");
-                break;
-            case 'harga_asc':
-                $query->orderByRaw('COALESCE(batches.clearance_price, batches.normal_price) ASC');
-                break;
-            case 'expiry_asc':
-            default:
-                $query->orderBy('batches.expiry_date', 'asc');
-                break;
-        }
-
-        $page = max(1, $request->integer('page', 1));
-
-        $filters = [
-            'search' => $search,
-            'category_id' => (array) $categoryId,
-            'discount_range' => $discountRange,
-            'tab' => $tab,
-            'radius' => $radius,
-            'sort' => $effectiveSort,
-            'latitude' => $userLat,
-            'longitude' => $userLng,
-        ];
-
-        $fetchData = function () use ($query, $page) {
-            $paginator = $query->with(['product.category', 'product.merchant'])->paginate(12, ['*'], 'page', $page);
+            $paginator = $query->paginate($perPage);
 
             return [
                 'items'       => $paginator->items(),
                 'total'       => $paginator->total(),
                 'currentPage' => $paginator->currentPage(),
+                'lastPage'    => $paginator->lastPage(),
                 'perPage'     => $paginator->perPage(),
             ];
         };
 
-        // Hanya tampilan utama yang di-cache. Pencarian, filter, lokasi, dan nilai URL bebas langsung ke database,
-        // supaya jumlah entri cache tetap kecil (satu per tab per hari).
-        $isMainView = $search === ''
-            && empty($categoryId)
-            && empty($discountRange)
-            && in_array($tab, ['semua', 'kritis'], true)
-            && $effectiveSort === 'expiry_asc'
-            && $page === 1
-            && (float) $userLat === self::DEFAULT_LAT
-            && (float) $userLng === self::DEFAULT_LNG;
-
-        if (! $isMainView) {
-            $cached = $fetchData();
-        } else {
-            // SKNF-01: Cache respons ≤ 2 detik (dukung Redis/tag dan fallback driver non-tag seperti database/file).
-            // DiscountEngine membersihkannya saat stok/harga berubah.
-            $cacheKey = DiscountEngine::CACHE_PREFIX . "{$today}_{$tab}";
-
-            try {
-                $cached = Cache::tags(['clearance_catalog'])
-                    ->remember($cacheKey, DiscountEngine::CACHE_TTL, $fetchData);
-            } catch (\BadMethodCallException) {
-                $knownKeys = Cache::get(DiscountEngine::CACHE_PREFIX . '_known_keys', []);
-                if (! in_array($cacheKey, $knownKeys, true)) {
-                    $knownKeys[] = $cacheKey;
-                    Cache::put(DiscountEngine::CACHE_PREFIX . '_known_keys', $knownKeys, DiscountEngine::CACHE_TTL);
-                }
-                $cached = Cache::remember($cacheKey, DiscountEngine::CACHE_TTL, $fetchData);
+        // SKNF-01: Cache respons ≤ 2 detik (dukung Redis/tag dan fallback driver non-tag seperti database/file)
+        try {
+            $cached = Cache::tags(['clearance_catalog'])
+                ->remember($cacheKey, DiscountEngine::CACHE_TTL, $fetchData);
+        } catch (\BadMethodCallException) {
+            $knownKeys = Cache::get(DiscountEngine::CACHE_PREFIX . '_known_keys', []);
+            if (! in_array($cacheKey, $knownKeys, true)) {
+                $knownKeys[] = $cacheKey;
+                Cache::put(DiscountEngine::CACHE_PREFIX . '_known_keys', $knownKeys, DiscountEngine::CACHE_TTL);
             }
+            $cached = Cache::remember($cacheKey, DiscountEngine::CACHE_TTL, $fetchData);
         }
 
         // Rekonstruksi LengthAwarePaginator dari data cache
@@ -204,7 +95,7 @@ class ClearanceCatalogController extends Controller
 
         $categories = Category::orderBy('name')->get();
 
-        return view('catalog.clearance', compact('batches', 'categories', 'filters'));
+        return view('catalog.clearance', compact('batches', 'categories', 'categoryId', 'search'));
     }
 
     /**

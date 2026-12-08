@@ -34,7 +34,7 @@ class BuyerRegistrationController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('catalog.clearance')
+        return redirect('/dashboard')
             ->with('status', 'Akun pembeli dibuat. Selamat berbelanja produk clearance.');
     }
 }

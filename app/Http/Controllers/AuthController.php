@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,9 +29,7 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        $home = $request->user()->role === User::ROLE_BUYER ? route('catalog.clearance') : '/dashboard';
-
-        return redirect()->intended($home);
+        return redirect()->intended('/dashboard');
     }
 
     public function logout(Request $request): RedirectResponse

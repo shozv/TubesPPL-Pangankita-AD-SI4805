@@ -1,306 +1,252 @@
 @extends('layouts.app')
 
-@section('title', 'Katalog Pangan Clearance | PanganKita')
-@section('page-title', 'Katalog Pangan Clearance')
-@section('page-subtitle', 'Produk mendekati kedaluwarsa dari toko terverifikasi')
+@section('title', 'Katalog Pangan Clearance — PanganKita')
+@section('page-title', '🌾 Katalog Pangan Clearance')
+@section('page-subtitle', 'PBI-05 & PBI-06 — Produk berkualitas mendekati masa simpan akhir · Zero-Tolerance Expired')
 
 @section('content')
-<div class="mx-auto max-w-6xl">
+<div class="space-y-6">
 
     {{-- ═══════════════════════════════════════════════════════════════════════
-         1. Banner Utama Marketplace Clearance (Sesuai Mockup)
+         SKNF-07 — Banner Kepatuhan Keamanan Pangan (wajib tampil, PBI-05 & PBI-06)
          ════════════════════════════════════════════════════════════════════ --}}
-    <div class="rounded-xl bg-gradient-to-r from-emerald-800 to-emerald-700 px-6 py-8 text-white shadow-sm">
-        <p class="text-xs font-semibold uppercase tracking-wide text-emerald-100">Marketplace Clearance</p>
-        <h2 class="mt-2 text-2xl font-bold sm:text-3xl">Pangan layak konsumsi, harga jauh lebih murah</h2>
-        <p class="mt-2 max-w-2xl text-sm text-emerald-100">
-            Semua produk di sini memiliki label kedaluwarsa jelas. Diskon naik otomatis saat sisa hari makin pendek.
-        </p>
-        
-        {{-- Form Pencarian Terintegrasi --}}
-        <form method="GET" action="{{ route('catalog.clearance') }}" class="mt-5 flex max-w-xl items-center gap-2 rounded-lg bg-white p-2">
-            <input type="hidden" name="tab" value="{{ $filters['tab'] }}">
-            <input type="hidden" name="diskon" value="{{ $filters['discount_range'] }}">
-            <input type="hidden" name="radius" value="{{ $filters['radius'] }}">
-            <input type="hidden" name="sort" value="{{ $filters['sort'] }}">
-            <input type="hidden" name="lat" id="user-lat" value="{{ $filters['latitude'] }}">
-            <input type="hidden" name="lng" id="user-lng" value="{{ $filters['longitude'] }}">
+    <section
+        class="rounded-xl border border-amber-300 bg-amber-50 p-4 shadow-sm"
+        role="alert"
+        aria-label="Peringatan keamanan konsumsi produk clearance"
+    >
+        <div class="flex items-start gap-3">
+            <span
+                aria-hidden="true"
+                class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-200 text-amber-900 text-base font-bold"
+            >⚠️</span>
+            <div>
+                <h2 class="text-sm font-bold text-amber-950">
+                    Perhatian Keamanan Konsumsi Produk Pangan Clearance (SKNF-07)
+                </h2>
+                <p class="mt-1 text-xs leading-relaxed text-amber-900">
+                    Produk dalam katalog ini dijual dengan potongan harga dinamis karena mendekati masa simpan akhir.
+                    <strong>Produk wajib segera dikonsumsi sebelum tanggal kedaluwarsa</strong>
+                    yang tertera pada label kemasan demi menjaga mutu dan keamanan pangan Anda.
+                    Sistem menerapkan <em>zero-tolerance expired delisting</em>: produk kedaluwarsa otomatis ditarik dan diblokir dari penjualan.
+                </p>
+            </div>
+        </div>
+    </section>
 
-            <input
-                type="search"
-                name="search"
-                value="{{ $filters['search'] }}"
-                aria-label="Cari bahan pangan"
-                placeholder="Cari bahan pangan, mis. roti, susu, sayur…"
-                class="w-full rounded-md border-0 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-0"
-            />
-            <button type="submit" class="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800">
+    {{-- ═══════════════════════════════════════════════════════════════════════
+         Form Pencarian & Filter Kategori (PBI-06 & PBI-07)
+         ════════════════════════════════════════════════════════════════════ --}}
+    <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        {{-- Filter Kategori --}}
+        @if ($categories->isNotEmpty())
+            <div class="flex flex-wrap items-center gap-2" role="navigation" aria-label="Filter kategori">
+                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500 mr-1">Kategori:</span>
+
+                <a href="{{ route('catalog.clearance', array_filter(['search' => $search])) }}"
+                   class="rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:outline-none
+                          {{ empty($categoryId) ? 'bg-emerald-700 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200' }}"
+                   aria-current="{{ empty($categoryId) ? 'true' : 'false' }}">
+                    Semua
+                </a>
+
+                @foreach($categories as $category)
+                    <a href="{{ route('catalog.clearance', array_filter(['category_id' => $category->id, 'search' => $search])) }}"
+                       class="rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:outline-none
+                              {{ $categoryId == $category->id ? 'bg-emerald-700 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200' }}"
+                       aria-current="{{ $categoryId == $category->id ? 'true' : 'false' }}">
+                        {{ $category->name }}
+                    </a>
+                @endforeach
+            </div>
+        @endif
+
+        {{-- Bar Pencarian --}}
+        <form method="GET" action="{{ route('catalog.clearance') }}" class="flex items-center gap-2">
+            @if(!empty($categoryId))
+                <input type="hidden" name="category_id" value="{{ $categoryId }}">
+            @endif
+            <div class="relative w-full sm:w-64">
+                <input
+                    type="text"
+                    name="search"
+                    value="{{ $search ?? '' }}"
+                    placeholder="Cari produk / toko..."
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                >
+            </div>
+            <button
+                type="submit"
+                class="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors"
+            >
                 Cari
             </button>
+            @if(!empty($search) || !empty($categoryId))
+                <a
+                    href="{{ route('catalog.clearance') }}"
+                    class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
+                    title="Reset Filter & Pencarian"
+                >
+                    Reset
+                </a>
+            @endif
         </form>
     </div>
 
     {{-- ═══════════════════════════════════════════════════════════════════════
-         2. Banner Kepatuhan Regulasi Pangan (SKNF-07 Disclaimer Banner)
+         Statistik ringkas
          ════════════════════════════════════════════════════════════════════ --}}
-    <div role="note" class="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-        <p class="font-semibold">Perhatian Keamanan Konsumsi Produk Pangan Clearance (SKNF-07)</p>
-        <p class="mt-1">Konsumsi produk sebelum tanggal kedaluwarsa yang tertera. Produk lewat tanggal otomatis ditarik dari katalog.</p>
-    </div>
-
-    {{-- ═══════════════════════════════════════════════════════════════════════
-         3. Quick Filter Tabs (Semua, Paling Kritis, Toko Terdekat)
-         ════════════════════════════════════════════════════════════════════ --}}
-    <div class="mt-6 flex flex-wrap items-center gap-2">
-        <a href="{{ route('catalog.clearance', array_merge(request()->except(['page', 'tab', 'sort']), ['tab' => 'semua', 'sort' => null])) }}"
-           class="rounded-md px-3 py-1.5 text-sm font-medium transition {{ $filters['tab'] === 'semua' ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-500 hover:bg-white' }}">
-            Semua
-        </a>
-        <a href="{{ route('catalog.clearance', array_merge(request()->except(['page', 'tab', 'sort']), ['tab' => 'kritis', 'sort' => 'expiry_asc'])) }}"
-           class="rounded-md px-3 py-1.5 text-sm font-medium transition {{ $filters['tab'] === 'kritis' ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-500 hover:bg-white' }}">
-            Paling Kritis
-        </a>
-        <a href="{{ route('catalog.clearance', array_merge(request()->except(['page', 'tab', 'sort']), ['tab' => 'terdekat', 'sort' => 'terdekat'])) }}"
-           class="rounded-md px-3 py-1.5 text-sm font-medium transition {{ $filters['tab'] === 'terdekat' ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-500 hover:bg-white' }}">
-            Toko Terdekat
-        </a>
-    </div>
-
-    {{-- ═══════════════════════════════════════════════════════════════════════
-         4. Layout Filter Sidebar & Product Grid
-         ════════════════════════════════════════════════════════════════════ --}}
-    <div class="mt-4 grid gap-6 lg:grid-cols-4">
-        
-        {{-- Sidebar Filter --}}
-        <aside class="space-y-4 lg:col-span-1">
-            <form method="GET" action="{{ route('catalog.clearance') }}" id="sidebar-filter-form">
-                <input type="hidden" name="search" value="{{ $filters['search'] }}">
-                <input type="hidden" name="tab" value="{{ $filters['tab'] }}">
-                <input type="hidden" name="sort" value="{{ $filters['sort'] }}">
-                <input type="hidden" name="lat" value="{{ $filters['latitude'] }}">
-                <input type="hidden" name="lng" value="{{ $filters['longitude'] }}">
-
-                {{-- Filter Kategori --}}
-                <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                    <p class="text-sm font-semibold text-slate-900">Kategori</p>
-                    <div class="mt-3 space-y-2 text-sm text-slate-600">
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox"
-                                   {{ empty($filters['category_id']) ? 'checked' : '' }}
-                                   onclick="window.location='{{ route('catalog.clearance', array_merge(request()->except(['category_id', 'page']))) }}'"
-                                   class="rounded border-slate-300 text-emerald-700 focus:ring-emerald-500" />
-                            <span>Semua Kategori</span>
-                        </label>
-                        @foreach($categories as $category)
-                            @php
-                                $isChecked = in_array($category->id, (array)($filters['category_id'] ?? []));
-                            @endphp
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" name="category_id[]" value="{{ $category->id }}"
-                                       {{ $isChecked ? 'checked' : '' }}
-                                       onchange="document.getElementById('sidebar-filter-form').submit()"
-                                       class="rounded border-slate-300 text-emerald-700 focus:ring-emerald-500" />
-                                <span>{{ $category->name }}</span>
-                            </label>
-                        @endforeach
-                    </div>
-                </div>
-
-                {{-- Filter Rentang Diskon --}}
-                <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                    <p class="text-sm font-semibold text-slate-900">Rentang Diskon</p>
-                    <div class="mt-3 space-y-2 text-sm text-slate-600">
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="radio" name="diskon" value=""
-                                   {{ empty($filters['discount_range']) ? 'checked' : '' }}
-                                   onchange="document.getElementById('sidebar-filter-form').submit()"
-                                   class="border-slate-300 text-emerald-700 focus:ring-emerald-500" />
-                            <span>Semua Diskon</span>
-                        </label>
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="radio" name="diskon" value="10_30"
-                                   {{ ($filters['discount_range'] ?? '') === '10_30' ? 'checked' : '' }}
-                                   onchange="document.getElementById('sidebar-filter-form').submit()"
-                                   class="border-slate-300 text-emerald-700 focus:ring-emerald-500" />
-                            <span>10% – 30%</span>
-                        </label>
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="radio" name="diskon" value="30_50"
-                                   {{ ($filters['discount_range'] ?? '') === '30_50' ? 'checked' : '' }}
-                                   onchange="document.getElementById('sidebar-filter-form').submit()"
-                                   class="border-slate-300 text-emerald-700 focus:ring-emerald-500" />
-                            <span>30% – 50%</span>
-                        </label>
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="radio" name="diskon" value="above_50"
-                                   {{ ($filters['discount_range'] ?? '') === 'above_50' ? 'checked' : '' }}
-                                   onchange="document.getElementById('sidebar-filter-form').submit()"
-                                   class="border-slate-300 text-emerald-700 focus:ring-emerald-500" />
-                            <span>&gt; 50%</span>
-                        </label>
-                    </div>
-                </div>
-
-                {{-- Filter Jarak Toko (Proximity Filter) --}}
-                <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                    <div class="flex items-center justify-between">
-                        <p class="text-sm font-semibold text-slate-900">Jarak Toko</p>
-                        <span id="radius-val" class="text-xs font-semibold text-emerald-700">{{ $filters['radius'] }} km</span>
-                    </div>
-                    <input type="range" name="radius" min="1" max="25" value="{{ $filters['radius'] }}"
-                           id="radius-slider"
-                           oninput="document.getElementById('radius-val').innerText = this.value + ' km'"
-                           onchange="document.getElementById('sidebar-filter-form').submit()"
-                           class="mt-3 w-full accent-emerald-600 cursor-pointer" />
-                    <p class="mt-1 text-xs text-slate-500">Radius maksimum dari koordinat Anda</p>
-                </div>
-            </form>
-        </aside>
-
-        {{-- Section Produk --}}
-        <section class="lg:col-span-3">
-            {{-- Header Hasil & Pengurutan --}}
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <p class="text-sm text-slate-600">
-                    <span class="font-bold text-slate-900">{{ $batches->total() }}</span> produk ditemukan
-                </p>
-
-                <form method="GET" action="{{ route('catalog.clearance') }}" class="flex items-center gap-2">
-                    <input type="hidden" name="search" value="{{ $filters['search'] }}">
-                    <input type="hidden" name="tab" value="{{ $filters['tab'] }}">
-                    <input type="hidden" name="diskon" value="{{ $filters['discount_range'] }}">
-                    <input type="hidden" name="radius" value="{{ $filters['radius'] }}">
-                    <input type="hidden" name="lat" value="{{ $filters['latitude'] }}">
-                    <input type="hidden" name="lng" value="{{ $filters['longitude'] }}">
-
-                    <select name="sort" onchange="this.form.submit()"
-                            class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600">
-                        <option value="expiry_asc" {{ ($filters['sort'] ?? '') === 'expiry_asc' ? 'selected' : '' }}>Urutkan: Kedaluwarsa Terdekat</option>
-                        <option value="terdekat" {{ ($filters['sort'] ?? '') === 'terdekat' ? 'selected' : '' }}>Urutkan: Jarak Terdekat</option>
-                        <option value="diskon_desc" {{ ($filters['sort'] ?? '') === 'diskon_desc' ? 'selected' : '' }}>Urutkan: Diskon Terbesar</option>
-                        <option value="harga_asc" {{ ($filters['sort'] ?? '') === 'harga_asc' ? 'selected' : '' }}>Urutkan: Harga Termurah</option>
-                    </select>
-                </form>
-            </div>
-
-            {{-- Grid Kartu Produk --}}
-            @if($batches->isEmpty())
-                <div class="rounded-xl border border-slate-200 bg-white p-12 text-center shadow-sm">
-                    <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-500 mb-3">
-                        <svg class="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                        </svg>
-                    </div>
-                    <p class="text-base font-semibold text-slate-800">Tidak ada produk yang cocok dengan pencarian.</p>
-                    <p class="mt-1 text-sm text-slate-500">Silakan ubah kata kunci atau longgarkan filter kategori & jarak Anda.</p>
-                    <a href="{{ route('catalog.clearance') }}" class="mt-4 inline-block rounded-md bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 transition">
-                        Kosongkan Pencarian & Filter
-                    </a>
-                </div>
-            @else
-                <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    @foreach($batches as $batch)
-                        @php
-                            $daysLeft = $batch->daysLeft();
-                            $discountPct = $batch->discountPercentage();
-                            $effectivePrice = $batch->clearance_price ?? $batch->normal_price;
-                        @endphp
-                        <article class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md">
-                            {{-- Area Thumbnail Produk dengan Chip Diskon & Hari Kritis --}}
-                            <div class="relative h-32 bg-gradient-to-br from-emerald-100 to-lime-50 flex items-center justify-center">
-                                @if($discountPct > 0)
-                                    <span class="absolute left-3 top-3 rounded-full bg-rose-600 px-2.5 py-0.5 text-xs font-bold text-white shadow-sm">
-                                        -{{ (int)$discountPct }}%
-                                    </span>
-                                @endif
-                                <span class="absolute right-3 top-3 rounded bg-white/95 px-2 py-0.5 text-xs font-bold shadow-sm {{ $daysLeft <= 1 ? 'text-rose-700' : ($daysLeft <= 3 ? 'text-amber-700' : 'text-slate-700') }}">
-                                    H-{{ max(0, $daysLeft) }}
-                                </span>
-                                <span class="text-xs font-bold text-emerald-800 tracking-wider uppercase opacity-40">Pangan Clearance</span>
-                            </div>
-
-                            {{-- Informasi Produk --}}
-                            <div class="flex flex-1 flex-col p-4">
-                                <p class="text-xs font-medium uppercase tracking-wide text-slate-500">
-                                    {{ $batch->product->category->name ?? 'Pangan' }}
-                                </p>
-                                <h3 class="mt-1 font-semibold text-slate-900 line-clamp-1" title="{{ $batch->product->name }}">
-                                    {{ $batch->product->name }}
-                                </h3>
-                                
-                                {{-- Nama Toko & Estimasi Jarak Haversine --}}
-                                <p class="mt-1 text-xs text-slate-500">
-                                    <span class="font-medium text-slate-700">{{ $batch->product->merchant->store_name }}</span>
-                                    @if(isset($batch->distance_km))
-                                        · <span class="text-emerald-700 font-semibold">{{ number_format($batch->distance_km, 1, ',', '.') }} km</span>
-                                    @else
-                                        · <span>Bandung</span>
-                                    @endif
-                                </p>
-
-                                {{-- Harga Normal (Coret) & Harga Clearance --}}
-                                <div class="mt-3 flex items-baseline gap-2">
-                                    <span class="text-lg font-bold text-emerald-700">
-                                        Rp{{ number_format($effectivePrice, 0, ',', '.') }}
-                                    </span>
-                                    @if($batch->clearance_price && $batch->clearance_price < $batch->normal_price)
-                                        <span class="text-xs text-slate-500 line-through">
-                                            Rp{{ number_format($batch->normal_price, 0, ',', '.') }}
-                                        </span>
-                                    @endif
-                                </div>
-
-                                <p class="mt-1 text-xs text-slate-500">
-                                    Sisa {{ (int)$batch->qty_available }} {{ $batch->product->unit }} · Exp: {{ $batch->expiry_date->format('d M Y') }}
-                                </p>
-
-                                {{-- Aksi Beli / Tambah ke Keranjang --}}
-                                <div class="mt-4 pt-3 border-t border-slate-100">
-                                    @if (auth()->user()?->role === 'buyer')
-                                        <form method="POST" action="{{ route('cart.add', $batch->id) }}" class="w-full">
-                                            @csrf
-                                            <input type="hidden" name="qty" value="1">
-                                            <button type="submit" class="w-full rounded-md bg-emerald-700 px-3 py-2 text-center text-xs font-semibold text-white transition hover:bg-emerald-800">
-                                                + Keranjang
-                                            </button>
-                                        </form>
-                                    @elseif (auth()->guest())
-                                        <a href="{{ route('login') }}" class="block w-full rounded-md bg-emerald-700 px-3 py-2 text-center text-xs font-semibold text-white transition hover:bg-emerald-800">
-                                            Masuk untuk Membeli
-                                        </a>
-                                    @endif
-                                    <a href="{{ route('catalog.clearance.show', $batch) }}" aria-label="Detail {{ $batch->product->name }}" class="mt-2 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-800 transition hover:bg-slate-50">
-                                        Detail
-                                    </a>
-                                </div>
-                            </div>
-                        </article>
-                    @endforeach
-                </div>
-
-                {{-- Pagination --}}
-                <div class="mt-6">
-                    {{ $batches->links() }}
-                </div>
+    @if ($batches->total() > 0)
+        <p class="text-xs text-slate-500">
+            Menampilkan <strong class="text-slate-700">{{ $batches->count() }}</strong>
+            dari <strong class="text-slate-700">{{ $batches->total() }}</strong> produk clearance yang aman dikonsumsi
+            @if (!empty($search))
+                dengan kata kunci <span class="font-semibold text-emerald-800">"{{ $search }}"</span>
             @endif
-        </section>
+            @if (!empty($categoryId))
+                pada kategori terpilih
+            @endif
+            · Diurutkan berdasarkan tanggal kedaluwarsa terdekat
+        </p>
+    @endif
+
+    {{-- ═══════════════════════════════════════════════════════════════════════
+         Grid Produk Clearance
+         ════════════════════════════════════════════════════════════════════ --}}
+    <div
+        class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        aria-label="Daftar produk pangan clearance"
+    >
+        @forelse ($batches as $batch)
+            @php
+                $daysLeft    = $batch->daysLeft();
+                $discountPct = $batch->discountPercentage();
+
+                $urgencyChipClass = match(true) {
+                    $daysLeft <= 1 => 'bg-rose-600 text-white font-bold',
+                    $daysLeft <= 3 => 'bg-amber-100 text-amber-900 font-semibold',
+                    default        => 'bg-slate-100 text-slate-700',
+                };
+                $urgencyLabel = $daysLeft === 0 ? 'Hari Ini!' : "Sisa {$daysLeft} Hari";
+            @endphp
+
+            <article
+                class="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
+                aria-label="{{ $batch->product->name }}"
+            >
+                {{-- ── Header kartu: badge diskon & urgensi ── --}}
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <span class="status-chip bg-rose-100 text-rose-700 font-bold text-xs">
+                            🏷 Hemat {{ $discountPct }}%
+                        </span>
+                        <span class="status-chip text-xs {{ $urgencyChipClass }}">
+                            ⏳ {{ $urgencyLabel }}
+                        </span>
+                    </div>
+
+                    {{-- ── Nama produk & toko ── --}}
+                    <h3 class="font-bold text-slate-900 text-sm leading-snug line-clamp-2 mb-1">
+                        <a href="{{ route('catalog.clearance.show', $batch) }}" class="hover:text-emerald-700 transition-colors">
+                            {{ $batch->product->name }}
+                        </a>
+                    </h3>
+                    <p class="text-xs text-slate-500 flex items-center gap-1 leading-relaxed">
+                        <span aria-hidden="true">🏬</span>
+                        <span>{{ $batch->product->merchant->store_name }}</span>
+                        @if($batch->product->merchant->city)
+                            <span class="text-slate-300">·</span>
+                            <span class="text-slate-400">{{ $batch->product->merchant->city }}</span>
+                        @endif
+                    </p>
+
+                    {{-- ── Info kedaluwarsa & stok ── --}}
+                    <div class="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 space-y-1">
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Kedaluwarsa</span>
+                            <span class="font-semibold text-slate-800">
+                                {{ $batch->expiry_date->format('d M Y') }}
+                            </span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400">Tersedia</span>
+                            <span class="font-medium text-slate-800">
+                                {{ number_format($batch->qty_available, 0) }} {{ $batch->product->unit }}
+                                @if($batch->qty_available <= 5)
+                                    <span class="text-[10px] text-amber-700 bg-amber-50 rounded px-1 ml-1 font-semibold">Stok terbatas</span>
+                                @endif
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- ── Harga & tombol aksi ── --}}
+                <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
+                    <div>
+                        <span class="text-xs text-slate-400 line-through">
+                            Rp{{ number_format($batch->normal_price, 0, ',', '.') }}
+                        </span>
+                        <div class="text-xl font-extrabold text-emerald-700">
+                            Rp{{ number_format($batch->clearance_price, 0, ',', '.') }}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <a href="{{ route('catalog.clearance.show', $batch) }}"
+                           class="rounded-md border border-slate-300 py-1.5 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+                        >
+                            Detail
+                        </a>
+
+                        @auth
+                            <form method="POST" action="{{ route('cart.add', $batch) }}">
+                                @csrf
+                                <input type="hidden" name="qty" value="1">
+                                <button
+                                    type="submit"
+                                    class="w-full rounded-md bg-emerald-700 py-1.5 text-center text-xs font-semibold text-white hover:bg-emerald-800 transition-colors"
+                                >
+                                    + Keranjang
+                                </button>
+                            </form>
+                        @else
+                            <a
+                                href="{{ route('login') }}"
+                                class="rounded-md bg-emerald-700 py-1.5 text-center text-xs font-semibold text-white hover:bg-emerald-800 transition-colors"
+                            >
+                                Beli
+                            </a>
+                        @endauth
+                    </div>
+                </div>
+            </article>
+
+        @empty
+            {{-- Keadaan kosong --}}
+            <div class="col-span-full rounded-xl border border-slate-200 bg-white py-20 text-center">
+                <span class="text-5xl block mb-3" aria-hidden="true">🌾</span>
+                <p class="text-base font-semibold text-slate-700">
+                    Tidak ada produk pangan clearance yang ditemukan.
+                </p>
+                <p class="mt-1 text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
+                    @if(!empty($search))
+                        Tidak ada produk clearance aktif yang cocok dengan pencarian "{{ $search }}". Produk yang telah kedaluwarsa otomatis ditarik dari hasil pencarian (PBI-06).
+                    @else
+                        Produk clearance diterbitkan otomatis setiap pergantian hari (pukul 00:01 WIB) saat batch memasuki ambang batas masa simpan (0–7 hari).
+                    @endif
+                </p>
+            </div>
+        @endforelse
     </div>
+
+    {{-- ═══════════════════════════════════════════════════════════════════════
+         Pagination
+         ════════════════════════════════════════════════════════════════════ --}}
+    @if ($batches->hasPages())
+        <div class="mt-6 flex justify-center">
+            {{ $batches->links() }}
+        </div>
+    @endif
+
 </div>
-
-{{-- Skrip Otomatisasi Geolocation Browser (Opsional untuk Proximity) --}}
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        if ("geolocation" in navigator && (!document.getElementById('user-lat').value || document.getElementById('user-lat').value == -6.8957)) {
-            navigator.geolocation.getCurrentPosition(function (position) {
-                const latInputs = document.querySelectorAll('input[name="lat"]');
-                const lngInputs = document.querySelectorAll('input[name="lng"]');
-                latInputs.forEach(i => i.value = position.coords.latitude.toFixed(7));
-                lngInputs.forEach(i => i.value = position.coords.longitude.toFixed(7));
-            }, function (error) {
-                // Fallback graceful ke koordinat default Bandung jika ditolak
-            });
-        }
-    });
-</script>
 @endsection
-

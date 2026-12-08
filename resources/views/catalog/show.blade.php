@@ -148,7 +148,7 @@
 
                 {{-- Form Tambah ke Keranjang --}}
                 <div class="mt-6 pt-4 border-t border-slate-100">
-                    @if (auth()->user()?->role === 'buyer')
+                    @auth
                         <form method="POST" action="{{ route('cart.add', $batch) }}" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                             @csrf
                             <div class="flex items-center gap-2">
@@ -171,13 +171,13 @@
                                 🛒 Tambah ke Keranjang Belanja
                             </button>
                         </form>
-                    @elseif (auth()->guest())
+                    @else
                         <div class="flex flex-col sm:flex-row gap-3">
                             <a href="{{ route('login') }}" class="flex-1 rounded-md bg-emerald-700 py-2.5 text-center text-xs font-semibold text-white hover:bg-emerald-800 transition-colors">
                                 Masuk untuk Membeli
                             </a>
                         </div>
-                    @endif
+                    @endauth
                 </div>
             </div>
         </div>
