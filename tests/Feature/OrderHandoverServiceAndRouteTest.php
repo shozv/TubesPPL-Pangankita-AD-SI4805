@@ -366,6 +366,7 @@ class OrderHandoverServiceAndRouteTest extends TestCase
     {
         $service = app(HandoverService::class);
         $now = Carbon::parse('2026-12-07 10:00:00', 'Asia/Jakarta');
+        $this->travelTo($now);
 
         $qrOrder = $service->issuePickupCode($this->createOrder(), Order::CODE_TYPE_QR, 24, $now);
         $messyQrInput = '  ' . strtolower(substr($qrOrder->pickup_code, 0, 6)) . '  ' . strtolower(substr($qrOrder->pickup_code, 6)) . ' ';
