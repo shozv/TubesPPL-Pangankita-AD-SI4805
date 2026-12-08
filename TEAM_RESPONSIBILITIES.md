@@ -18,7 +18,7 @@ PanganKita dikembangkan tim lima orang. Setiap anggota memegang tepat 3 PBI. Aut
 | Andhika Zacky Pradhana Hudaya | 04 Konfigurasi Aturan Dynamic Pricing Bertingkat; 05 Publikasi Otomatis ke Katalog Pangan Clearance; 06 Auto-Delisting Produk Kedaluwarsa | `DiscountEngine`, `Merchant/DiscountRuleController`, `ClearanceCatalogController`, command `clearance:process` dan `batches:delist-expired` |
 | Aqil Demisiva Aghdaq | 07 Pencarian, Filter Diskon, dan Sortir Toko Terdekat; 08 Keranjang Multi-Item dan Checkout; 09 Integrasi Payment Gateway dan Verifikasi Webhook | `PublicCatalogController`, `CartController`; `CheckoutService` dan `PaymentService` belum ada |
 | Arvi Ahmad Nahid | 10 Validasi Serah Terima via QR Code/OTP; 11 Auto-Cancel Timeout Pesanan; 12 Penilaian Mutu Pangan dan Komplain/Dispute | Belum ada kode (hanya model/migration `Order`, `Review`, `Dispute`) |
-| Farha Qotrinnada | 13 Verifikasi Legalitas Mitra Toko oleh Admin; 14 Dashboard Laporan Finansial dan Cost Recovery; 15 Analitik Metrik Penyelamatan Pangan | `Admin/MerchantVerificationController`, `MerchantRegistrationController`; `ImpactCalculator` belum ada |
+| Farha Qotrinnada | 13 Verifikasi Legalitas Mitra Toko oleh Admin; 14 Dashboard Laporan Finansial dan Cost Recovery; 15 Analitik Metrik Penyelamatan Pangan | `Admin/MerchantVerificationController`, `MerchantRegistrationController`; `Merchant/ReportController`, `ImpactCalculator` (PBI-14) |
 
 Kriteria penerimaan dan batas tiap PBI: `docs/backlog/PBI-XX-*.md`.
 

@@ -4,11 +4,13 @@ use App\Http\Controllers\Admin\MerchantVerificationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BuyerRegistrationController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ClearanceCatalogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Merchant\BatchController;
 use App\Http\Controllers\Merchant\DiscountRuleController;
 use App\Http\Controllers\Merchant\ProductController;
+use App\Http\Controllers\Merchant\ReportController;
 use App\Http\Controllers\MerchantRegistrationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
@@ -39,8 +41,16 @@ Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('aut
 Route::get('/katalog-clearance', [ClearanceCatalogController::class, 'index'])->name('catalog.clearance');
 Route::get('/katalog-clearance/{batch}', [ClearanceCatalogController::class, 'show'])->name('catalog.clearance.show');
 
-// PBI-06 & PBI-08 — Tambah ke keranjang belanja dengan validasi zero-tolerance expired batch
-Route::post('/keranjang/tambah/{batch}', [CartController::class, 'add'])->name('cart.add')->middleware('auth');
+// PBI-08 — Keranjang Multi-Item dan Checkout (SKF-08 & SKNF-04), khusus pembeli (F-11)
+Route::middleware(['auth', 'role:buyer'])->group(function () {
+    Route::get('/keranjang', [CartController::class, 'index'])->name('cart.index');
+    Route::post('/keranjang/tambah/{batch}', [CartController::class, 'add'])->name('cart.add');
+    Route::patch('/keranjang/{cartItem}', [CartController::class, 'update'])->name('cart.update');
+    Route::delete('/keranjang/{cartItem}', [CartController::class, 'destroy'])->name('cart.destroy');
+
+    Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+    Route::post('/checkout', [CheckoutController::class, 'process'])->name('checkout.process');
+});
 
 // PBI-11 — Riwayat dan manajemen pesanan pembeli (termasuk status auto-cancel timeout & alasan pembatalan)
 Route::middleware('auth')->group(function () {
@@ -93,3 +103,8 @@ Route::get('/area/admin', fn () => 'Area admin — middleware role bekerja.')
 
 Route::get('/area/buyer', fn () => 'Area buyer — middleware role bekerja.')
     ->middleware(['auth', 'role:buyer']);
+
+// PBI-14 — Laporan finansial & cost recovery penjual (hanya data toko sendiri).
+Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant', 'merchant.verified'])->group(function () {
+    Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
+});
