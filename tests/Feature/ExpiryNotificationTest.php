@@ -99,6 +99,25 @@ class ExpiryNotificationTest extends TestCase
         $this->assertSame('sold', $habis->fresh()->status);
     }
 
+    public function test_batch_sold_tetap_sold_setelah_lewat_tanggal(): void
+    {
+        $terjual = $this->batch('LOT-TERJUAL', -1, 0, 'sold');
+
+        $this->artisan('batches:refresh-status --sync')->assertSuccessful();
+
+        $this->assertSame('sold', $terjual->fresh()->status);
+    }
+
+    public function test_batch_tanpa_stok_tidak_mendapat_notifikasi(): void
+    {
+        $this->batch('LOT-SOLD', 3, 0, 'sold');
+        $this->batch('LOT-BARU-HABIS', 3, 0, 'critical');
+
+        $this->artisan('batches:refresh-status --sync')->assertSuccessful();
+
+        $this->assertSame(0, Notification::count());
+    }
+
     public function test_notifikasi_dibuat_tepat_pada_h7_h3_h1(): void
     {
         $this->batch('LOT-H7', 7);
