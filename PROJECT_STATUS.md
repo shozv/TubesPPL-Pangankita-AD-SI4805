@@ -31,9 +31,16 @@ Suite penuh terakhir (4 Des 2026, branch `aqil` setelah perbaikan review PR #12)
 | 11 Auto-cancel timeout | 3 | Arvi | Ya (CheckoutService, Command, Controller, views) | Lulus (15 test, 50 assertions) | Ya (views/orders) | Selesai (test) |
 | 12 Ulasan & dispute | 4 | Arvi | Tidak (model/migration saja) | — | — | Belum dimulai |
 | 14 Laporan finansial | 4 | Farha | Ya (`ImpactCalculator`, `Merchant\ReportController`, view `merchant/reports`) | Lulus (19 test) | Belum | Selesai (test), tampilan belum diverifikasi |
-| 15 Metrik penyelamatan pangan | 4 | Farha | Tidak | — | — | Belum dimulai |
+| 15 Metrik penyelamatan pangan | 4 | Farha | Ya (`ImpactCalculator`, `Merchant\ImpactController`, `Admin\EnvironmentMetricController`, `config/impact.php`) | Lulus (13 test) | Belum | Selesai (test), tampilan belum diverifikasi; faktor CO₂e menunggu konfirmasi |
 
 ## Riwayat Batch
+
+**Batch PBI-15 — Analitik Metrik Penyelamatan Pangan (Farha Qotrinnada, branch `feat/pbi-15-metrik-penyelamatan-pangan`, di atas PBI-14).**
+- Halaman penjual `/merchant/dampak` (grup rute berguard TD-03) dan halaman Admin `/admin/metrik-lingkungan` (`role:admin`): total kg terselamatkan, estimasi kg CO₂e dihindari, bulan ini, jumlah pesanan, tren 6 bulan, produk teratas (penjual) dan peringkat toko (Admin).
+- Rumus: Σ(`qty` × `products.weight_kg_per_unit`) pesanan `completed`; CO₂e = kg × `config('impact.co2e_per_kg_food')` (bawaan 2,5, bisa diganti lewat `IMPACT_CO2E_PER_KG` di `.env`). Item dengan berat per unit 0 dihitung 0 kg dan diberi peringatan di halaman. Berat memakai data produk saat ini (tidak ada snapshot berat di `order_items`).
+- File: tambahan di `ImpactCalculator`, `Merchant/ImpactController`, `Admin/EnvironmentMetricController`, `config/impact.php`, view `merchant/impact/index` dan `admin/impact/index`, menu "Dampak Pangan" (penjual) dan "Metrik Lingkungan" (Admin) di `nav.blade.php`, rute di `routes/web.php`, `tests/Feature/FoodImpactTest.php`. Tanpa migration.
+- Test: `FoodImpactTest` 13 lulus; suite penuh 199 lulus (167 + 19 PBI-14 + 13 PBI-15), 0 gagal.
+- Catatan: faktor 2,5 kg CO₂e per kg masih perkiraan dari mockup dan belum punya sumber resmi (lihat Bug dan temuan terbuka); "reduksi emisi metana" di proposal ditampilkan sebagai kg CO₂e karena kriteria PBI-15 meminta satuan jejak karbon yang jelas.
 
 **Batch PBI-14 — Laporan Finansial dan Cost Recovery (Farha Qotrinnada, branch `feat/pbi-14-laporan-finansial`).**
 - Halaman `/merchant/laporan` (grup rute `auth` + `role:merchant` + `merchant.verified`, TD-03): recovered revenue, total penjualan, unit terjual, jumlah pesanan selesai, perputaran stok, tren harian, riwayat harian dan bulanan 6 bulan, filter periode per bulan (`?bulan=YYYY-MM`).
@@ -149,7 +156,7 @@ Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test k
 - Keputusan tim: mockup masih di luar Git (`../mockup/`), sehingga anggota lain belum bisa mengaksesnya lewat repo. Pilihan: salin ke repo (mis. `docs/mockup/`) atau simpan di lokasi bersama lain.
 - Proposal §4.5 baru mencantumkan 14 dari 18 halaman mockup; `register-merchant`, `detail-produk`, `keranjang`, dan `index` perlu ditambahkan (perubahan proposal lewat keputusan tim).
 - Logo final belum ada; logo "PK" di mockup berstatus Rekomendasi (DESIGN.md).
-- Faktor CO₂e PBI-15 (2,5 kg CO₂e per kg di mockup) belum punya sumber resmi; wajib dikonfirmasi sebelum dipakai di aplikasi.
+- Faktor CO₂e PBI-15 (2,5 kg CO₂e per kg di mockup) belum punya sumber resmi; wajib dikonfirmasi sebelum dipakai di aplikasi. Kode sudah memakainya sebagai nilai bawaan di `config/impact.php` (bisa diganti lewat `IMPACT_CO2E_PER_KG`); halaman menandainya sebagai perkiraan kasar.
 - Tailwind Play CDN (R-40) hanya untuk prototipe; aplikasi Laravel direkomendasikan memakai build Vite.
 - Pengujian manual mockup oleh manusia: uji keyboard penuh, pembaca layar, dan perangkat fisik (belum dilakukan; status BLOCKED di audit-002).
 - Integrasi backend: semua aksi mockup masih simulasi; validasi harus diterapkan ulang di FormRequest Laravel per PBI.
