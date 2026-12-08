@@ -338,5 +338,54 @@ class DiscountRuleTest extends TestCase
         // 10.000 - 65% = 3.500
         $this->assertEquals(3500, (float) $batch->clearance_price);
     }
+
+    /** 11. Aturan kustom yang nonaktif diabaikan dan tetap memakai aturan default sistem */
+    public function test_inactive_custom_rule_is_ignored_and_falls_back_to_default(): void
+    {
+        [$user, $merchant] = $this->createMerchant();
+        $product = $this->createProduct($merchant);
+
+        DiscountRule::create([
+            'merchant_id' => $merchant->id,
+            'min_days' => 0,
+            'max_days' => 1,
+            'discount_pct' => 20,
+            'is_active' => false,
+        ]);
+
+        $batch = Batch::create([
+            'product_id' => $product->id,
+            'lot_number' => 'LOT-INACTIVE-RULE',
+            'qty_available' => 5,
+            'cost_price' => 5000,
+            'normal_price' => 20000,
+            'expiry_date' => Carbon::today()->addDay(),
+            'status' => Batch::STATUS_NORMAL,
+        ]);
+
+        (new DiscountEngine())->evaluateBatch($batch);
+
+        $batch->refresh();
+        // Karena aturan kustom nonaktif, H-1 memakai default 70% -> 6.000
+        $this->assertEquals(6000, (float) $batch->clearance_price);
+    }
+
+    /** 12. Pembeli tidak dapat mengakses halaman maupun endpoint aturan diskon merchant */
+    public function test_buyer_cannot_access_merchant_discount_rules(): void
+    {
+        $buyer = User::factory()->create(['role' => User::ROLE_BUYER]);
+
+        $this->actingAs($buyer)
+            ->get(route('merchant.discount-rules.index'))
+            ->assertForbidden();
+
+        $this->actingAs($buyer)
+            ->post(route('merchant.discount-rules.store'), [
+                'min_days' => 0,
+                'max_days' => 2,
+                'discount_pct' => 50,
+            ])
+            ->assertForbidden();
+    }
 }
 
