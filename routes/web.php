@@ -9,6 +9,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Merchant\BatchController;
 use App\Http\Controllers\Merchant\DiscountRuleController;
 use App\Http\Controllers\Merchant\ProductController;
+use App\Http\Controllers\Merchant\ReportController;
 use App\Http\Controllers\MerchantRegistrationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
@@ -93,3 +94,8 @@ Route::get('/area/admin', fn () => 'Area admin — middleware role bekerja.')
 
 Route::get('/area/buyer', fn () => 'Area buyer — middleware role bekerja.')
     ->middleware(['auth', 'role:buyer']);
+
+// PBI-14 — Laporan finansial & cost recovery penjual (hanya data toko sendiri).
+Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant', 'merchant.verified'])->group(function () {
+    Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
+});
