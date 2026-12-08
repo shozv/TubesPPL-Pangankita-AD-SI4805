@@ -254,6 +254,15 @@ class FinancialReportTest extends TestCase
             ->assertSeeInOrder(['data-testid="recovered-revenue"', 'Rp12.000'], false);
     }
 
+    public function test_filter_bulan_benar_saat_dibuka_tanggal_31(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 31, 10, 0, 0, 'Asia/Jakarta'));
+
+        $response = $this->actingAs($this->merchantUser)->get('/merchant/laporan?bulan=2026-11')->assertOk();
+
+        $this->assertSame('2026-11', $response->viewData('month')->format('Y-m'));
+    }
+
     public function test_pesanan_di_batas_awal_dan_akhir_bulan_masuk_periode_yang_benar(): void
     {
         $this->completed(1, 6000, 9000, Carbon::create(2026, 10, 31, 23, 59, 59, 'Asia/Jakarta'));
