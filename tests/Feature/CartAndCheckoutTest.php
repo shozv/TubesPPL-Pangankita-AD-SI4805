@@ -11,8 +11,10 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\CheckoutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Exceptions;
 use Tests\TestCase;
 
 /**
@@ -295,5 +297,88 @@ class CartAndCheckoutTest extends TestCase
         $response->assertRedirect(route('cart.index'));
         $response->assertSessionHas('error');
         $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_checkout_page_total_matches_billed_orders_for_two_stores(): void
+    {
+        $batchA = $this->createBatch($this->merchantA, ['clearance_price' => 3000]);
+        $batchB = $this->createBatch($this->merchantB, ['clearance_price' => 4000]);
+
+        $cart = Cart::create(['user_id' => $this->buyer->id]);
+        $cart->items()->create(['batch_id' => $batchA->id, 'qty' => 2]);
+        $cart->items()->create(['batch_id' => $batchB->id, 'qty' => 1]);
+
+        // Subtotal 10.000 ditambah biaya layanan dua pesanan (satu pesanan per toko).
+        $expectedTotal = 10000 + 2 * CheckoutService::SERVICE_FEE;
+
+        $this->actingAs($this->buyer)->get('/checkout')
+            ->assertViewHas('serviceFee', 2 * CheckoutService::SERVICE_FEE)
+            ->assertViewHas('total', $expectedTotal);
+
+        $this->actingAs($this->buyer)->post('/checkout');
+
+        $billed = Order::with('items')->where('user_id', $this->buyer->id)->get()
+            ->sum(fn (Order $order) => $order->totalAmount());
+        $this->assertEquals($expectedTotal, $billed);
+    }
+
+    public function test_checkout_rejects_batch_that_left_clearance_after_added_to_cart(): void
+    {
+        $batch = $this->createBatch($this->merchantA);
+
+        $cart = Cart::create(['user_id' => $this->buyer->id]);
+        $cart->items()->create(['batch_id' => $batch->id, 'qty' => 1]);
+
+        // Setelah masuk keranjang, batch keluar dari program clearance (mis. tanggal kedaluwarsa diubah merchant).
+        Batch::whereKey($batch->id)->update(['status' => Batch::STATUS_NORMAL, 'clearance_price' => null]);
+
+        $this->actingAs($this->buyer)->post('/checkout')
+            ->assertRedirect(route('cart.index'))
+            ->assertSessionHas('error', fn ($message) => str_contains($message, 'Pangan Clearance'));
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertEquals(10, (float) $batch->fresh()->qty_available);
+    }
+
+    public function test_unexpected_checkout_error_is_reported_and_not_shown_to_buyer(): void
+    {
+        Exceptions::fake();
+        $this->mock(CheckoutService::class, function ($mock) {
+            $mock->shouldReceive('processCheckout')
+                ->andThrow(new \RuntimeException('SQLSTATE[40001]: Deadlock found (SQL: select * from `batches` for update)'));
+        });
+
+        $this->actingAs($this->buyer)->post('/checkout')
+            ->assertRedirect(route('cart.index'))
+            ->assertSessionHas('error', 'Checkout gagal diproses. Silakan coba lagi.');
+
+        Exceptions::assertReported(\RuntimeException::class);
+    }
+
+    public function test_buyer_cannot_change_or_remove_another_buyers_cart_item(): void
+    {
+        $batch = $this->createBatch($this->merchantA);
+        $otherBuyer = User::factory()->create(['role' => User::ROLE_BUYER]);
+        $cartItem = Cart::create(['user_id' => $otherBuyer->id])->items()->create([
+            'batch_id' => $batch->id,
+            'qty'      => 1,
+        ]);
+
+        $this->actingAs($this->buyer)->patch("/keranjang/{$cartItem->id}", ['qty' => 3])->assertForbidden();
+        $this->actingAs($this->buyer)->delete("/keranjang/{$cartItem->id}")->assertForbidden();
+
+        $this->assertEquals(1, (float) $cartItem->fresh()->qty);
+    }
+
+    public function test_merchant_cannot_use_cart_or_checkout(): void
+    {
+        $batch = $this->createBatch($this->merchantA);
+        $merchantUser = User::find($this->merchantA->user_id);
+
+        // Termasuk membeli stok tokonya sendiri (F-11).
+        $this->actingAs($merchantUser)->post("/keranjang/tambah/{$batch->id}", ['qty' => 1])->assertForbidden();
+        $this->actingAs($merchantUser)->get('/checkout')->assertForbidden();
+
+        $this->assertDatabaseCount('cart_items', 0);
     }
 }

@@ -43,8 +43,8 @@ Route::get('/katalog', [PublicCatalogController::class, 'index'])->name('public.
 Route::get('/katalog-clearance', [ClearanceCatalogController::class, 'index'])->name('catalog.clearance');
 Route::get('/katalog-clearance/{batch}', [ClearanceCatalogController::class, 'show'])->name('catalog.clearance.show');
 
-// PBI-08 — Keranjang Multi-Item dan Checkout (SKF-08 & SKNF-04)
-Route::middleware('auth')->group(function () {
+// PBI-08 — Keranjang Multi-Item dan Checkout (SKF-08 & SKNF-04), khusus pembeli (F-11)
+Route::middleware(['auth', 'role:buyer'])->group(function () {
     Route::get('/keranjang', [CartController::class, 'index'])->name('cart.index');
     Route::post('/keranjang/tambah/{batch}', [CartController::class, 'add'])->name('cart.add');
     Route::patch('/keranjang/{cartItem}', [CartController::class, 'update'])->name('cart.update');
