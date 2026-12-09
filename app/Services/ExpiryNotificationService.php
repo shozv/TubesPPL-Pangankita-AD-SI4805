@@ -11,7 +11,7 @@ use App\Models\Notification;
  * Aturan yang dipakai (lihat docs/DECISIONS-DISKON.md dan dokumen PBI-03):
  *  - notifikasi dibuat tepat pada H-7, H-3, dan H-1
  *  - satu batch hanya punya satu notifikasi per tingkat, walau job dijalankan berkali-kali
- *  - batch yang sudah lewat tanggal tidak lagi mendapat peringatan baru
+ *  - batch yang sudah lewat tanggal atau stoknya habis tidak mendapat peringatan baru
  */
 class ExpiryNotificationService
 {
@@ -37,7 +37,7 @@ class ExpiryNotificationService
         $daysLeft = $batch->daysLeft();
         $type = $this->typeForDaysLeft($daysLeft);
 
-        if ($type === null) {
+        if ($type === null || (float) $batch->qty_available <= 0) {
             return null;
         }
 

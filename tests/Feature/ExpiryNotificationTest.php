@@ -99,6 +99,25 @@ class ExpiryNotificationTest extends TestCase
         $this->assertSame('sold', $habis->fresh()->status);
     }
 
+    public function test_batch_sold_tetap_sold_setelah_lewat_tanggal(): void
+    {
+        $terjual = $this->batch('LOT-TERJUAL', -1, 0, 'sold');
+
+        $this->artisan('batches:refresh-status --sync')->assertSuccessful();
+
+        $this->assertSame('sold', $terjual->fresh()->status);
+    }
+
+    public function test_batch_tanpa_stok_tidak_mendapat_notifikasi(): void
+    {
+        $this->batch('LOT-SOLD', 3, 0, 'sold');
+        $this->batch('LOT-BARU-HABIS', 3, 0, 'critical');
+
+        $this->artisan('batches:refresh-status --sync')->assertSuccessful();
+
+        $this->assertSame(0, Notification::count());
+    }
+
     public function test_notifikasi_dibuat_tepat_pada_h7_h3_h1(): void
     {
         $this->batch('LOT-H7', 7);
@@ -211,15 +230,15 @@ class ExpiryNotificationTest extends TestCase
         $this->getJson('/notifikasi')->assertUnauthorized();
     }
 
-    // PBI-03 ditunda ke Sprint 2: jadwal harian sengaja dicabut. Saat Sprint 2,
-    // revert commit penundaan untuk mengembalikan jadwal dan test aslinya.
-    public function test_scheduler_tidak_menjadwalkan_refresh_status_selama_pbi03_ditunda(): void
+    public function test_scheduler_terdaftar_setiap_hari(): void
     {
         $events = collect(app(Schedule::class)->events());
 
         $event = $events->first(fn ($e) => str_contains($e->command, 'batches:refresh-status'));
 
-        $this->assertNull($event, 'batches:refresh-status masih terjadwal padahal PBI-03 ditunda ke Sprint 2.');
+        $this->assertNotNull($event, 'Command batches:refresh-status belum terjadwal.');
+        $this->assertSame('5 0 * * *', $event->expression);
+        $this->assertSame('Asia/Jakarta', $event->timezone);
     }
 
     public function test_halaman_notifikasi_bisa_dibuka_merchant_dan_menampilkan_view(): void
@@ -234,5 +253,29 @@ class ExpiryNotificationTest extends TestCase
             ->assertSee('Notifikasi Kedaluwarsa')
             ->assertSee('LOT-H3')
             ->assertSee('H-3');
+    }
+
+    public function test_pembeli_melihat_menu_dan_notifikasi_pembatalan_pesanannya(): void
+    {
+        $buyer = User::factory()->create(['role' => User::ROLE_BUYER]);
+        Notification::create([
+            'user_id' => $buyer->id,
+            'type' => 'order_cancelled_1',
+            'title' => 'Pesanan Dibatalkan Otomatis',
+            'body' => 'Pesanan PK-1 dibatalkan karena batas waktu pembayaran habis.',
+        ]);
+
+        $this->actingAs($buyer)->get('/katalog-clearance')
+            ->assertOk()
+            ->assertSee(route('notifications.index'), false)
+            ->assertSee('1 belum dibaca', false);
+
+        $this->actingAs($buyer)->get('/notifikasi')
+            ->assertOk()
+            ->assertSee('Kabar tentang pesanan Anda')
+            ->assertSee('Pesanan dibatalkan')
+            ->assertSee('Lihat pesanan')
+            ->assertDontSee('Cek di Inventaris')
+            ->assertDontSee('order_cancelled_1');
     }
 }
