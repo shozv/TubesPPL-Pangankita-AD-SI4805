@@ -188,6 +188,15 @@
                                 Lihat Rincian
                             </a>
 
+                            @if ($isPaid)
+                                <a
+                                    href="{{ route('orders.handover.show', $order) }}"
+                                    class="inline-flex items-center rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                                >
+                                    Kode QR/OTP
+                                </a>
+                            @endif
+
                             @if ($isPending)
                                 <form method="POST" action="{{ route('orders.cancel', $order) }}" onsubmit="return confirm('Yakin ingin membatalkan pesanan ini? Stok akan dikembalikan ke katalog.')">
                                     @csrf
