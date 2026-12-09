@@ -10,7 +10,7 @@
 | Bergantung pada | PBI-01, PBI-02 |
 | Membuka jalan untuk | — |
 
-> **Dilanjutkan di Sprint 2 (30 November 2026).** Jadwal harian `batches:refresh-status` (00:05 WIB) diaktifkan kembali setelah sempat dicabut pada 19 November (`e008c0e`). Job tidak menimpa status clearance dari PBI-05. Referensi implementasi: `33ffa5b`, penyesuaian job oleh PBI-05 di `af311c1`.
+> **Dilanjutkan di Sprint 2 (30 November 2026).** Jadwal harian `batches:refresh-status` (00:05 WIB) diaktifkan kembali setelah sempat dicabut pada 19 November (`cccc8ac`). Job tidak menimpa status clearance dari PBI-05. Referensi implementasi: `33ffa5b`, penyesuaian job oleh PBI-05 di `af311c1`.
 
 ## Tujuan
 

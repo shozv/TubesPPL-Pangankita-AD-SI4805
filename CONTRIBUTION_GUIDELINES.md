@@ -1,6 +1,6 @@
 # Panduan Kontribusi
 
-Berlaku untuk seluruh anggota tim dan AI assistant. Standar kode ada di [DEVELOPMENT_GUIDELINES.md](DEVELOPMENT_GUIDELINES.md); pemilik PBI di [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
+Berlaku untuk seluruh anggota tim. Standar kode ada di [DEVELOPMENT_GUIDELINES.md](DEVELOPMENT_GUIDELINES.md); pemilik PBI di [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
 
 ## Branch
 - `main` selalu stabil; tidak ada commit langsung ke `main`.
@@ -9,10 +9,14 @@ Berlaku untuk seluruh anggota tim dan AI assistant. Standar kode ada di [DEVELOP
 
 ## Commit
 - Pola riwayat repo: `PBI-XX judul singkat` (mis. `PBI-07 Pencarian, filter diskon, dan sortir toko terdekat`). Lintas PBI: `PBI-04/05 ...`. Non-PBI: `fix:`, `docs:`, `chore:` diikuti ringkasan.
-- Commit kecil dan bermakna; satu tujuan per commit. Commit yang dibantu AI mencantumkan trailer co-author sesuai alat yang dipakai.
-- Jangan commit atau push tanpa sepengetahuan penulis perubahan. AI assistant hanya commit atas persetujuan penggunanya.
+- Commit kecil dan bermakna; satu tujuan per commit. Cicil commit saat mengerjakan, jangan menabung perubahan lalu commit sekaligus; riwayat dan waktu commit terlihat di daftar Contributors GitHub.
+- Awali pesan commit dengan key Jira: nomor PBI + 2 (PBI-03 = PANGANKITA-5), mis. `PANGANKITA-5 PBI-03 judul singkat`. Dengan begitu commit tampil di bagian Development tiket Jira. Commit non-PBI memakai `fix:`, `docs:`, atau `chore:` tanpa key.
+- Author commit adalah anggota yang mengerjakan. Jangan ada trailer `Co-Authored-By` atau nama di luar tim di commit dan PR. Sebelum push, periksa `git log origin/main..HEAD` dan pastikan daftar Contributors tetap hanya anggota tim.
+- Jangan commit atau push tanpa sepengetahuan penulis perubahan.
 
 ## Pull Request
+- Muat key Jira di judul PR sejak PR dibuat (mis. `PBI-15 Analitik metrik penyelamatan pangan PANGANKITA-17`), karena otomasi Jira membaca key saat PR dibuat dan di-merge. PR non-PBI memakai `docs:` atau `fix:` tanpa key.
+- Metode merge: **Create a merge commit** bila branch memuat commit merge (Rebase and merge akan gagal), **Rebase and merge** bila branch lurus di atas `main`. Squash and merge hanya bila disepakati, karena meleburkan cicilan commit menjadi satu.
 - Target `main`. Satu PBI per PR; bila lintas PBI, cantumkan **semua PBI terdampak dan anggota yang terlibat**, dan beri tahu pemilik tiap PBI sebelum PR dibuka.
 - Deskripsi PR memuat: PBI/kriteria penerimaan yang dipenuhi, ringkasan perubahan dan file utama, hasil test (perintah dan ringkasan), ada/tidaknya migration, bukti tampilan (tangkapan layar) bila ada perubahan UI, dan catatan risiko.
 
