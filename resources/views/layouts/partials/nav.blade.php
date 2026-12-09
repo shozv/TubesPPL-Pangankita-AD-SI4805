@@ -13,7 +13,7 @@
             <div class="space-y-1">
                 <a href="{{ url('/dashboard') }}" @class([$link, 'active' => $isActive('dashboard')]) @if ($isActive('dashboard')) aria-current="page" @endif>Dashboard</a>
                 @if ($sellerLocked)
-                    @foreach (['Inventaris FEFO', 'Produk', 'Aturan Diskon', 'Serah Terima QR/OTP', 'Laporan'] as $lockedLabel)
+                    @foreach (['Inventaris FEFO', 'Produk', 'Aturan Diskon', 'Serah Terima QR/OTP', 'Laporan', 'Dampak Pangan'] as $lockedLabel)
                         <span class="flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-500" aria-disabled="true">
                             {{ $lockedLabel }}
                             <span class="status-chip bg-slate-100 text-slate-600">Terkunci</span>
@@ -25,6 +25,7 @@
                     <a href="{{ route('merchant.discount-rules.index') }}" @class([$link, 'active' => $isActive('merchant/aturan-diskon*')]) @if ($isActive('merchant/aturan-diskon*')) aria-current="page" @endif>Aturan Diskon</a>
                     <a href="{{ route('merchant.handover.index') }}" @class([$link, 'active' => $isActive('merchant/serah-terima*')]) @if ($isActive('merchant/serah-terima*')) aria-current="page" @endif>Serah Terima QR/OTP</a>
                     <a href="{{ route('merchant.reports.index') }}" @class([$link, 'active' => $isActive('merchant/laporan*')]) @if ($isActive('merchant/laporan*')) aria-current="page" @endif>Laporan</a>
+                    <a href="{{ route('merchant.impact.index') }}" @class([$link, 'active' => $isActive('merchant/dampak*')]) @if ($isActive('merchant/dampak*')) aria-current="page" @endif>Dampak Pangan</a>
                 @endif
                 @include('layouts.partials.nav-notifications')
             </div>
@@ -43,6 +44,7 @@
                         <span class="status-chip bg-amber-100 text-amber-800" aria-label="{{ $pendingNavCount }} menunggu">{{ $pendingNavCount }}</span>
                     @endif
                 </a>
+                <a href="{{ route('admin.impact.index') }}" @class([$link, 'active' => $isActive('admin/metrik-lingkungan*')]) @if ($isActive('admin/metrik-lingkungan*')) aria-current="page" @endif>Metrik Lingkungan</a>
             </div>
         </div>
     @endif

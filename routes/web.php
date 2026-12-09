@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\EnvironmentMetricController;
 use App\Http\Controllers\Admin\MerchantVerificationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BuyerRegistrationController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Merchant\BatchController;
 use App\Http\Controllers\Merchant\DiscountRuleController;
 use App\Http\Controllers\Merchant\HandoverController;
+use App\Http\Controllers\Merchant\ImpactController;
 use App\Http\Controllers\Merchant\ProductController;
 use App\Http\Controllers\Merchant\ReportController;
 use App\Http\Controllers\MerchantRegistrationController;
@@ -121,4 +123,9 @@ Route::get('/area/buyer', fn () => 'Area buyer — middleware role bekerja.')
 // PBI-14 — Laporan finansial & cost recovery penjual (hanya data toko sendiri).
 Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant', 'merchant.verified'])->group(function () {
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
+    // PBI-15 — Metrik penyelamatan pangan penjual.
+    Route::get('/dampak', [ImpactController::class, 'index'])->name('impact.index');
 });
+
+// PBI-15 — Metrik lingkungan global untuk Admin.
+Route::middleware(['auth', 'role:admin'])->get('/admin/metrik-lingkungan', [EnvironmentMetricController::class, 'index'])->name('admin.impact.index');
