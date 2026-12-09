@@ -1,6 +1,6 @@
 # DESIGN.md: Sistem Desain PanganKita
 
-Arah desain bersama untuk mockup dan UI aplikasi. Sumber utama: mockup HTML di `../mockup/` (di luar repo, satu folder di atas `Pangankita/`), proposal (`Proposal PPL_V01_Kelompok A-D.docx.pdf` §4.5), dan [docs/PRD.md](docs/PRD.md). Dipakai bersama aturan antislop (`.claude/skills/antislop/`) sebagai filter kualitas; antislop tidak menggantikan dokumen ini.
+Arah desain bersama untuk mockup dan UI aplikasi. Sumber utama: mockup HTML di `../mockup/` (di luar repo, satu folder di atas `Pangankita/`), proposal (`Proposal PPL_V01_Kelompok A-D.docx.pdf` §4.5), dan [docs/PRD.md](docs/PRD.md). Dipakai bersama aturan antislop sebagai filter kualitas; antislop tidak menggantikan dokumen ini.
 
 Status setiap keputusan:
 - **Diterapkan**: sudah ada di mockup dan menjadi acuan.
