@@ -140,6 +140,155 @@ class ImpactCalculator
         ];
     }
 
+    // ── PBI-15: metrik penyelamatan pangan (SKF-13) ──────────────────────────
+
+    /**
+     * Berat pangan terselamatkan = Σ(qty × products.weight_kg_per_unit) pesanan `completed`,
+     * beserta estimasi CO2e yang dihindari. `$merchant = null` berarti seluruh platform (Admin).
+     * Tanpa `$from`/`$to` = akumulatif sejak awal.
+     *
+     * `items_without_weight` menghitung item yang berat per unit produknya 0 atau kosong;
+     * item itu menyumbang 0 kg sehingga angka total bisa lebih rendah dari kenyataan.
+     *
+     * @return array{kg: float, co2e_kg: float, units: float, orders_count: int, items_without_weight: int}
+     */
+    public function foodSaved(?Merchant $merchant = null, ?CarbonInterface $from = null, ?CarbonInterface $to = null): array
+    {
+        $rows = $this->foodRows($merchant, $from, $to);
+
+        $kg = round((float) $rows->sum(fn ($r) => $r->qty * $r->weight_kg_per_unit), 3);
+
+        return [
+            'kg' => $kg,
+            'co2e_kg' => $this->carbonAvoided($kg),
+            'units' => round((float) $rows->sum('qty'), 2),
+            'orders_count' => $rows->pluck('order_id')->unique()->count(),
+            'items_without_weight' => $rows->filter(fn ($r) => $r->weight_kg_per_unit <= 0)->count(),
+        ];
+    }
+
+    /**
+     * Estimasi CO2e yang dihindari (kg) = kg pangan × faktor di config/impact.php.
+     */
+    public function carbonAvoided(float $kg): float
+    {
+        return round($kg * (float) config('impact.co2e_per_kg_food'), 1);
+    }
+
+    /**
+     * Tren bulanan berat terselamatkan: `$months` bulan terakhir sampai `$endMonth`, terbaru dulu.
+     *
+     * @return Collection<int, array{month: Carbon, kg: float, co2e_kg: float, orders_count: int}>
+     */
+    public function monthlyFoodSaved(?Merchant $merchant, CarbonInterface $endMonth, int $months = 6): Collection
+    {
+        $last = Carbon::instance($endMonth)->setTimezone(self::TZ)->startOfMonth();
+        $first = $last->copy()->subMonths($months - 1);
+
+        $byMonth = $this->foodRows($merchant, $first, $last->copy()->endOfMonth())
+            ->groupBy(fn ($r) => $r->sold_at->format('Y-m'));
+
+        $rows = collect();
+        for ($i = 0; $i < $months; $i++) {
+            $month = $last->copy()->subMonths($i);
+            $items = $byMonth->get($month->format('Y-m'), collect());
+            $kg = round((float) $items->sum(fn ($r) => $r->qty * $r->weight_kg_per_unit), 3);
+
+            $rows->push([
+                'month' => $month,
+                'kg' => $kg,
+                'co2e_kg' => $this->carbonAvoided($kg),
+                'orders_count' => $items->pluck('order_id')->unique()->count(),
+            ]);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Produk dengan berat terselamatkan terbesar milik satu merchant (akumulatif).
+     *
+     * @return Collection<int, array{name: string, unit: string, units: float, kg: float}>
+     */
+    public function topProducts(Merchant $merchant, int $limit = 5): Collection
+    {
+        return $this->foodRows($merchant)
+            ->groupBy('product_id')
+            ->map(fn ($items) => [
+                'name' => $items->first()->product_name,
+                'unit' => $items->first()->unit,
+                'units' => round((float) $items->sum('qty'), 2),
+                'kg' => round((float) $items->sum(fn ($r) => $r->qty * $r->weight_kg_per_unit), 3),
+            ])
+            ->sortByDesc('kg')
+            ->take($limit)
+            ->values();
+    }
+
+    /**
+     * Peringkat toko menurut berat terselamatkan (akumulatif), untuk metrik global Admin.
+     *
+     * @return Collection<int, array{merchant_id: int, store_name: string, kg: float, co2e_kg: float, orders_count: int}>
+     */
+    public function merchantRanking(int $limit = 10): Collection
+    {
+        return $this->foodRows(null)
+            ->groupBy('merchant_id')
+            ->map(function ($items) {
+                $kg = round((float) $items->sum(fn ($r) => $r->qty * $r->weight_kg_per_unit), 3);
+
+                return [
+                    'merchant_id' => (int) $items->first()->merchant_id,
+                    'store_name' => $items->first()->store_name,
+                    'kg' => $kg,
+                    'co2e_kg' => $this->carbonAvoided($kg),
+                    'orders_count' => $items->pluck('order_id')->unique()->count(),
+                ];
+            })
+            ->sortByDesc('kg')
+            ->take($limit)
+            ->values();
+    }
+
+    /**
+     * Item pesanan `completed` beserta berat per unit produk. Nilai berat memakai data produk
+     * saat ini (berat tidak disimpan sebagai snapshot di order_items).
+     *
+     * @return Collection<int, object>
+     */
+    private function foodRows(?Merchant $merchant, ?CarbonInterface $from = null, ?CarbonInterface $to = null): Collection
+    {
+        $soldAt = 'COALESCE(orders.completed_at, orders.updated_at)';
+
+        return DB::table('order_items')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->join('batches', 'batches.id', '=', 'order_items.batch_id')
+            ->join('products', 'products.id', '=', 'batches.product_id')
+            ->join('merchants', 'merchants.id', '=', 'orders.merchant_id')
+            ->where('orders.status', Order::STATUS_COMPLETED)
+            ->when($merchant, fn ($q) => $q->where('orders.merchant_id', $merchant->id))
+            ->when($from, fn ($q) => $q->whereRaw("{$soldAt} >= ?", [$from->toDateTimeString()]))
+            ->when($to, fn ($q) => $q->whereRaw("{$soldAt} <= ?", [$to->toDateTimeString()]))
+            ->get([
+                'order_items.order_id',
+                'order_items.qty',
+                'orders.merchant_id',
+                'merchants.store_name',
+                'products.id as product_id',
+                'products.name as product_name',
+                'products.unit',
+                'products.weight_kg_per_unit',
+                DB::raw("{$soldAt} as sold_at"),
+            ])
+            ->map(function ($row) {
+                $row->qty = (float) $row->qty;
+                $row->weight_kg_per_unit = (float) $row->weight_kg_per_unit;
+                $row->sold_at = Carbon::parse($row->sold_at, self::TZ);
+
+                return $row;
+            });
+    }
+
     /**
      * @param  Collection<int, object>  $items
      * @return array{recovered_revenue: float, sales_total: float, units_sold: float, orders_count: int}

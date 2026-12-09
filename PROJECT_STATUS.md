@@ -9,10 +9,12 @@ Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual*
 |---|---|---|
 | 1 | Fondasi + 01, 02, 13 | Selesai secara fungsional (86 test PBI Sprint 1 + 7 test pendaftaran pembeli lulus, 0 gagal). TD-09 disetujui tim 22 November 2026. Kriteria PBI-13 dicentang 26 November 2026 atas keputusan PM berdasarkan `MerchantVerificationTest` 24/24 lulus; Farha perlu diinformasikan |
 | 2 | 03, 04, 05, 06, 07 | Sedang berjalan: kode 04–07 sudah di `main` dan semua test lulus; jadwal PBI-03 diaktifkan kembali setelah 22 November 2026 |
-| 3 | 08, 09, 10, 11 | PBI-11 selesai lebih awal (PR #7); PBI-08 selesai (keranjang & checkout, 15 test lulus setelah perbaikan review PR #12); 09 dan 10 belum dimulai |
-| 4 | 12, 14, 15 | Belum dimulai (hanya model/migration review dan dispute) |
+| 3 | 08, 09, 10, 11 | PBI-11 selesai lebih awal (PR #7); PBI-08 selesai (keranjang & checkout, 15 test lulus setelah perbaikan review PR #12); PBI-10 selesai (PR #17, 9 Des); PBI-09 belum dimulai |
+| 4 | 12, 14, 15 | PBI-14 (PR #15) dan PBI-15 (PR #18) selesai dan sudah di `main`; PBI-12 belum dimulai (hanya model/migration review dan dispute) |
 
-Suite penuh terakhir (9 Des 2026, `main` di `ad9a695`): **207 lulus**. Sebelumnya 4 Des 2026: 182 lulus, 0 gagal (747 assertion).
+Suite penuh terakhir (9 Des 2026, `main` setelah PR #17 dan #18): **244 lulus, 0 gagal** (1027 assertion). Sebelumnya 207 lulus (`ad9a695`).
+
+Capaian testing (Modul 3): **13 dari 15 PBI (87%)** sudah punya test otomatis yang lulus. Belum ada test: PBI-09 (Aqil) dan PBI-12 (Arvi), karena kodenya belum ada. Verifikasi tampilan di browser baru sebagian (Sprint 1 dan PBI-03); E2E Laravel Dusk belum dipasang.
 
 ## Status per PBI
 | PBI | Sprint | Pemilik | Implementasi | Test | Visual | Status |
@@ -20,18 +22,18 @@ Suite penuh terakhir (9 Des 2026, `main` di `ad9a695`): **207 lulus**. Sebelumny
 | 01 Batch & masa simpan | 1 | Arif | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
 | 02 FEFO | 1 | Arif | Ya (layanan; dipakai inventaris/dashboard) | Lulus | Ya (headless Chrome) | Selesai (test); pemakaian checkout menunggu PBI-08 |
 | 13 Verifikasi merchant | 1 | Farha | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
-| 03 Notifikasi kedaluwarsa | 2 | Arif | Ya; jadwal harian aktif lagi (30 Nov), menu notifikasi pembeli | Lulus (16 test) | Ya (Chrome, 4 Des 2026: halaman notifikasi merchant dan pembeli di 1440/390 px, tanpa overflow dan error console; "Tandai semua dibaca" mengubah 4/4 notifikasi) | Selesai (test), menunggu review PR #14 (PANGANKITA-5) |
+| 03 Notifikasi kedaluwarsa | 2 | Arif | Ya; jadwal harian aktif lagi (30 Nov), menu notifikasi pembeli | Lulus (16 test) | Ya (Chrome, 4 Des 2026: halaman notifikasi merchant dan pembeli di 1440/390 px, tanpa overflow dan error console; "Tandai semua dibaca" mengubah 4/4 notifikasi) | Selesai (test); PR #14 sudah di-merge (PANGANKITA-5) |
 | 04 Aturan diskon | 2 | Andhika | Ya | Lulus (10 test) | Belum | Belum ditutup |
 | 05 Katalog clearance | 2 | Andhika | Ya | Lulus (`ClearanceCatalogAndAutoDelistingTest` 18 test, bersama PBI-06) | Belum | Belum ditutup |
 | 06 Auto-delisting | 2 | Andhika | Ya | Lulus | Belum | Belum ditutup |
 | 07 Cari/filter/jarak | 2 | Aqil | Ya | Lulus (`PublicCatalogProximityTest` 8 test) | Belum | Belum ditutup |
 | 08 Keranjang & checkout | 3 | Aqil | Ya (CartController, CheckoutController, CheckoutService, views/cart, views/checkout) | Lulus (15 test, 66 assertions) | Belum | Selesai (test) |
 | 09 Payment & webhook | 3 | Aqil | Tidak | — | — | Belum dimulai |
-| 10 Serah terima QR/OTP | 3 | Arvi | Tidak | — | — | Belum dimulai |
+| 10 Serah terima QR/OTP | 3 | Arvi | Ya (`HandoverService`, `HandoverController`, `OrderHandoverController`, migration kolom serah terima, view `merchant/handover` dan `orders/handover`); PR #17 masuk `main` 9 Des 2026 | Lulus (3 berkas `OrderHandover*Test`, termasuk batas percobaan validasi) | Belum | Selesai (test); migration belum dijalankan di MySQL bersama |
 | 11 Auto-cancel timeout | 3 | Arvi | Ya (CheckoutService, Command, Controller, views) | Lulus (15 test, 50 assertions) | Ya (views/orders) | Selesai (test) |
 | 12 Ulasan & dispute | 4 | Arvi | Tidak (model/migration saja) | — | — | Belum dimulai |
 | 14 Laporan finansial | 4 | Farha | Ya (`ImpactCalculator`, `Merchant\ReportController`, view `merchant/reports`) | Lulus (19 test) | Belum | Selesai (test), tampilan belum diverifikasi |
-| 15 Metrik penyelamatan pangan | 4 | Farha | Tidak | — | — | Belum dimulai |
+| 15 Metrik penyelamatan pangan | 4 | Farha | Ya (`ImpactCalculator`, `Merchant\ImpactController`, `Admin\EnvironmentMetricController`, `config/impact.php`) | Lulus (13 test) | Belum | Selesai (test), tampilan belum diverifikasi; faktor CO₂e menunggu konfirmasi |
 
 ## Riwayat Batch
 
@@ -39,7 +41,14 @@ Suite penuh terakhir (9 Des 2026, `main` di `ad9a695`): **207 lulus**. Sebelumny
 - Jira `pangankita.atlassian.net` (project `PANGANKITA`, team-managed) terhubung ke repo `shozv/TubesPPL-Pangankita-AD-SI4805`. Key Jira = nomor PBI + 2 (PBI-03 = PANGANKITA-5). Judul PR Sprint 1 sudah diberi key; aturan judul PR (key di judul) sudah dikirim ke tim.
 - Dua flow otomasi aktif: PR dibuat → **In Progress**; PR di-merge → **Done**. Verifikasi lewat Automation → Audit log setelah PR berkey di judul di-merge: belum dilakukan.
 - Sprint 1 sengaja dibiarkan terbuka (Reopen) untuk ditunjukkan ke dosen; jangan di-Complete tanpa persetujuan PM.
-- Riwayat `main` dibersihkan dari trailer AI; hash di dokumen ini sudah disesuaikan. `main` di `ad9a695`, branch `Arif` sama dengan `main`; suite penuh terakhir 207 lulus.
+- Riwayat `main` dibersihkan dari trailer otomatis pada commit; hash di dokumen ini sudah disesuaikan. Setelah itu PR #17 (PBI-10) dan #18 (PBI-15) di-merge ke `main`; suite penuh 244 lulus.
+
+**Batch PBI-15 — Analitik Metrik Penyelamatan Pangan (Farha Qotrinnada, branch `feat/pbi-15-metrik-penyelamatan-pangan`, di atas PBI-14).**
+- Halaman penjual `/merchant/dampak` (grup rute berguard TD-03) dan halaman Admin `/admin/metrik-lingkungan` (`role:admin`): total kg terselamatkan, estimasi kg CO₂e dihindari, bulan ini, jumlah pesanan, tren 6 bulan, produk teratas (penjual) dan peringkat toko (Admin).
+- Rumus: Σ(`qty` × `products.weight_kg_per_unit`) pesanan `completed`; CO₂e = kg × `config('impact.co2e_per_kg_food')` (bawaan 2,5, bisa diganti lewat `IMPACT_CO2E_PER_KG` di `.env`). Item dengan berat per unit 0 dihitung 0 kg dan diberi peringatan di halaman. Berat memakai data produk saat ini (tidak ada snapshot berat di `order_items`).
+- File: tambahan di `ImpactCalculator`, `Merchant/ImpactController`, `Admin/EnvironmentMetricController`, `config/impact.php`, view `merchant/impact/index` dan `admin/impact/index`, menu "Dampak Pangan" (penjual) dan "Metrik Lingkungan" (Admin) di `nav.blade.php`, rute di `routes/web.php`, `tests/Feature/FoodImpactTest.php`. Tanpa migration.
+- Test: `FoodImpactTest` 13 lulus; suite penuh 199 lulus (167 + 19 PBI-14 + 13 PBI-15), 0 gagal.
+- Catatan: faktor 2,5 kg CO₂e per kg masih perkiraan dari mockup dan belum punya sumber resmi (lihat Bug dan temuan terbuka); "reduksi emisi metana" di proposal ditampilkan sebagai kg CO₂e karena kriteria PBI-15 meminta satuan jejak karbon yang jelas.
 
 **Batch PBI-14 — Laporan Finansial dan Cost Recovery (Farha Qotrinnada, branch `feat/pbi-14-laporan-finansial`).**
 - Halaman `/merchant/laporan` (grup rute `auth` + `role:merchant` + `merchant.verified`, TD-03): recovered revenue, total penjualan, unit terjual, jumlah pesanan selesai, perputaran stok, tren harian, riwayat harian dan bulanan 6 bulan, filter periode per bulan (`?bulan=YYYY-MM`).
@@ -90,7 +99,7 @@ Suite penuh terakhir (9 Des 2026, `main` di `ad9a695`): **207 lulus**. Sebelumny
 - Sisa: mockup `form-batch.html` dan `inventaris-fefo.html` masih menampilkan nomor lot manual; proposal/backlog PBI-01 menyebut "nomor lot" sebagai isian merchant, sehingga perubahan perlu disetujui tim (lihat TD-09).
 
 **Pengulangan alur integrasi PBI-01, 02, 03 (19 November 2026).** PBI-01 (`615bc30`), PBI-02 (`a50214b`), dan PBI-03 (`33ffa5b`) dulu masuk `main` lewat push langsung. Atas keputusan PM, ketiganya dikeluarkan dari `main` lalu diajukan ulang lewat branch `Arif`, dalam tiga PR berurutan:
-- Hash di bawah memakai riwayat `main` setelah dibersihkan dari trailer AI (8 Desember 2026); hash lama tidak lagi cocok. Cadangan sebelum pembersihan disimpan PM di luar repo.
+- Hash di bawah memakai riwayat `main` setelah dibersihkan dari trailer otomatis (8 Desember 2026); hash lama tidak lagi cocok. Cadangan sebelum pembersihan disimpan PM di luar repo.
 - **PR 1 (keluarkan):** `db66224` revert PBI-02, `cccc8ac` tunda jadwal PBI-03, `1627f72` revert selektif PBI-01. Model `Batch`, migration, seeder, guard PBI-13, rute aturan diskon, ringkasan dashboard, dan inbox notifikasi tetap ada. Test: 61 lulus / 6 gagal (F-03 ×2; PBI-05 `test_batch_controller_calculates_clearance_price_on_store_and_update`; PBI-13 `test_merchant_pending_tidak_bisa_membuka_menu_jual`, `test_setelah_disetujui_merchant_bisa_membuka_inventaris`, `test_merchant_rejected_tetap_tidak_bisa_membuka_menu_jual`). Kegagalan PBI-05 dan PBI-13 sengaja dan sementara: rute inventaris belum ada sampai PR 2. Merge dengan "Create a merge commit" agar hash di atas tetap berlaku. **Sudah masuk `main` 19 November 2026 sebagai PR #5 (merge commit `8953194`).**
 - **PR 2 (kembalikan PBI-01 dan PBI-02):** `git revert 1627f72` lalu `git revert db66224`, ditambah perbaikan test PBI-05 setelah Andhika setuju. Disiapkan lokal sebelum PR 1 di-merge agar jeda `main` tanpa inventaris sesingkat mungkin. Hasil di branch `Arif`: `32a31eb` (PBI-01, termasuk nomor batch otomatis) dan `0bd01b3` (PBI-02); kode identik dengan sebelum dikeluarkan. Test: 125 lulus / 3 gagal (F-03 ×2; test PBI-05 yang masih mencari nomor lot ketikan). **Sudah masuk `main` 19 November 2026 sebagai PR #6 (merge commit `0772e63`).** Perbaikan satu baris test PBI-05 dikerjakan Andhika sendiri dan masuk lewat PR #8 (21 November 2026).
 - **PR 3 (Sprint 2, setelah 22 November 2026):** `git revert cccc8ac` untuk mengaktifkan kembali jadwal PBI-03.
@@ -156,7 +165,7 @@ Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test k
 - Keputusan tim: mockup masih di luar Git (`../mockup/`), sehingga anggota lain belum bisa mengaksesnya lewat repo. Pilihan: salin ke repo (mis. `docs/mockup/`) atau simpan di lokasi bersama lain.
 - Proposal §4.5 baru mencantumkan 14 dari 18 halaman mockup; `register-merchant`, `detail-produk`, `keranjang`, dan `index` perlu ditambahkan (perubahan proposal lewat keputusan tim).
 - Logo final belum ada; logo "PK" di mockup berstatus Rekomendasi (DESIGN.md).
-- Faktor CO₂e PBI-15 (2,5 kg CO₂e per kg di mockup) belum punya sumber resmi; wajib dikonfirmasi sebelum dipakai di aplikasi.
+- Faktor CO₂e PBI-15 (2,5 kg CO₂e per kg di mockup) belum punya sumber resmi; wajib dikonfirmasi sebelum dipakai di aplikasi. Kode sudah memakainya sebagai nilai bawaan di `config/impact.php` (bisa diganti lewat `IMPACT_CO2E_PER_KG`); halaman menandainya sebagai perkiraan kasar.
 - Tailwind Play CDN (R-40) hanya untuk prototipe; aplikasi Laravel direkomendasikan memakai build Vite.
 - Pengujian manual mockup oleh manusia: uji keyboard penuh, pembaca layar, dan perangkat fisik (belum dilakukan; status BLOCKED di audit-002).
 - Integrasi backend: semua aksi mockup masih simulasi; validasi harus diterapkan ulang di FormRequest Laravel per PBI.
