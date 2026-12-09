@@ -9,11 +9,13 @@ use App\Http\Controllers\ClearanceCatalogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Merchant\BatchController;
 use App\Http\Controllers\Merchant\DiscountRuleController;
+use App\Http\Controllers\Merchant\HandoverController;
 use App\Http\Controllers\Merchant\ProductController;
 use App\Http\Controllers\Merchant\ReportController;
 use App\Http\Controllers\MerchantRegistrationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderHandoverController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -59,6 +61,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/pesanan/{order}/batal', [OrderController::class, 'cancel'])->name('orders.cancel');
 });
 
+// PBI-10 — Kode serah terima QR/OTP sisi pembeli
+Route::middleware('auth')->group(function () {
+    Route::get('/pesanan/{order}/kode-serah-terima', [OrderHandoverController::class, 'show'])->name('orders.handover.show');
+    Route::post('/pesanan/{order}/kode-serah-terima', [OrderHandoverController::class, 'issue'])->name('orders.handover.issue');
+});
+
 // PBI-01 — Pengelolaan data batch dan masa simpan (menu Produk + Inventaris).
 Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant', 'merchant.verified'])->group(function () {
     Route::get('/produk', [ProductController::class, 'index'])->name('products.index');
@@ -76,6 +84,12 @@ Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant
         ->parameters(['aturan-diskon' => 'discountRule'])
         ->names('discount-rules')
         ->except(['create', 'show', 'edit']);
+
+    // PBI-10 — Daftar pesanan siap ambil dan validasi serah terima QR/OTP
+    Route::get('/serah-terima', [HandoverController::class, 'index'])->name('handover.index');
+    Route::post('/serah-terima/validasi', [HandoverController::class, 'verify'])
+        ->name('handover.verify')
+        ->middleware('throttle:10,1');
 });
 
 // PBI-13 — Admin memverifikasi legalitas mitra toko.
