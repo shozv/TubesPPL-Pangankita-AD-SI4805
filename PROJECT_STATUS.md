@@ -1,6 +1,6 @@
 # Status Proyek PanganKita
 
-Sumber status bersama tim. Terakhir diperbarui: 26 November 2026, setelah implementasi PBI-08 (Keranjang Multi-Item dan Checkout). Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
+Sumber status bersama tim. Terakhir diperbarui: 9 Desember 2026, setelah integrasi Jira–GitHub dan pembersihan riwayat repo. Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
 
 Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual** = diverifikasi di browser dan dibanding mockup (proposal asli dan mockup tidak ada di repo, jadi kesesuaian mockup belum dapat dinilai); **Selesai** = kriteria penerimaan terpenuhi berdasarkan test.
 
@@ -12,7 +12,7 @@ Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual*
 | 3 | 08, 09, 10, 11 | PBI-11 selesai lebih awal (PR #7); PBI-08 selesai (keranjang & checkout, 15 test lulus setelah perbaikan review PR #12); 09 dan 10 belum dimulai |
 | 4 | 12, 14, 15 | Belum dimulai (hanya model/migration review dan dispute) |
 
-Suite penuh terakhir (4 Des 2026, branch `aqil` setelah perbaikan review PR #12): **182 lulus, 0 gagal** (747 assertion).
+Suite penuh terakhir (9 Des 2026, `main` di `ad9a695`): **207 lulus**. Sebelumnya 4 Des 2026: 182 lulus, 0 gagal (747 assertion).
 
 ## Status per PBI
 | PBI | Sprint | Pemilik | Implementasi | Test | Visual | Status |
@@ -34,6 +34,12 @@ Suite penuh terakhir (4 Des 2026, branch `aqil` setelah perbaikan review PR #12)
 | 15 Metrik penyelamatan pangan | 4 | Farha | Tidak | — | — | Belum dimulai |
 
 ## Riwayat Batch
+
+**Integrasi Jira–GitHub dan pembersihan riwayat (8–9 Desember 2026, PM).**
+- Jira `pangankita.atlassian.net` (project `PANGANKITA`, team-managed) terhubung ke repo `shozv/TubesPPL-Pangankita-AD-SI4805`. Key Jira = nomor PBI + 2 (PBI-03 = PANGANKITA-5). Judul PR Sprint 1 sudah diberi key; aturan judul PR (key di judul) sudah dikirim ke tim.
+- Dua flow otomasi aktif: PR dibuat → **In Progress**; PR di-merge → **Done**. Verifikasi lewat Automation → Audit log setelah PR berkey di judul di-merge: belum dilakukan.
+- Sprint 1 sengaja dibiarkan terbuka (Reopen) untuk ditunjukkan ke dosen; jangan di-Complete tanpa persetujuan PM.
+- Riwayat `main` dibersihkan dari trailer AI; hash di dokumen ini sudah disesuaikan. `main` di `ad9a695`, branch `Arif` sama dengan `main`; suite penuh terakhir 207 lulus.
 
 **Batch PBI-14 — Laporan Finansial dan Cost Recovery (Farha Qotrinnada, branch `feat/pbi-14-laporan-finansial`).**
 - Halaman `/merchant/laporan` (grup rute `auth` + `role:merchant` + `merchant.verified`, TD-03): recovered revenue, total penjualan, unit terjual, jumlah pesanan selesai, perputaran stok, tren harian, riwayat harian dan bulanan 6 bulan, filter periode per bulan (`?bulan=YYYY-MM`).
@@ -84,9 +90,10 @@ Suite penuh terakhir (4 Des 2026, branch `aqil` setelah perbaikan review PR #12)
 - Sisa: mockup `form-batch.html` dan `inventaris-fefo.html` masih menampilkan nomor lot manual; proposal/backlog PBI-01 menyebut "nomor lot" sebagai isian merchant, sehingga perubahan perlu disetujui tim (lihat TD-09).
 
 **Pengulangan alur integrasi PBI-01, 02, 03 (19 November 2026).** PBI-01 (`615bc30`), PBI-02 (`a50214b`), dan PBI-03 (`33ffa5b`) dulu masuk `main` lewat push langsung. Atas keputusan PM, ketiganya dikeluarkan dari `main` lalu diajukan ulang lewat branch `Arif`, dalam tiga PR berurutan:
-- **PR 1 (keluarkan):** `9237152` revert PBI-02, `e008c0e` tunda jadwal PBI-03, `11fa606` revert selektif PBI-01. Model `Batch`, migration, seeder, guard PBI-13, rute aturan diskon, ringkasan dashboard, dan inbox notifikasi tetap ada. Test: 61 lulus / 6 gagal (F-03 ×2; PBI-05 `test_batch_controller_calculates_clearance_price_on_store_and_update`; PBI-13 `test_merchant_pending_tidak_bisa_membuka_menu_jual`, `test_setelah_disetujui_merchant_bisa_membuka_inventaris`, `test_merchant_rejected_tetap_tidak_bisa_membuka_menu_jual`). Kegagalan PBI-05 dan PBI-13 sengaja dan sementara: rute inventaris belum ada sampai PR 2. Merge dengan "Create a merge commit" agar hash di atas tetap berlaku. **Sudah masuk `main` 19 November 2026 sebagai PR #5 (merge commit `ee1b2a2`).**
-- **PR 2 (kembalikan PBI-01 dan PBI-02):** `git revert 11fa606` lalu `git revert 9237152`, ditambah perbaikan test PBI-05 setelah Andhika setuju. Disiapkan lokal sebelum PR 1 di-merge agar jeda `main` tanpa inventaris sesingkat mungkin. Hasil di branch `Arif`: `abd0db8` (PBI-01, termasuk nomor batch otomatis) dan `796eff2` (PBI-02); kode identik dengan sebelum dikeluarkan. Test: 125 lulus / 3 gagal (F-03 ×2; test PBI-05 yang masih mencari nomor lot ketikan). **Sudah masuk `main` 19 November 2026 sebagai PR #6 (merge commit `04f49d0`).** Perbaikan satu baris test PBI-05 dikerjakan Andhika sendiri dan masuk lewat PR #8 (21 November 2026).
-- **PR 3 (Sprint 2, setelah 22 November 2026):** `git revert e008c0e` untuk mengaktifkan kembali jadwal PBI-03.
+- Hash di bawah memakai riwayat `main` setelah dibersihkan dari trailer AI (8 Desember 2026); hash lama tidak lagi cocok. Cadangan sebelum pembersihan disimpan PM di luar repo.
+- **PR 1 (keluarkan):** `db66224` revert PBI-02, `cccc8ac` tunda jadwal PBI-03, `1627f72` revert selektif PBI-01. Model `Batch`, migration, seeder, guard PBI-13, rute aturan diskon, ringkasan dashboard, dan inbox notifikasi tetap ada. Test: 61 lulus / 6 gagal (F-03 ×2; PBI-05 `test_batch_controller_calculates_clearance_price_on_store_and_update`; PBI-13 `test_merchant_pending_tidak_bisa_membuka_menu_jual`, `test_setelah_disetujui_merchant_bisa_membuka_inventaris`, `test_merchant_rejected_tetap_tidak_bisa_membuka_menu_jual`). Kegagalan PBI-05 dan PBI-13 sengaja dan sementara: rute inventaris belum ada sampai PR 2. Merge dengan "Create a merge commit" agar hash di atas tetap berlaku. **Sudah masuk `main` 19 November 2026 sebagai PR #5 (merge commit `8953194`).**
+- **PR 2 (kembalikan PBI-01 dan PBI-02):** `git revert 1627f72` lalu `git revert db66224`, ditambah perbaikan test PBI-05 setelah Andhika setuju. Disiapkan lokal sebelum PR 1 di-merge agar jeda `main` tanpa inventaris sesingkat mungkin. Hasil di branch `Arif`: `32a31eb` (PBI-01, termasuk nomor batch otomatis) dan `0bd01b3` (PBI-02); kode identik dengan sebelum dikeluarkan. Test: 125 lulus / 3 gagal (F-03 ×2; test PBI-05 yang masih mencari nomor lot ketikan). **Sudah masuk `main` 19 November 2026 sebagai PR #6 (merge commit `0772e63`).** Perbaikan satu baris test PBI-05 dikerjakan Andhika sendiri dan masuk lewat PR #8 (21 November 2026).
+- **PR 3 (Sprint 2, setelah 22 November 2026):** `git revert cccc8ac` untuk mengaktifkan kembali jadwal PBI-03.
 
 **Pendaftaran pembeli — fondasi autentikasi multi-peran Sprint 1 (22 November 2026, branch `Arif`).** UC-01 di proposal dan PRD (Autentikasi multi-peran) mewajibkan registrasi untuk merchant, pembeli, dan admin; sebelumnya hanya merchant yang bisa mendaftar, sehingga akun pembeli hanya bisa dibuat lewat seeder.
 - Baru: `BuyerRegistrationController`, `RegisterBuyerRequest`, view `auth/register-buyer.blade.php` (gaya sama dengan daftar merchant), rute `GET/POST /daftar` (`buyer.register`, hanya tamu, POST dibatasi `throttle:10,1`). Peran selalu `buyer` dari server; isian `role` di request diabaikan. Setelah daftar, pembeli langsung masuk (sesi diganti) dan diarahkan ke dashboard. Tidak ada migration baru (kolom `role` default `buyer` dan `phone` sudah ada).
