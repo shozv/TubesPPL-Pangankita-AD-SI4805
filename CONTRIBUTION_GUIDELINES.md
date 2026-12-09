@@ -9,7 +9,7 @@ Berlaku untuk seluruh anggota tim dan AI assistant. Standar kode ada di [DEVELOP
 
 ## Commit
 - Pola riwayat repo: `PBI-XX judul singkat` (mis. `PBI-07 Pencarian, filter diskon, dan sortir toko terdekat`). Lintas PBI: `PBI-04/05 ...`. Non-PBI: `fix:`, `docs:`, `chore:` diikuti ringkasan.
-- Commit kecil dan bermakna; satu tujuan per commit. Commit yang dibantu AI mencantumkan trailer co-author sesuai alat yang dipakai.
+- Commit kecil dan bermakna; satu tujuan per commit. Jangan menambahkan trailer `Co-Authored-By` AI di commit atau baris "Generated with ..." di PR; author commit adalah anggota yang mengerjakan. Pemakaian AI dicatat di spreadsheet AI Agent kelompok, bukan di riwayat Git.
 - Jangan commit atau push tanpa sepengetahuan penulis perubahan. AI assistant hanya commit atas persetujuan penggunanya.
 
 ## Pull Request
