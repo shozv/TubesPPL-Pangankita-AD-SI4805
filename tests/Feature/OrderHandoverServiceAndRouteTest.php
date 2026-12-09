@@ -455,4 +455,21 @@ class OrderHandoverServiceAndRouteTest extends TestCase
         $response->assertOk()
             ->assertJsonMissing(['pickup_code' => $order->pickup_code]);
     }
+
+    public function test_validasi_serah_terima_dibatasi_rate_limiter_dan_mengembalikan_429(): void
+    {
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $this->actingAs($this->merchantUser)
+                ->postJson(route('merchant.handover.verify'), [
+                    'pickup_code' => '00000' . $attempt,
+                ])
+                ->assertStatus(422);
+        }
+
+        $this->actingAs($this->merchantUser)
+            ->postJson(route('merchant.handover.verify'), [
+                'pickup_code' => '999999',
+            ])
+            ->assertStatus(429);
+    }
 }

@@ -87,7 +87,9 @@ Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant
 
     // PBI-10 — Daftar pesanan siap ambil dan validasi serah terima QR/OTP
     Route::get('/serah-terima', [HandoverController::class, 'index'])->name('handover.index');
-    Route::post('/serah-terima/validasi', [HandoverController::class, 'verify'])->name('handover.verify');
+    Route::post('/serah-terima/validasi', [HandoverController::class, 'verify'])
+        ->name('handover.verify')
+        ->middleware('throttle:10,1');
 });
 
 // PBI-13 — Admin memverifikasi legalitas mitra toko.
