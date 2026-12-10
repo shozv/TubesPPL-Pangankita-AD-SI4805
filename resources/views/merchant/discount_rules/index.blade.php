@@ -175,10 +175,17 @@
                 </p>
                 <div class="mt-3 grid gap-3 sm:grid-cols-3">
                     @foreach($defaultRules as $default)
-                        <div class="rounded-lg border border-amber-200 bg-white p-3.5 text-xs shadow-xs">
-                            <span class="status-chip bg-amber-100 text-amber-900 text-[10px] mb-1">Tier {{ $loop->iteration }}</span>
-                            <p class="font-bold text-slate-800 text-sm">Sisa {{ $default['min_days'] }} – {{ $default['max_days'] }} Hari</p>
-                            <p class="mt-1 text-emerald-700 font-extrabold text-base">Diskon {{ $default['discount_pct'] }}%</p>
+                        <div class="rounded-lg border border-amber-200 bg-white p-3.5 text-xs shadow-xs flex flex-col justify-between gap-2">
+                            <div>
+                                <span class="status-chip bg-amber-100 text-amber-900 text-[10px] mb-1">Tier {{ $loop->iteration }}</span>
+                                <p class="font-bold text-slate-800 text-sm">Sisa {{ $default['min_days'] }} – {{ $default['max_days'] }} Hari</p>
+                                <p class="mt-1 text-emerald-700 font-extrabold text-base">Diskon {{ $default['discount_pct'] }}%</p>
+                            </div>
+                            <button type="button"
+                                onclick="applyPresetRule({{ $default['min_days'] }}, {{ $default['max_days'] }}, {{ $default['discount_pct'] }})"
+                                class="w-full rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 transition-colors">
+                                Gunakan ke Form
+                            </button>
                         </div>
                     @endforeach
                 </div>
@@ -294,5 +301,20 @@
         document.getElementById(id)?.addEventListener('input', updatePriceSimulation);
     });
     updatePriceSimulation();
+
+    function applyPresetRule(minDays, maxDays, discountPct) {
+        const minInput = document.getElementById('min_days');
+        const maxInput = document.getElementById('max_days');
+        const pctInput = document.getElementById('discount_pct');
+        const floorInput = document.getElementById('min_price_floor');
+
+        if (minInput) minInput.value = minDays;
+        if (maxInput) maxInput.value = maxDays;
+        if (pctInput) pctInput.value = discountPct;
+
+        updatePriceSimulation();
+        minInput?.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        floorInput?.focus();
+    }
 </script>
 @endsection
