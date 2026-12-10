@@ -102,7 +102,7 @@
                             </td>
                             <td class="px-4 py-3">
                                 <span class="status-chip bg-emerald-100 text-emerald-800 text-xs font-bold">
-                                    Diskon {{ number_format($rule->discount_pct, 0) }}%
+                                    Diskon {{ rtrim(rtrim(number_format((float) $rule->discount_pct, 1, '.', ''), '0'), '.') }}%
                                 </span>
                             </td>
                             <td class="px-4 py-3 text-slate-600">
@@ -122,7 +122,7 @@
                             </td>
                             <td class="px-4 py-3 text-right space-x-2">
                                 {{-- Tombol Modal Edit --}}
-                                <button type="button" onclick="openEditModal({{ $rule->id }}, {{ $rule->min_days }}, {{ $rule->max_days }}, {{ $rule->discount_pct }}, '{{ $rule->min_price_floor }}')"
+                                <button type="button" onclick="openEditModal({{ $rule->id }}, {{ $rule->min_days }}, {{ $rule->max_days }}, {{ $rule->discount_pct }}, '{{ $rule->min_price_floor }}', {{ $rule->is_active ? 'true' : 'false' }})"
                                     class="rounded px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 transition">
                                     Ubah
                                 </button>
@@ -205,6 +205,12 @@
                 <input type="number" id="modal-floor" name="min_price_floor" min="0" placeholder="Kosongkan jika tanpa batas"
                     class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
             </div>
+            <div class="flex items-center gap-2 pt-1">
+                <input type="hidden" name="is_active" value="0">
+                <input type="checkbox" id="modal-is-active" name="is_active" value="1"
+                    class="size-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-500">
+                <label for="modal-is-active" class="text-xs font-medium text-slate-700">Aktifkan aturan diskon ini</label>
+            </div>
             <div class="mt-5 flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button type="button" onclick="closeEditModal()" class="rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
                     Batal
@@ -218,18 +224,31 @@
 </div>
 
 <script>
-    function openEditModal(id, minDays, maxDays, discount, floor) {
+    function openEditModal(id, minDays, maxDays, discount, floor, isActive = true) {
         const form = document.getElementById('edit-rule-form');
         form.action = `/merchant/aturan-diskon/${id}`;
         document.getElementById('modal-min-days').value = minDays;
         document.getElementById('modal-max-days').value = maxDays;
         document.getElementById('modal-discount').value = discount;
         document.getElementById('modal-floor').value = floor || '';
+        document.getElementById('modal-is-active').checked = Boolean(isActive);
         document.getElementById('edit-rule-modal').classList.remove('hidden');
     }
 
     function closeEditModal() {
         document.getElementById('edit-rule-modal').classList.add('hidden');
     }
+
+    document.getElementById('edit-rule-modal')?.addEventListener('click', function (e) {
+        if (e.target === this) {
+            closeEditModal();
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closeEditModal();
+        }
+    });
 </script>
 @endsection
