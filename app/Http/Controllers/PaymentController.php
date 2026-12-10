@@ -91,4 +91,43 @@ class PaymentController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Simulasi pembayaran sukses lokal untuk demonstrasi & pengujian (mockup pembayaran.html).
+     */
+    public function simulateSuccess(Request $request, Order $order): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($order->user_id === $user->id || $user->isAdmin(), 403);
+
+        if ($order->isPaid()) {
+            return redirect()->route('orders.show', $order)->with('status', 'Pesanan sudah lunas.');
+        }
+
+        if ($order->isCancelled()) {
+            return redirect()->route('orders.show', $order)
+                ->with('error', 'Pesanan sudah dibatalkan sehingga tidak dapat disimulasikan lunas.');
+        }
+
+        $grossAmount = (string) (int) round($order->totalAmount());
+        $statusCode = '200';
+        $orderId = (string) $order->id;
+
+        $signature = $this->paymentService->generateSignature($orderId, $statusCode, $grossAmount);
+
+        $payload = [
+            'order_id'           => $orderId,
+            'status_code'        => $statusCode,
+            'gross_amount'       => $grossAmount,
+            'signature_key'      => $signature,
+            'transaction_status' => 'settlement',
+            'payment_type'       => $request->input('method', 'qris'),
+            'transaction_id'     => 'SIM-' . strtoupper(bin2hex(random_bytes(4))),
+        ];
+
+        $this->paymentService->handleWebhookNotification($payload);
+
+        return redirect()->route('orders.show', $order)
+            ->with('status', 'Simulasi pembayaran sukses! Status pesanan kini lunas dan kode serah terima telah terbit.');
+    }
 }
