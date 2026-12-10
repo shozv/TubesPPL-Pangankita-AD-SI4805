@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'midtrans' => [
+        'server_key'    => env('MIDTRANS_SERVER_KEY', 'SB-Mid-server-TESTKEY123456789'),
+        'client_key'    => env('MIDTRANS_CLIENT_KEY', 'SB-Mid-client-TESTKEY123456789'),
+        'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
+    ],
+
 ];

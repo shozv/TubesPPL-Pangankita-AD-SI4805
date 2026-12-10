@@ -15,6 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->validateCsrfTokens(except: [
+            'webhooks/*',
+            'api/webhooks/*',
+        ]);
+
         $middleware->alias([
             'role' => CheckRole::class,
             'merchant.verified' => EnsureMerchantVerified::class,
