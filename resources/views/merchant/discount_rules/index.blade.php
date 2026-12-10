@@ -71,6 +71,20 @@
                 </button>
             </div>
         </form>
+
+        {{-- Preview Simulasi Harga Real-Time --}}
+        <div class="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-center gap-2 text-xs text-slate-600">
+                <label for="sim-normal-price" class="font-medium text-slate-700 shrink-0">Simulasi Harga Normal (Rp):</label>
+                <input type="number" id="sim-normal-price" min="0" step="500" value="20000"
+                    class="w-28 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="text-slate-500">Estimasi Harga Clearance:</span>
+                <span id="sim-final-price" class="text-sm font-extrabold text-emerald-700">Rp6.000</span>
+                <span id="sim-floor-badge" class="hidden status-chip bg-amber-100 text-amber-800 text-[11px] font-semibold">Ditahan Floor</span>
+            </div>
+        </div>
     </section>
 
     {{-- Tabel Aturan Toko --}}
@@ -250,5 +264,35 @@
             closeEditModal();
         }
     });
+
+    function updatePriceSimulation() {
+        const normalInput = document.getElementById('sim-normal-price');
+        const discountInput = document.getElementById('discount_pct');
+        const floorInput = document.getElementById('min_price_floor');
+        const outputEl = document.getElementById('sim-final-price');
+        const badgeEl = document.getElementById('sim-floor-badge');
+
+        if (!normalInput || !discountInput || !outputEl) return;
+
+        const normalPrice = Math.max(0, parseFloat(normalInput.value) || 0);
+        const pct = Math.min(100, Math.max(0, parseFloat(discountInput.value) || 0));
+        const floorPrice = parseFloat(floorInput?.value);
+
+        let finalPrice = normalPrice * (1 - pct / 100);
+        let floorApplied = false;
+
+        if (!isNaN(floorPrice) && floorPrice > 0 && finalPrice < floorPrice) {
+            finalPrice = Math.min(normalPrice, floorPrice);
+            floorApplied = true;
+        }
+
+        outputEl.textContent = 'Rp' + Math.round(finalPrice).toLocaleString('id-ID');
+        badgeEl?.classList.toggle('hidden', !floorApplied);
+    }
+
+    ['sim-normal-price', 'discount_pct', 'min_price_floor'].forEach(function (id) {
+        document.getElementById(id)?.addEventListener('input', updatePriceSimulation);
+    });
+    updatePriceSimulation();
 </script>
 @endsection
