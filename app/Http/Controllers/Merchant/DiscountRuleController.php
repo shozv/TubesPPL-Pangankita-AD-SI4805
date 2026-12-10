@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Merchant;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDiscountRuleRequest;
+use App\Models\Batch;
 use App\Models\DiscountRule;
 use App\Services\DiscountEngine;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +35,7 @@ class DiscountRuleController extends Controller
     /**
      * Menyimpan aturan diskon baru untuk merchant.
      */
-    public function store(StoreDiscountRuleRequest $request): RedirectResponse
+    public function store(StoreDiscountRuleRequest $request, DiscountEngine $engine): RedirectResponse
     {
         $merchant = $request->user()->merchant;
         if (! $merchant) {
@@ -49,14 +50,16 @@ class DiscountRuleController extends Controller
             'is_active' => $request->boolean('is_active', true),
         ]);
 
+        $this->recalculateMerchantBatches($merchant->id, $engine);
+
         return redirect()->route('merchant.discount-rules.index')
-            ->with('success', 'Aturan dynamic pricing bertingkat berhasil disimpan.');
+            ->with('success', 'Aturan dynamic pricing bertingkat berhasil disimpan dan harga batch diperbarui.');
     }
 
     /**
      * Memperbarui aturan diskon yang sudah ada.
      */
-    public function update(StoreDiscountRuleRequest $request, DiscountRule $discountRule): RedirectResponse
+    public function update(StoreDiscountRuleRequest $request, DiscountRule $discountRule, DiscountEngine $engine): RedirectResponse
     {
         $this->authorizeOwner($request, $discountRule);
 
@@ -68,20 +71,43 @@ class DiscountRuleController extends Controller
             'is_active' => $request->boolean('is_active', true),
         ]);
 
+        $this->recalculateMerchantBatches($discountRule->merchant_id, $engine);
+
         return redirect()->route('merchant.discount-rules.index')
-            ->with('success', 'Aturan diskon berhasil diperbarui.');
+            ->with('success', 'Aturan diskon berhasil diperbarui dan harga batch disesuaikan.');
     }
 
     /**
      * Menghapus aturan diskon.
      */
-    public function destroy(Request $request, DiscountRule $discountRule): RedirectResponse
+    public function destroy(Request $request, DiscountRule $discountRule, DiscountEngine $engine): RedirectResponse
     {
         $this->authorizeOwner($request, $discountRule);
+        $merchantId = $discountRule->merchant_id;
         $discountRule->delete();
 
+        $this->recalculateMerchantBatches($merchantId, $engine);
+
         return redirect()->route('merchant.discount-rules.index')
-            ->with('success', 'Aturan diskon berhasil dihapus.');
+            ->with('success', 'Aturan diskon berhasil dihapus dan harga batch dievaluasi ulang.');
+    }
+
+    /**
+     * Evaluasi ulang batch aktif milik merchant dan bersihkan cache katalog saat aturan berubah.
+     */
+    private function recalculateMerchantBatches(int $merchantId, DiscountEngine $engine): void
+    {
+        Batch::query()
+            ->with('product.merchant.discountRules')
+            ->whereHas('product', fn ($q) => $q->where('merchant_id', $merchantId))
+            ->whereNotIn('status', [Batch::STATUS_EXPIRED, Batch::STATUS_SOLD, Batch::STATUS_WASTED])
+            ->chunkById(100, function ($batches) use ($engine) {
+                foreach ($batches as $batch) {
+                    $engine->evaluateBatch($batch);
+                }
+            });
+
+        $engine->flushCatalogCache();
     }
 
     /**
