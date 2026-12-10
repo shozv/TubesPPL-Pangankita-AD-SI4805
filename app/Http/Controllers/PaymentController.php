@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Services\PaymentService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class PaymentController extends Controller
@@ -48,5 +50,45 @@ class PaymentController extends Controller
             'instruction' => $instruction,
             'method'      => $method,
         ]);
+    }
+
+    /**
+     * Endpoint Webhook Server-to-Server dari Payment Gateway (Midtrans/Xendit).
+     * Dikecualikan dari CSRF token (SKF-09).
+     */
+    public function webhook(Request $request): JsonResponse
+    {
+        $payload = $request->all();
+
+        Log::info('PBI-09: Incoming webhook notification', [
+            'payload' => $payload,
+        ]);
+
+        try {
+            $result = $this->paymentService->handleWebhookNotification($payload);
+
+            return response()->json([
+                'success' => true,
+                'message' => $result['message'] ?? 'Webhook processed successfully.',
+                'status'  => $result['status'] ?? 'ok',
+            ], 200);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 400);
+        } catch (\RuntimeException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 404);
+        } catch (\Throwable $e) {
+            Log::error('PBI-09: Unhandled webhook exception: ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Internal server error processing webhook.',
+            ], 500);
+        }
     }
 }
