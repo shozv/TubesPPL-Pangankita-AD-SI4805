@@ -124,6 +124,11 @@ class Order extends Model
         return $this->status === self::STATUS_CANCELLED;
     }
 
+    public function isDisputed(): bool
+    {
+        return $this->status === self::STATUS_DISPUTED;
+    }
+
     /**
      * Cek apakah pesanan pending_payment sudah melewati batas waktu pembayaran.
      */

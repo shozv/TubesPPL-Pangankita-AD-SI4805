@@ -69,6 +69,24 @@ class User extends Authenticatable
         return $this->hasMany(Notification::class);
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function disputes(): HasMany
+    {
+        return $this->hasMany(Dispute::class);
+    }
+
+    /**
+     * Sengketa/dispute yang diputuskan oleh admin ini (PBI-12).
+     */
+    public function resolvedDisputes(): HasMany
+    {
+        return $this->hasMany(Dispute::class, 'resolved_by');
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
