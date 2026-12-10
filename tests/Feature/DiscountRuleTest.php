@@ -387,5 +387,47 @@ class DiscountRuleTest extends TestCase
             ])
             ->assertForbidden();
     }
+
+    /** 13. Menyimpan atau mengubah aturan diskon otomatis mengevaluasi ulang harga batch aktif merchant */
+    public function test_storing_and_updating_discount_rule_recalculates_merchant_batches(): void
+    {
+        [$user, $merchant] = $this->createMerchant();
+        $product = $this->createProduct($merchant);
+
+        $batch = Batch::create([
+            'product_id' => $product->id,
+            'lot_number' => 'LOT-RECALC-01',
+            'qty_available' => 10,
+            'cost_price' => 5000,
+            'normal_price' => 20000,
+            'expiry_date' => Carbon::today()->addDays(2),
+            'status' => Batch::STATUS_NORMAL,
+        ]);
+
+        // Simpan aturan baru (0-3 hari diskon 40%) -> harga clearance harus langsung Rp12.000
+        $this->actingAs($user)->post(route('merchant.discount-rules.store'), [
+            'min_days' => 0,
+            'max_days' => 3,
+            'discount_pct' => 40,
+            'is_active' => true,
+        ])->assertRedirect(route('merchant.discount-rules.index'));
+
+        $batch->refresh();
+        $this->assertSame(Batch::STATUS_CLEARANCE, $batch->status);
+        $this->assertEquals(12000, (float) $batch->clearance_price);
+
+        $rule = DiscountRule::where('merchant_id', $merchant->id)->firstOrFail();
+
+        // Ubah diskon menjadi 60% -> harga clearance langsung turun ke Rp8.000
+        $this->actingAs($user)->put(route('merchant.discount-rules.update', $rule), [
+            'min_days' => 0,
+            'max_days' => 3,
+            'discount_pct' => 60,
+            'is_active' => true,
+        ])->assertRedirect(route('merchant.discount-rules.index'));
+
+        $batch->refresh();
+        $this->assertEquals(8000, (float) $batch->clearance_price);
+    }
 }
 
