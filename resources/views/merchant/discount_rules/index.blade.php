@@ -110,9 +110,22 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($rules as $rule)
+                        @php
+                            $hasOverlap = $rule->is_active && $rules->contains(function ($other) use ($rule) {
+                                return $other->id !== $rule->id
+                                    && $other->is_active
+                                    && $rule->min_days <= $other->max_days
+                                    && $rule->max_days >= $other->min_days;
+                            });
+                        @endphp
                         <tr class="hover:bg-slate-50 transition-colors">
                             <td class="px-4 py-3 font-semibold text-slate-900">
                                 Sisa {{ $rule->min_days }} s/d {{ $rule->max_days }} Hari Menuju Kedaluwarsa
+                                @if($hasOverlap)
+                                    <span class="mt-1 inline-flex items-center rounded bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 border border-amber-200">
+                                        Rentang tumpang tindih — sistem pilih diskon terbesar
+                                    </span>
+                                @endif
                             </td>
                             <td class="px-4 py-3">
                                 <span class="status-chip bg-emerald-100 text-emerald-800 text-xs font-bold">
