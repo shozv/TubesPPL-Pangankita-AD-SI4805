@@ -15,6 +15,7 @@ use App\Http\Controllers\Merchant\ReportController;
 use App\Http\Controllers\MerchantRegistrationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderDisputeController;
 use App\Http\Controllers\OrderHandoverController;
 use App\Http\Controllers\OrderReviewController;
 use Illuminate\Support\Facades\Route;
@@ -68,9 +69,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/pesanan/{order}/kode-serah-terima', [OrderHandoverController::class, 'issue'])->name('orders.handover.issue');
 });
 
-// PBI-12 — Penyimpanan ulasan pembeli untuk pesanan selesai
+// PBI-12 — Penyimpanan ulasan dan pengajuan dispute pembeli untuk pesanan selesai
 Route::middleware(['auth', 'role:buyer'])->group(function () {
     Route::post('/pesanan/{order}/ulasan', [OrderReviewController::class, 'store'])->name('orders.review.store');
+    Route::post('/pesanan/{order}/dispute', [OrderDisputeController::class, 'store'])->name('orders.dispute.store');
 });
 
 // PBI-01 — Pengelolaan data batch dan masa simpan (menu Produk + Inventaris).
