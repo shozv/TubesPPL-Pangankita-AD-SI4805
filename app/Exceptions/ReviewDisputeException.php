@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Exceptions;
+
+use App\Models\Order;
+use RuntimeException;
+
+/**
+ * Exception bisnis untuk validasi kelayakan ulasan dan pengajuan dispute (PBI-12 / SKF-15).
+ */
+class ReviewDisputeException extends RuntimeException
+{
+    public const NOT_ORDER_OWNER = 'NOT_ORDER_OWNER';
+
+    public const ORDER_NOT_COMPLETED = 'ORDER_NOT_COMPLETED';
+
+    public const REVIEW_ALREADY_EXISTS = 'REVIEW_ALREADY_EXISTS';
+
+    public const DISPUTE_ALREADY_EXISTS = 'DISPUTE_ALREADY_EXISTS';
+
+    public function __construct(
+        string $message,
+        protected string $errorCode,
+        protected int $statusCode = 422
+    ) {
+        parent::__construct($message);
+    }
+
+    public function errorCode(): string
+    {
+        return $this->errorCode;
+    }
+
+    public function statusCode(): int
+    {
+        return $this->statusCode;
+    }
+
+    public static function notOrderOwner(): self
+    {
+        return new self(
+            'Anda tidak memiliki hak akses untuk memproses pesanan ini.',
+            self::NOT_ORDER_OWNER,
+            403
+        );
+    }
+
+    public static function orderNotCompletedForReview(string $currentStatus): self
+    {
+        $label = self::statusLabel($currentStatus);
+
+        return new self(
+            "Ulasan hanya dapat dikirim untuk pesanan yang sudah selesai (status saat ini: {$label}).",
+            self::ORDER_NOT_COMPLETED,
+            422
+        );
+    }
+
+    public static function orderNotCompletedForDispute(string $currentStatus): self
+    {
+        $label = self::statusLabel($currentStatus);
+
+        return new self(
+            "Pengajuan dispute hanya dapat dilakukan untuk pesanan yang sudah selesai (status saat ini: {$label}).",
+            self::ORDER_NOT_COMPLETED,
+            422
+        );
+    }
+
+    public static function reviewAlreadyExists(): self
+    {
+        return new self(
+            'Pesanan ini sudah memiliki ulasan. Setiap pesanan hanya dapat diulas satu kali.',
+            self::REVIEW_ALREADY_EXISTS,
+            422
+        );
+    }
+
+    public static function disputeAlreadyExists(): self
+    {
+        return new self(
+            'Pesanan ini sudah memiliki pengajuan dispute. Setiap pesanan hanya dapat diajukan dispute satu kali.',
+            self::DISPUTE_ALREADY_EXISTS,
+            422
+        );
+    }
+
+    private static function statusLabel(string $status): string
+    {
+        return match ($status) {
+            Order::STATUS_PENDING_PAYMENT => 'menunggu pembayaran (pending_payment)',
+            Order::STATUS_PAID => 'sudah dibayar (paid)',
+            Order::STATUS_COMPLETED => 'selesai (completed)',
+            Order::STATUS_CANCELLED => 'dibatalkan (cancelled)',
+            Order::STATUS_DISPUTED => 'dalam sengketa (disputed)',
+            default => $status,
+        };
+    }
+}

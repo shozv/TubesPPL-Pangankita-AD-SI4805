@@ -215,6 +215,41 @@ class Order extends Model
         return $this->isCompleted() && $this->completed_at !== null;
     }
 
+    // ── Helper ulasan & dispute (PBI-12) ─────────────────────────────────────
+
+    public function isOwnedBy(User $user): bool
+    {
+        return (int) $this->user_id === (int) $user->id;
+    }
+
+    public function hasReview(): bool
+    {
+        return $this->relationLoaded('review')
+            ? $this->getRelation('review') !== null
+            : $this->review()->exists();
+    }
+
+    public function hasDispute(): bool
+    {
+        return $this->relationLoaded('dispute')
+            ? $this->getRelation('dispute') !== null
+            : $this->dispute()->exists();
+    }
+
+    public function canBeReviewedBy(User $user): bool
+    {
+        return $this->isOwnedBy($user)
+            && $this->isCompleted()
+            && ! $this->hasReview();
+    }
+
+    public function canBeDisputedBy(User $user): bool
+    {
+        return $this->isOwnedBy($user)
+            && $this->isCompleted()
+            && ! $this->hasDispute();
+    }
+
     // ── Scopes ───────────────────────────────────────────────────────────────
 
     /**
