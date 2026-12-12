@@ -22,11 +22,11 @@ Pembeli menilai kondisi pangan yang diterima serta mengajukan refund/dispute bil
 
 ## Kriteria Penerimaan
 
-- [ ] Pembeli dapat mengirim satu ulasan (rating + komentar) per pesanan yang selesai.
-- [ ] Ulasan tidak dapat dikirim untuk pesanan yang belum `completed`.
-- [ ] Pengajuan dispute menampilkan alasan dan mengunggah bukti foto.
-- [ ] Admin dapat memutuskan dispute menjadi `resolved` atau `rejected` beserta catatan.
-- [ ] Pembeli melihat status dan hasil penanganan disputenya.
+- [x] Pembeli dapat mengirim satu ulasan (rating + komentar) per pesanan yang selesai.
+- [x] Ulasan tidak dapat dikirim untuk pesanan yang belum `completed`.
+- [x] Pengajuan dispute menampilkan alasan dan mengunggah bukti foto.
+- [x] Admin dapat memutuskan dispute menjadi `resolved` atau `rejected` beserta catatan.
+- [x] Pembeli melihat status dan hasil penanganan disputenya.
 
 ## Di Luar Cakupan
 

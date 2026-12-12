@@ -30,23 +30,32 @@ class DisputeModerationController extends Controller
     public function index(Request $request): View|JsonResponse
     {
         $status = (string) $request->query('status', Dispute::STATUS_OPEN);
-        if (! in_array($status, Dispute::STATUSES, true)) {
+        $allowedFilters = [...Dispute::STATUSES, 'all'];
+        if (! in_array($status, $allowedFilters, true)) {
             $status = Dispute::STATUS_OPEN;
         }
 
         $keyword = trim((string) $request->query('q', ''));
+        $orderIdSearch = null;
+        if ($keyword !== '' && preg_match('/^(?:#?PK-\d{8}-)?0*(\d+)$/i', $keyword, $matches) === 1) {
+            $orderIdSearch = (int) $matches[1];
+        }
 
         $disputes = Dispute::query()
-            ->with(['order.items.batch.product', 'user', 'merchant', 'resolver'])
-            ->status($status)
-            ->when($keyword !== '', function ($query) use ($keyword): void {
+            ->with(['order.items.batch.product', 'order.review', 'user', 'merchant', 'resolver'])
+            ->when($status !== 'all', fn ($query) => $query->status($status))
+            ->when($keyword !== '', function ($query) use ($keyword, $orderIdSearch): void {
                 $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $keyword).'%';
 
-                $query->where(function ($q) use ($like): void {
+                $query->where(function ($q) use ($like, $orderIdSearch): void {
                     $q->where('reason', 'like', $like)
                         ->orWhere('description', 'like', $like)
                         ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like))
                         ->orWhereHas('merchant', fn ($m) => $m->where('store_name', 'like', $like));
+
+                    if ($orderIdSearch !== null && $orderIdSearch > 0) {
+                        $q->orWhere('order_id', $orderIdSearch);
+                    }
                 });
             })
             ->latest()
@@ -54,15 +63,20 @@ class DisputeModerationController extends Controller
             ->get();
 
         $selected = $request->filled('dispute')
-            ? Dispute::with(['order.items.batch.product', 'user', 'merchant', 'resolver'])
+            ? Dispute::with(['order.items.batch.product', 'order.review', 'user', 'merchant', 'resolver'])
                 ->find($request->integer('dispute'))
             : null;
         $selected ??= $disputes->first();
 
+        $openCount = Dispute::status(Dispute::STATUS_OPEN)->count();
+        $resolvedCount = Dispute::status(Dispute::STATUS_RESOLVED)->count();
+        $rejectedCount = Dispute::status(Dispute::STATUS_REJECTED)->count();
+
         $counts = [
-            Dispute::STATUS_OPEN => Dispute::status(Dispute::STATUS_OPEN)->count(),
-            Dispute::STATUS_RESOLVED => Dispute::status(Dispute::STATUS_RESOLVED)->count(),
-            Dispute::STATUS_REJECTED => Dispute::status(Dispute::STATUS_REJECTED)->count(),
+            Dispute::STATUS_OPEN => $openCount,
+            Dispute::STATUS_RESOLVED => $resolvedCount,
+            Dispute::STATUS_REJECTED => $rejectedCount,
+            'all' => $openCount + $resolvedCount + $rejectedCount,
         ];
 
         if ($request->wantsJson()) {

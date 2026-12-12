@@ -6,6 +6,7 @@ use App\Exceptions\ReviewDisputeException;
 use App\Models\Dispute;
 use App\Models\Merchant;
 use App\Models\Order;
+use App\Models\Review;
 use App\Models\User;
 use App\Services\DisputeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -358,5 +359,158 @@ class AdminDisputeModerationTest extends TestCase
             ->assertOk()
             ->assertSee('Moderasi Dispute')
             ->assertSee(route('admin.disputes.index'), false);
+    }
+
+    public function test_dashboard_admin_menampilkan_ringkasan_dan_tautan_moderasi_dispute(): void
+    {
+        $this->createOpenDispute();
+
+        $resolved = $this->createOpenDispute();
+        $resolved->update([
+            'status' => Dispute::STATUS_RESOLVED,
+            'admin_note' => 'Sudah diselesaikan.',
+            'resolved_at' => Carbon::now('Asia/Jakarta'),
+            'resolved_by' => $this->admin->id,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Dispute terbuka (Open)')
+            ->assertSee('Dispute disetujui (Resolved)')
+            ->assertSee('Dispute ditolak (Rejected)')
+            ->assertSee('1 dispute')
+            ->assertSee('Buka moderasi dispute')
+            ->assertSee(route('admin.disputes.index'), false);
+    }
+
+    public function test_halaman_moderasi_admin_menampilkan_pratinjau_bukti_tab_semua_ulasan_dan_validasi_form(): void
+    {
+        $openDispute = $this->createOpenDispute(withEvidence: true);
+
+        Review::create([
+            'order_id' => $openDispute->order_id,
+            'user_id' => $this->buyer->id,
+            'merchant_id' => $this->merchant->id,
+            'rating' => 2,
+            'comment' => 'Kemasan kurang baik saat diterima.',
+        ]);
+
+        $rejectedDispute = $this->createOpenDispute(withEvidence: false);
+        $rejectedDispute->update([
+            'reason' => 'Keluhan tidak valid',
+            'status' => Dispute::STATUS_REJECTED,
+            'admin_note' => 'Bukti tidak cukup.',
+            'resolved_at' => Carbon::now('Asia/Jakarta'),
+            'resolved_by' => $this->admin->id,
+        ]);
+
+        $evidenceUrl = route('admin.disputes.evidence', $openDispute);
+
+        // Menampilkan pratinjau gambar inline, modal perbesar, tautan rincian order, dan konteks ulasan pembeli
+        $this->actingAs($this->admin)
+            ->get(route('admin.disputes.index', ['status' => Dispute::STATUS_OPEN, 'dispute' => $openDispute->id]))
+            ->assertOk()
+            ->assertSee('<img', false)
+            ->assertSee($evidenceUrl, false)
+            ->assertSee('Perbesar pratinjau')
+            ->assertSee('dispute-evidence-dialog', false)
+            ->assertSee(route('orders.show', $openDispute->order), false)
+            ->assertSee('Ulasan Pembeli pada Pesanan Ini')
+            ->assertSee('Kemasan kurang baik saat diterima.');
+
+        // Tab "Semua" menampilkan dispute open maupun rejected sekaligus
+        $this->actingAs($this->admin)
+            ->get(route('admin.disputes.index', ['status' => 'all']))
+            ->assertOk()
+            ->assertSee('Kemasan susu bocor saat diterima')
+            ->assertSee('Keluhan tidak valid');
+
+        // Pencarian berdasarkan nomor pesanan terformat (#PK-...)
+        $this->actingAs($this->admin)
+            ->get(route('admin.disputes.index', ['status' => 'all', 'q' => $openDispute->order->formattedOrderNumber()]))
+            ->assertOk()
+            ->assertSee('Kemasan susu bocor saat diterima')
+            ->assertDontSee('Keluhan tidak valid');
+
+        // Validasi error form UI menampilkan ringkasan error dan mempertahankan old('admin_note')
+        $this->actingAs($this->admin)
+            ->from(route('admin.disputes.index', ['status' => Dispute::STATUS_OPEN, 'dispute' => $openDispute->id]))
+            ->followingRedirects()
+            ->patch(route('admin.disputes.update', $openDispute), [
+                'status' => Dispute::STATUS_RESOLVED,
+                'admin_note' => 'ok',
+            ])
+            ->assertOk()
+            ->assertSee('Keputusan belum dapat disimpan.')
+            ->assertSee('Catatan keputusan admin minimal 5 karakter.')
+            ->assertSee('ok');
+    }
+
+    public function test_alur_end_to_end_pbi_12_ulasan_pengajuan_dispute_dan_moderasi_admin(): void
+    {
+        $order = Order::create([
+            'user_id' => $this->buyer->id,
+            'merchant_id' => $this->merchant->id,
+            'status' => Order::STATUS_COMPLETED,
+            'completed_at' => Carbon::now('Asia/Jakarta'),
+        ]);
+
+        // 1. Pembeli mengirim ulasan untuk pesanan selesai
+        $this->actingAs($this->buyer)
+            ->followingRedirects()
+            ->post(route('orders.review.store', $order), [
+                'rating' => 3,
+                'comment' => 'Pengambilan cepat namun ada satu kemasan bocor.',
+            ])
+            ->assertOk()
+            ->assertSee('Berhasil.')
+            ->assertSee('Sudah Diulas')
+            ->assertSee('Pengambilan cepat namun ada satu kemasan bocor.');
+
+        // 2. Pembeli mengajukan dispute beserta bukti foto
+        $this->actingAs($this->buyer)
+            ->followingRedirects()
+            ->post(route('orders.dispute.store', $order), [
+                'reason' => 'Satu kotak susu bocor',
+                'description' => 'Bagian tutup kemasan sobek saat diterima.',
+                'evidence' => UploadedFile::fake()->create('bukti-e2e.jpg', 240, 'image/jpeg'),
+            ])
+            ->assertOk()
+            ->assertSee('Berhasil.')
+            ->assertSee('Menunggu Peninjauan · Open')
+            ->assertSee('Satu kotak susu bocor');
+
+        $dispute = Dispute::where('order_id', $order->id)->firstOrFail();
+        $this->assertNotNull($dispute->evidence_path);
+        Storage::disk(DisputeService::EVIDENCE_DISK)->assertExists($dispute->evidence_path);
+
+        // 3. Admin memeriksa antrean dispute, melihat bukti foto, lalu memutuskan resolved dengan catatan
+        $this->actingAs($this->admin)
+            ->get(route('admin.disputes.index', ['status' => Dispute::STATUS_OPEN]))
+            ->assertOk()
+            ->assertSee('Satu kotak susu bocor')
+            ->assertSee(route('admin.disputes.evidence', $dispute), false);
+
+        $this->actingAs($this->admin)
+            ->followingRedirects()
+            ->patch(route('admin.disputes.update', $dispute), [
+                'status' => Dispute::STATUS_RESOLVED,
+                'admin_note' => 'Bukti kebocoran valid. Pengembalian dana sebagian disetujui.',
+            ])
+            ->assertOk()
+            ->assertSee('Berhasil.')
+            ->assertSee('Disetujui · Resolved')
+            ->assertSee('Bukti kebocoran valid. Pengembalian dana sebagian disetujui.');
+
+        // 4. Pembeli melihat status & catatan keputusan akhir pada halaman rincian pesanan
+        $this->actingAs($this->buyer)
+            ->get(route('orders.show', $order->fresh()))
+            ->assertOk()
+            ->assertSee('Sudah Diulas')
+            ->assertSee('Disetujui · Resolved')
+            ->assertSee('Dispute Disetujui · Tindak Lanjut Selesai')
+            ->assertSee('Bukti kebocoran valid. Pengembalian dana sebagian disetujui.')
+            ->assertSee($this->admin->name);
     }
 }

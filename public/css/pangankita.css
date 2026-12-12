@@ -201,6 +201,10 @@ dialog.app-dialog::backdrop {
     grid-template-columns: 340px 1fr;
   }
 
+  .layout-dispute {
+    grid-template-columns: 380px 1fr;
+  }
+
   .layout-form-aside {
     grid-template-columns: 1.5fr 1fr;
   }

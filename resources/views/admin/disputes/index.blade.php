@@ -15,6 +15,7 @@
             \App\Models\Dispute::STATUS_OPEN => 'Menunggu Peninjauan',
             \App\Models\Dispute::STATUS_RESOLVED => 'Disetujui (Resolved)',
             \App\Models\Dispute::STATUS_REJECTED => 'Ditolak (Rejected)',
+            'all' => 'Semua',
         ];
     @endphp
 
@@ -27,19 +28,19 @@
         @endforeach
     </nav>
 
-    <div class="layout-verify mt-6 grid gap-6">
+    <div class="layout-dispute mt-6 grid gap-6">
         {{-- Antrean Dispute --}}
         <section class="h-fit rounded-xl border border-slate-200 bg-white" aria-labelledby="judul-antrean-dispute">
             <h2 id="judul-antrean-dispute" class="sr-only">Daftar dispute {{ strtolower($tabs[$status]) }}</h2>
             <form method="GET" action="{{ route('admin.disputes.index') }}" class="flex gap-2 border-b border-slate-200 p-4" role="search">
                 <input type="hidden" name="status" value="{{ $status }}">
-                <label for="q" class="sr-only">Cari alasan, pembeli, atau toko</label>
+                <label for="q" class="sr-only">Cari nomor order, alasan, pembeli, atau toko</label>
                 <input
                     id="q"
                     type="search"
                     name="q"
                     value="{{ $keyword }}"
-                    placeholder="Cari alasan, pembeli, atau toko"
+                    placeholder="Cari no. order, alasan, pembeli, toko"
                     class="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-700"
                 >
                 <button type="submit" class="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
@@ -71,7 +72,12 @@
                             <p class="mt-0.5 truncate text-xs text-slate-600">
                                 {{ $item->user?->name ?? 'Pembeli' }} · {{ $item->merchant?->store_name ?? 'Toko Mitra' }}
                             </p>
-                            <span class="status-chip mt-1.5 {{ $itemChipClass }}">{{ $itemChipLabel }}</span>
+                            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                <span class="status-chip {{ $itemChipClass }}">{{ $itemChipLabel }}</span>
+                                @if ($item->evidence_path)
+                                    <span class="status-chip bg-slate-100 text-slate-700">Ada bukti foto</span>
+                                @endif
+                            </div>
                         </a>
                     </li>
                 @empty
@@ -95,17 +101,31 @@
                 @php
                     [$chipClass, $chipLabel] = $statusChip[$selected->status] ?? ['bg-slate-100 text-slate-700', ucfirst($selected->status)];
                     $orderNumber = $selected->order?->formattedOrderNumber() ?? ('#'.$selected->order_id);
+                    $orderReview = $selected->order?->review;
                 @endphp
 
                 <div class="rounded-xl border border-slate-200 bg-white p-5">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="min-w-0">
-                            <p class="font-mono text-xs font-semibold text-slate-500">{{ $orderNumber }}</p>
-                            <h2 class="title-display mt-0.5 text-2xl">{{ $selected->reason }}</h2>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono text-xs font-semibold text-slate-600">{{ $orderNumber }}</span>
+                                @if ($selected->order)
+                                    <a
+                                        href="{{ route('orders.show', $selected->order) }}"
+                                        class="text-xs font-semibold text-emerald-700 hover:underline"
+                                    >
+                                        Lihat rincian pesanan ›
+                                    </a>
+                                @endif
+                            </div>
+                            <h2 class="title-display mt-1 text-2xl">{{ $selected->reason }}</h2>
                             <p class="mt-1 break-words text-sm text-slate-600">
                                 Pembeli: <strong class="text-slate-800">{{ $selected->user?->name ?? '-' }}</strong>
                                 @if ($selected->user?->email)
                                     · {{ $selected->user->email }}
+                                @endif
+                                @if ($selected->user?->phone)
+                                    · {{ $selected->user->phone }}
                                 @endif
                             </p>
                         </div>
@@ -142,6 +162,21 @@
                         @endif
                     </div>
 
+                    @if ($orderReview)
+                        <div class="mt-4 border-t border-slate-100 pt-4">
+                            <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Ulasan Pembeli pada Pesanan Ini</h3>
+                            <div class="mt-1.5 rounded-lg border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-sm">
+                                <p class="font-semibold text-slate-900">
+                                    <span class="text-amber-500" aria-hidden="true">{{ str_repeat('★', $orderReview->rating) }}</span>
+                                    <span class="ml-1 tabular-nums">{{ $orderReview->rating }}/{{ \App\Models\Review::MAX_RATING }}</span>
+                                </p>
+                                @if ($orderReview->comment)
+                                    <p class="mt-1 text-slate-700">{{ $orderReview->comment }}</p>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
+
                     @if ($selected->order && $selected->order->items->isNotEmpty())
                         <div class="mt-4 border-t border-slate-100 pt-4">
                             <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Ringkasan Item Pesanan</h3>
@@ -164,33 +199,92 @@
                     @endif
                 </div>
 
-                {{-- Lampiran Bukti Foto --}}
+                {{-- Lampiran & Pratinjau Bukti Foto --}}
                 <div class="rounded-xl border border-slate-200 bg-white p-5">
-                    <h3 class="text-sm font-semibold text-slate-900">Bukti Foto Pembeli</h3>
-                    <div class="mt-3">
-                        @php $ext = $selected->evidence_path ? strtoupper(pathinfo($selected->evidence_path, PATHINFO_EXTENSION)) : null; @endphp
-                        <div class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3">
-                            <div class="flex min-w-0 items-center gap-3">
-                                <span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded text-xs font-bold {{ $ext ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-600' }}">
-                                    {{ $ext ?? 'NA' }}
-                                </span>
-                                <p class="truncate text-sm font-medium text-slate-900">
-                                    {{ $selected->evidence_path ? 'Bukti foto kondisi produk' : 'Tidak ada bukti foto yang diunggah' }}
-                                </p>
-                            </div>
-                            @if ($selected->evidence_path)
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm font-semibold text-slate-900">Bukti Foto Pembeli</h3>
+                        @if ($selected->evidence_path)
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button
+                                    type="button"
+                                    data-dialog-open="#dispute-evidence-dialog"
+                                    class="text-xs font-semibold text-slate-700 hover:text-slate-900 hover:underline"
+                                >
+                                    Perbesar pratinjau
+                                </button>
                                 <a
                                     href="{{ route('admin.disputes.evidence', $selected) }}"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="tap-target shrink-0 text-sm font-semibold text-emerald-700 hover:underline"
+                                    class="text-xs font-semibold text-emerald-700 hover:underline"
                                 >
-                                    Buka bukti<span class="sr-only"> foto (tab baru)</span>
+                                    Buka di tab baru<span class="sr-only"> (tab baru)</span>
                                 </a>
-                            @else
-                                <span class="shrink-0 text-sm text-slate-500">Opsional</span>
-                            @endif
-                        </div>
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="mt-3">
+                        @if ($selected->evidence_path)
+                            @php
+                                $evidenceUrl = route('admin.disputes.evidence', $selected);
+                                $ext = strtoupper(pathinfo($selected->evidence_path, PATHINFO_EXTENSION));
+                            @endphp
+                            <div class="overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                                <img
+                                    src="{{ $evidenceUrl }}"
+                                    alt="Bukti foto dispute untuk pesanan {{ $orderNumber }}"
+                                    class="max-h-72 w-full object-contain bg-slate-100"
+                                >
+                                <div class="flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-600">
+                                    <span>Format berkas: <strong class="font-mono text-slate-800">{{ $ext ?: 'GAMBAR' }}</strong> · tersimpan di disk privat</span>
+                                    <a
+                                        href="{{ $evidenceUrl }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="font-semibold text-emerald-700 hover:underline"
+                                    >
+                                        Buka bukti
+                                    </a>
+                                </div>
+                            </div>
+
+                            <dialog id="dispute-evidence-dialog" class="app-dialog" aria-labelledby="judul-dialog-bukti">
+                                <div class="p-4">
+                                    <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                                        <h4 id="judul-dialog-bukti" class="text-sm font-semibold text-slate-900">
+                                            Bukti Foto · {{ $orderNumber }}
+                                        </h4>
+                                        <button
+                                            type="button"
+                                            data-dialog-close
+                                            class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                        >
+                                            Tutup
+                                        </button>
+                                    </div>
+                                    <div class="mt-3 overflow-hidden rounded-md bg-slate-100">
+                                        <img
+                                            src="{{ $evidenceUrl }}"
+                                            alt="Pratinjau penuh bukti foto dispute pesanan {{ $orderNumber }}"
+                                            class="max-h-[70vh] w-full object-contain"
+                                        >
+                                    </div>
+                                </div>
+                            </dialog>
+                        @else
+                            <div class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3">
+                                <div class="flex min-w-0 items-center gap-3">
+                                    <span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded bg-slate-100 text-xs font-bold text-slate-600">
+                                        NA
+                                    </span>
+                                    <p class="truncate text-sm font-medium text-slate-700">
+                                        Tidak ada bukti foto yang diunggah oleh pembeli.
+                                    </p>
+                                </div>
+                                <span class="shrink-0 text-xs text-slate-500">Opsional</span>
+                            </div>
+                        @endif
                     </div>
                 </div>
 
@@ -199,15 +293,20 @@
                     <h3 class="text-sm font-semibold text-slate-900">Keputusan Moderasi Admin</h3>
 
                     @if ($selected->isOpen())
+                        @if ($errors->hasAny(['status', 'admin_note']))
+                            <div class="mt-3 rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800" role="alert">
+                                <p class="font-semibold">Keputusan belum dapat disimpan. Periksa kembali isian berikut:</p>
+                                <ul class="mt-1 list-disc pl-4 space-y-0.5">
+                                    @foreach ($errors->all() as $errorMessage)
+                                        <li>{{ $errorMessage }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
                         <form method="POST" action="{{ route('admin.disputes.update', $selected) }}" class="mt-3 space-y-4">
                             @csrf
                             @method('PATCH')
-
-                            @error('status')
-                                <p class="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700" role="alert">
-                                    {{ $message }}
-                                </p>
-                            @enderror
 
                             <div>
                                 <label class="block text-sm font-medium text-slate-700" for="admin_note">
@@ -262,7 +361,7 @@
                             </div>
 
                             <p class="text-xs text-slate-600">
-                                Keputusan bersifat final dan tidak dapat diubah ulang setelah disimpan.
+                                Keputusan bersifat final dan akan langsung dikirimkan sebagai notifikasi kepada pembeli.
                             </p>
                         </form>
                     @else
