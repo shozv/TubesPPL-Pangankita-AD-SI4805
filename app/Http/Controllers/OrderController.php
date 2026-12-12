@@ -45,7 +45,7 @@ class OrderController extends Controller
 
         $query = Order::query()
             ->where('user_id', $user->id)
-            ->with(['items.batch.product.category', 'merchant'])
+            ->with(['items.batch.product.category', 'merchant', 'review', 'dispute'])
             ->latest();
 
         // Filter tab berdasarkan status pesanan
@@ -110,7 +110,15 @@ class OrderController extends Controller
             $order->refresh();
         }
 
-        $order->loadMissing(['items.batch.product.category', 'merchant', 'user', 'payment']);
+        $order->loadMissing([
+            'items.batch.product.category',
+            'merchant',
+            'user',
+            'payment',
+            'pickupVerifier',
+            'review',
+            'dispute.resolver',
+        ]);
 
         if ($request->wantsJson()) {
             return response()->json([

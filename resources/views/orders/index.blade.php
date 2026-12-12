@@ -75,10 +75,17 @@
         <div class="space-y-5">
             @foreach ($orders as $order)
                 @php
+                    $currentUser = auth()->user();
                     $isPending = $order->isPendingPayment();
                     $isPaid = $order->isPaid();
                     $isCompleted = $order->isCompleted();
                     $isCancelled = $order->isCancelled();
+                    $isDisputed = $order->isDisputed();
+
+                    $hasReview = $order->hasReview();
+                    $hasDispute = $order->hasDispute();
+                    $canReview = $currentUser ? $order->canBeReviewedBy($currentUser) : false;
+                    $canDispute = $currentUser ? $order->canBeDisputedBy($currentUser) : false;
 
                     $remSeconds = $order->remainingSeconds();
                     $remMinutes = ceil($remSeconds / 60);
@@ -97,7 +104,7 @@
                             </time>
                         </div>
 
-                        <div>
+                        <div class="flex flex-wrap items-center gap-1.5">
                             @if ($isPending)
                                 <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
                                     <span class="size-1.5 rounded-full bg-amber-500"></span>
@@ -115,6 +122,29 @@
                             @elseif ($isCancelled)
                                 <span class="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">
                                     Dibatalkan
+                                </span>
+                            @elseif ($isDisputed)
+                                <span class="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">
+                                    Dalam Sengketa
+                                </span>
+                            @endif
+
+                            @if ($hasReview)
+                                <span class="status-chip bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                    ★ {{ $order->review->rating }}/{{ \App\Models\Review::MAX_RATING }} · Diulas
+                                </span>
+                            @endif
+
+                            @if ($hasDispute)
+                                @php
+                                    $disputeChip = match ($order->dispute->status) {
+                                        \App\Models\Dispute::STATUS_RESOLVED => ['class' => 'bg-emerald-100 text-emerald-700', 'label' => 'Dispute: Resolved'],
+                                        \App\Models\Dispute::STATUS_REJECTED => ['class' => 'bg-rose-100 text-rose-700', 'label' => 'Dispute: Rejected'],
+                                        default => ['class' => 'bg-amber-100 text-amber-800', 'label' => 'Dispute: Open'],
+                                    };
+                                @endphp
+                                <span class="status-chip {{ $disputeChip['class'] }}">
+                                    {{ $disputeChip['label'] }}
                                 </span>
                             @endif
                         </div>
@@ -194,6 +224,31 @@
                                     class="inline-flex items-center rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
                                 >
                                     Kode QR/OTP
+                                </a>
+                            @endif
+
+                            @if ($canReview)
+                                <a
+                                    href="{{ route('orders.show', $order) }}#ulasan-pesanan"
+                                    class="inline-flex items-center rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                                >
+                                    Beri Ulasan
+                                </a>
+                            @endif
+
+                            @if ($canDispute)
+                                <a
+                                    href="{{ route('orders.show', $order) }}#dispute-pesanan"
+                                    class="inline-flex items-center rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                                >
+                                    Ajukan Dispute
+                                </a>
+                            @elseif ($hasDispute)
+                                <a
+                                    href="{{ route('orders.show', $order) }}#dispute-pesanan"
+                                    class="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                                >
+                                    Lihat Status Dispute
                                 </a>
                             @endif
 
