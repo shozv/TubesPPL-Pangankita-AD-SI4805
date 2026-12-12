@@ -18,6 +18,7 @@ use App\Http\Controllers\MerchantRegistrationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderHandoverController;
+use App\Http\Controllers\PaymentController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -67,6 +68,12 @@ Route::middleware('auth')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/pesanan/{order}/kode-serah-terima', [OrderHandoverController::class, 'show'])->name('orders.handover.show');
     Route::post('/pesanan/{order}/kode-serah-terima', [OrderHandoverController::class, 'issue'])->name('orders.handover.issue');
+});
+
+// PBI-09 — Halaman instruksi pembayaran dan simulasi bayar (SKF-09)
+Route::middleware('auth')->group(function () {
+    Route::get('/pesanan/{order}/bayar', [PaymentController::class, 'show'])->name('payments.show');
+    Route::post('/pesanan/{order}/simulasi-bayar', [PaymentController::class, 'simulateSuccess'])->name('payments.simulate');
 });
 
 // PBI-01 — Pengelolaan data batch dan masa simpan (menu Produk + Inventaris).
