@@ -76,6 +76,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/pesanan/{order}/simulasi-bayar', [PaymentController::class, 'simulateSuccess'])->name('payments.simulate');
 });
 
+// PBI-09 — Endpoint Webhook Server-to-Server dari Payment Gateway (dikecualikan dari CSRF di bootstrap/app.php)
+Route::post('/webhooks/payment', [PaymentController::class, 'webhook'])->name('webhooks.payment');
+
 // PBI-01 — Pengelolaan data batch dan masa simpan (menu Produk + Inventaris).
 Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant', 'merchant.verified'])->group(function () {
     Route::get('/produk', [ProductController::class, 'index'])->name('products.index');
