@@ -18,6 +18,12 @@ class ReviewDisputeException extends RuntimeException
 
     public const DISPUTE_ALREADY_EXISTS = 'DISPUTE_ALREADY_EXISTS';
 
+    public const DISPUTE_ALREADY_FINALIZED = 'DISPUTE_ALREADY_FINALIZED';
+
+    public const INVALID_DISPUTE_STATUS = 'INVALID_DISPUTE_STATUS';
+
+    public const ADMIN_ROLE_REQUIRED = 'ADMIN_ROLE_REQUIRED';
+
     public function __construct(
         string $message,
         protected string $errorCode,
@@ -82,6 +88,39 @@ class ReviewDisputeException extends RuntimeException
             'Pesanan ini sudah memiliki pengajuan dispute. Setiap pesanan hanya dapat diajukan dispute satu kali.',
             self::DISPUTE_ALREADY_EXISTS,
             422
+        );
+    }
+
+    public static function disputeAlreadyFinalized(string $currentStatus): self
+    {
+        $label = match ($currentStatus) {
+            'resolved' => 'disetujui (resolved)',
+            'rejected' => 'ditolak (rejected)',
+            default => $currentStatus,
+        };
+
+        return new self(
+            "Dispute ini sudah diputuskan sebelumnya dengan status {$label} dan tidak dapat diubah lagi.",
+            self::DISPUTE_ALREADY_FINALIZED,
+            422
+        );
+    }
+
+    public static function invalidDisputeStatus(): self
+    {
+        return new self(
+            'Status keputusan dispute harus berupa resolved atau rejected.',
+            self::INVALID_DISPUTE_STATUS,
+            422
+        );
+    }
+
+    public static function adminRoleRequired(): self
+    {
+        return new self(
+            'Hanya Admin yang berwenang memoderasi dan memutuskan dispute.',
+            self::ADMIN_ROLE_REQUIRED,
+            403
         );
     }
 

@@ -36,11 +36,20 @@
             <p class="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">Admin</p>
             <div class="space-y-1">
                 <a href="{{ url('/dashboard') }}" @class([$link, 'active' => $isActive('dashboard')]) @if ($isActive('dashboard')) aria-current="page" @endif>Dashboard</a>
-                @php $pendingNavCount = \App\Models\Merchant::where('verification_status', \App\Models\Merchant::STATUS_PENDING)->count(); @endphp
+                @php
+                    $pendingNavCount = \App\Models\Merchant::where('verification_status', \App\Models\Merchant::STATUS_PENDING)->count();
+                    $openDisputeNavCount = \App\Models\Dispute::open()->count();
+                @endphp
                 <a href="{{ route('admin.merchants.index') }}" @class([$link, 'active' => $isActive('admin/verifikasi-merchant*')]) @if ($isActive('admin/verifikasi-merchant*')) aria-current="page" @endif>
                     <span>Verifikasi Merchant</span>
                     @if ($pendingNavCount > 0)
                         <span class="status-chip bg-amber-100 text-amber-800" aria-label="{{ $pendingNavCount }} menunggu">{{ $pendingNavCount }}</span>
+                    @endif
+                </a>
+                <a href="{{ route('admin.disputes.index') }}" @class([$link, 'active' => $isActive('admin/dispute*')]) @if ($isActive('admin/dispute*')) aria-current="page" @endif>
+                    <span>Moderasi Dispute</span>
+                    @if ($openDisputeNavCount > 0)
+                        <span class="status-chip bg-rose-100 text-rose-700" aria-label="{{ $openDisputeNavCount }} dispute terbuka">{{ $openDisputeNavCount }}</span>
                     @endif
                 </a>
             </div>

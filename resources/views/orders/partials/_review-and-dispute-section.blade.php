@@ -217,14 +217,20 @@
                             @if ($dispute->isFinalized() || $dispute->admin_note)
                                 @php
                                     $decisionTone = $dispute->isResolved()
-                                        ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
+                                        ? 'border-emerald-200 border-l-4 border-l-emerald-700 bg-emerald-50 text-emerald-950'
                                         : ($dispute->isRejected()
-                                            ? 'border-rose-200 bg-rose-50 text-rose-950'
-                                            : 'border-slate-200 bg-slate-50 text-slate-900');
+                                            ? 'border-rose-200 border-l-4 border-l-rose-600 bg-rose-50 text-rose-950'
+                                            : 'border-slate-200 border-l-4 border-l-slate-500 bg-slate-50 text-slate-900');
+                                    $followUpHeading = $dispute->isResolved()
+                                        ? 'Dispute Disetujui · Tindak Lanjut Selesai'
+                                        : ($dispute->isRejected()
+                                            ? 'Dispute Ditolak oleh Admin'
+                                            : 'Catatan Penanganan Admin');
                                 @endphp
-                                <div class="rounded-lg border {{ $decisionTone }} p-3.5 text-xs space-y-1">
-                                    <p class="font-bold uppercase tracking-wide">Catatan Keputusan Admin</p>
-                                    <p class="text-sm leading-relaxed">
+                                <div class="rounded-lg border {{ $decisionTone }} p-3.5 text-xs space-y-1.5">
+                                    <p class="font-bold">{{ $followUpHeading }}</p>
+                                    <p class="font-semibold uppercase tracking-wide opacity-80">Catatan Keputusan Admin</p>
+                                    <p class="text-sm whitespace-pre-line leading-relaxed">
                                         {{ $dispute->admin_note ?: 'Keputusan telah dicatat oleh Admin tanpa catatan tambahan.' }}
                                     </p>
                                     @if ($dispute->resolved_at)
@@ -235,8 +241,9 @@
                                     @endif
                                 </div>
                             @else
-                                <div class="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-                                    Pengajuan dispute Anda sedang menunggu peninjauan oleh Admin PanganKita. Status dan catatan keputusan akan muncul di sini setelah diproses.
+                                <div class="rounded-lg border border-amber-200 border-l-4 border-l-amber-600 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                                    <p class="font-semibold">Menunggu Tindak Lanjut Admin</p>
+                                    <p class="mt-0.5">Pengajuan dispute Anda sedang ditinjau oleh Admin PanganKita. Status akhir dan catatan keputusan akan muncul di sini setelah diproses.</p>
                                 </div>
                             @endif
                         </div>
