@@ -90,6 +90,27 @@
                     </p>
                 </div>
             </div>
+
+            {{-- 2. Tab E-Wallet --}}
+            <div data-payment-panel="ewallet" class="mt-5 {{ $activeMethod === 'ewallet' ? '' : 'hidden' }}">
+                <div class="grid gap-4 sm:grid-cols-3">
+                    <div class="rounded-xl border border-slate-200 bg-white p-5 hover:border-emerald-600 transition shadow-sm">
+                        <div class="flex size-10 items-center justify-center rounded-lg bg-sky-100 font-bold text-sky-800 text-xs">GOPAY</div>
+                        <p class="font-bold text-slate-900 mt-3">GoPay</p>
+                        <p class="text-xs text-slate-500 mt-1">Pembayaran via saldo akun GoPay atau QR code.</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 bg-white p-5 hover:border-emerald-600 transition shadow-sm">
+                        <div class="flex size-10 items-center justify-center rounded-lg bg-purple-100 font-bold text-purple-800 text-xs">OVO</div>
+                        <p class="font-bold text-slate-900 mt-3">OVO</p>
+                        <p class="text-xs text-slate-500 mt-1">Konfirmasi push notification langsung di ponsel Anda.</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 bg-white p-5 hover:border-emerald-600 transition shadow-sm">
+                        <div class="flex size-10 items-center justify-center rounded-lg bg-blue-100 font-bold text-blue-800 text-xs">DANA</div>
+                        <p class="font-bold text-slate-900 mt-3">DANA</p>
+                        <p class="text-xs text-slate-500 mt-1">Deeplink dan pembayaran instan dompet digital DANA.</p>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
