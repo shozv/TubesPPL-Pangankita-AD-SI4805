@@ -513,4 +513,34 @@ class AdminDisputeModerationTest extends TestCase
             ->assertSee('Bukti kebocoran valid. Pengembalian dana sebagian disetujui.')
             ->assertSee($this->admin->name);
     }
+
+    public function test_halaman_moderasi_admin_menampilkan_fallback_rapi_bila_file_bukti_hilang(): void
+    {
+        $order = Order::create([
+            'user_id' => $this->buyer->id,
+            'merchant_id' => $this->merchant->id,
+            'status' => Order::STATUS_COMPLETED,
+            'completed_at' => Carbon::now('Asia/Jakarta'),
+        ]);
+
+        $dispute = Dispute::create([
+            'order_id' => $order->id,
+            'user_id' => $this->buyer->id,
+            'merchant_id' => $this->merchant->id,
+            'reason' => 'Lampiran foto lama sudah terhapus',
+            'evidence_path' => 'dispute-evidences/file-hilang.jpg',
+            'status' => Dispute::STATUS_OPEN,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.disputes.index', ['status' => Dispute::STATUS_OPEN, 'dispute' => $dispute->id]))
+            ->assertOk()
+            ->assertSee('Berkas bukti tercatat, namun file tidak ditemukan di penyimpanan.')
+            ->assertDontSee('<img', false)
+            ->assertSee('Setujui (Resolved)');
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.disputes.evidence', $dispute))
+            ->assertNotFound();
+    }
 }

@@ -152,15 +152,13 @@ class DisputeModerationController extends Controller
      */
     public function evidence(Dispute $dispute): StreamedResponse
     {
-        $path = $dispute->evidence_path;
-
         abort_unless(
-            $path && Storage::disk(DisputeService::EVIDENCE_DISK)->exists($path),
+            $dispute->hasAvailableEvidence(),
             404,
             'Bukti foto dispute tidak ditemukan.'
         );
 
-        return Storage::disk(DisputeService::EVIDENCE_DISK)->response($path, null, [
+        return Storage::disk(DisputeService::EVIDENCE_DISK)->response((string) $dispute->evidence_path, null, [
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);

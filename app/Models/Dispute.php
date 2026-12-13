@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Services\DisputeService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 class Dispute extends Model
 {
@@ -81,6 +83,17 @@ class Dispute extends Model
     public function isFinalized(): bool
     {
         return $this->isResolved() || $this->isRejected();
+    }
+
+    public function hasEvidenceRecord(): bool
+    {
+        return ! empty($this->evidence_path);
+    }
+
+    public function hasAvailableEvidence(): bool
+    {
+        return $this->hasEvidenceRecord()
+            && Storage::disk(DisputeService::EVIDENCE_DISK)->exists((string) $this->evidence_path);
     }
 
     public function scopeOpen(Builder $query): Builder

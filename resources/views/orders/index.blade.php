@@ -179,6 +179,37 @@
                         </div>
                     @endif
 
+                    @if ($hasDispute)
+                        @php
+                            $disputeStripTone = match ($order->dispute->status) {
+                                \App\Models\Dispute::STATUS_RESOLVED => 'border-emerald-200 bg-emerald-50 text-emerald-950',
+                                \App\Models\Dispute::STATUS_REJECTED => 'border-rose-200 bg-rose-50 text-rose-950',
+                                default => 'border-amber-200 bg-amber-50 text-amber-950',
+                            };
+                        @endphp
+                        <div class="border-b {{ $disputeStripTone }} px-5 py-2.5 text-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="min-w-0 flex-1 truncate">
+                                    @if ($order->dispute->isFinalized())
+                                        <span class="font-semibold">
+                                            Keputusan Admin ({{ $order->dispute->isResolved() ? 'Resolved' : 'Rejected' }}):
+                                        </span>
+                                        <span>{{ $order->dispute->admin_note ?: 'Dispute telah diputuskan.' }}</span>
+                                    @else
+                                        <span class="font-semibold">Dispute Sedang Ditinjau Admin:</span>
+                                        <span>{{ $order->dispute->reason }}</span>
+                                    @endif
+                                </p>
+                                <a
+                                    href="{{ route('orders.show', $order) }}#dispute-pesanan"
+                                    class="shrink-0 font-semibold underline-offset-2 hover:underline"
+                                >
+                                    Lihat detail ›
+                                </a>
+                            </div>
+                        </div>
+                    @endif
+
                     {{-- Daftar Rincian Item Pesanan --}}
                     <div class="divide-y divide-slate-100 px-5 py-3">
                         @foreach ($order->items as $item)

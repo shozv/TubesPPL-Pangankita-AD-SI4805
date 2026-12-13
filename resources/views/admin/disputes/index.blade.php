@@ -200,10 +200,14 @@
                 </div>
 
                 {{-- Lampiran & Pratinjau Bukti Foto --}}
+                @php
+                    $hasAvailableEvidence = $selected->hasAvailableEvidence();
+                    $hasEvidenceRecord = $selected->hasEvidenceRecord();
+                @endphp
                 <div class="rounded-xl border border-slate-200 bg-white p-5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="text-sm font-semibold text-slate-900">Bukti Foto Pembeli</h3>
-                        @if ($selected->evidence_path)
+                        @if ($hasAvailableEvidence)
                             <div class="flex flex-wrap items-center gap-3">
                                 <button
                                     type="button"
@@ -225,16 +229,16 @@
                     </div>
 
                     <div class="mt-3">
-                        @if ($selected->evidence_path)
+                        @if ($hasAvailableEvidence)
                             @php
                                 $evidenceUrl = route('admin.disputes.evidence', $selected);
-                                $ext = strtoupper(pathinfo($selected->evidence_path, PATHINFO_EXTENSION));
+                                $ext = strtoupper(pathinfo((string) $selected->evidence_path, PATHINFO_EXTENSION));
                             @endphp
                             <div class="overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
                                 <img
                                     src="{{ $evidenceUrl }}"
                                     alt="Bukti foto dispute untuk pesanan {{ $orderNumber }}"
-                                    class="max-h-72 w-full object-contain bg-slate-100"
+                                    class="pbi12-evidence-img"
                                 >
                                 <div class="flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-600">
                                     <span>Format berkas: <strong class="font-mono text-slate-800">{{ $ext ?: 'GAMBAR' }}</strong> · tersimpan di disk privat</span>
@@ -249,7 +253,7 @@
                                 </div>
                             </div>
 
-                            <dialog id="dispute-evidence-dialog" class="app-dialog" aria-labelledby="judul-dialog-bukti">
+                            <dialog id="dispute-evidence-dialog" class="app-dialog pbi12-evidence-dialog" aria-labelledby="judul-dialog-bukti">
                                 <div class="p-4">
                                     <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
                                         <h4 id="judul-dialog-bukti" class="text-sm font-semibold text-slate-900">
@@ -272,6 +276,11 @@
                                     </div>
                                 </div>
                             </dialog>
+                        @elseif ($hasEvidenceRecord)
+                            <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                                <p class="font-semibold">Berkas bukti tercatat, namun file tidak ditemukan di penyimpanan.</p>
+                                <p class="mt-0.5 text-amber-800">Admin tetap dapat memoderasi dispute berdasarkan keterangan alasan, deskripsi, dan data pesanan.</p>
+                            </div>
                         @else
                             <div class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3">
                                 <div class="flex min-w-0 items-center gap-3">
@@ -289,7 +298,7 @@
                 </div>
 
                 {{-- Panel Keputusan Moderasi --}}
-                <div class="rounded-xl border border-slate-200 bg-white p-5">
+                <div class="rounded-xl border {{ $errors->hasAny(['status', 'admin_note']) ? 'border-rose-300' : 'border-slate-200' }} bg-white p-5">
                     <h3 class="text-sm font-semibold text-slate-900">Keputusan Moderasi Admin</h3>
 
                     @if ($selected->isOpen())

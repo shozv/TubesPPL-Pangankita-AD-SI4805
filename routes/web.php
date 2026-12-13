@@ -76,6 +76,11 @@ Route::middleware(['auth', 'role:buyer'])->group(function () {
     Route::post('/pesanan/{order}/dispute', [OrderDisputeController::class, 'store'])->name('orders.dispute.store');
 });
 
+// PBI-12 — Pratinjau berkas bukti foto dispute privat (pembeli pemilik order, merchant terkait, atau admin)
+Route::middleware('auth')->group(function () {
+    Route::get('/pesanan/{order}/dispute/bukti', [OrderDisputeController::class, 'evidence'])->name('orders.dispute.evidence');
+});
+
 // PBI-01 — Pengelolaan data batch dan masa simpan (menu Produk + Inventaris).
 Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant', 'merchant.verified'])->group(function () {
     Route::get('/produk', [ProductController::class, 'index'])->name('products.index');
