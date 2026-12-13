@@ -97,6 +97,9 @@ class PaymentController extends Controller
      */
     public function simulateSuccess(Request $request, Order $order): RedirectResponse
     {
+        // Simulasi hanya untuk sandbox; di produksi pembeli bisa menandai lunas tanpa membayar.
+        abort_if((bool) config('services.midtrans.is_production'), 404);
+
         $user = $request->user();
         abort_unless($order->user_id === $user->id || $user->isAdmin(), 403);
 
@@ -109,23 +112,7 @@ class PaymentController extends Controller
                 ->with('error', 'Pesanan sudah dibatalkan sehingga tidak dapat disimulasikan lunas.');
         }
 
-        $grossAmount = (string) (int) round($order->totalAmount());
-        $statusCode = '200';
-        $orderId = (string) $order->id;
-
-        $signature = $this->paymentService->generateSignature($orderId, $statusCode, $grossAmount);
-
-        $payload = [
-            'order_id'           => $orderId,
-            'status_code'        => $statusCode,
-            'gross_amount'       => $grossAmount,
-            'signature_key'      => $signature,
-            'transaction_status' => 'settlement',
-            'payment_type'       => $request->input('method', 'qris'),
-            'transaction_id'     => 'SIM-' . strtoupper(bin2hex(random_bytes(4))),
-        ];
-
-        $this->paymentService->handleWebhookNotification($payload);
+        $this->paymentService->simulateSettlement($order, (string) $request->input('method', 'qris'));
 
         return redirect()->route('orders.show', $order)
             ->with('status', 'Simulasi pembayaran sukses! Status pesanan kini lunas dan kode serah terima telah terbit.');

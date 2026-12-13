@@ -23,6 +23,8 @@ use Illuminate\Support\Str;
  */
 class PaymentService
 {
+    public const METHODS = ['qris', 'ewallet', 'bank'];
+
     public function __construct(
         protected CheckoutService $checkoutService,
         protected HandoverService $handoverService
@@ -35,6 +37,8 @@ class PaymentService
      */
     public function createPaymentInstruction(Order $order, string $method = 'qris'): array
     {
+        $method = in_array($method, self::METHODS, true) ? $method : 'qris';
+
         if ($order->isExpired()) {
             $this->checkoutService->cancelOrder($order, 'Batas waktu pembayaran habis saat membuka instruksi');
             throw new \RuntimeException('Pesanan ini telah kedaluwarsa dan otomatis dibatalkan.');
@@ -74,7 +78,7 @@ class PaymentService
      */
     public function generateSignature(string $orderId, string $statusCode, string $grossAmount, ?string $serverKey = null): string
     {
-        $serverKey = $serverKey ?? config('services.midtrans.server_key', 'SB-Mid-server-TESTKEY123456789');
+        $serverKey = $serverKey ?? (string) config('services.midtrans.server_key');
 
         return hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
     }
@@ -84,6 +88,15 @@ class PaymentService
      */
     public function verifyWebhookSignature(array $payload, ?string $serverKey = null): bool
     {
+        $serverKey = $serverKey ?? (string) config('services.midtrans.server_key');
+
+        // Tanpa server key, tanda tangan bisa dibuat siapa saja: tolak semua webhook.
+        if ($serverKey === '') {
+            Log::error('PBI-09: MIDTRANS_SERVER_KEY belum diisi, webhook ditolak.');
+
+            return false;
+        }
+
         if (
             empty($payload['signature_key']) ||
             empty($payload['order_id']) ||
@@ -107,10 +120,7 @@ class PaymentService
         $isValid = hash_equals($expectedSignature, (string) $payload['signature_key']);
 
         if (! $isValid) {
-            Log::warning("PBI-09: Tanda tangan webhook TIDAK VALID untuk order '{$payload['order_id']}'.", [
-                'received_signature' => $payload['signature_key'],
-                'expected_signature' => $expectedSignature,
-            ]);
+            Log::warning("PBI-09: Tanda tangan webhook TIDAK VALID untuk order '{$payload['order_id']}'.");
         }
 
         return $isValid;
@@ -157,6 +167,11 @@ class PaymentService
                 'message' => 'Pesanan sudah dibatalkan sebelumnya.',
                 'order'   => $order,
             ];
+        }
+
+        if ((int) round((float) $payload['gross_amount']) !== (int) round($order->totalAmount())) {
+            Log::warning("PBI-09: gross_amount webhook tidak sama dengan total order #{$order->id}. Diabaikan.");
+            throw new \InvalidArgumentException('Nominal pembayaran tidak sama dengan total pesanan.');
         }
 
         $transactionStatus = $payload['transaction_status'] ?? '';
@@ -233,6 +248,17 @@ class PaymentService
     }
 
     /**
+     * Simulasi pembayaran sukses untuk mode sandbox (demo tanpa gateway asli).
+     * Pemanggil wajib memastikan mode bukan produksi.
+     */
+    public function simulateSettlement(Order $order, string $method = 'qris'): array
+    {
+        $method = in_array($method, self::METHODS, true) ? $method : 'qris';
+
+        return $this->markOrderPaid($order, 'SIM-' . strtoupper(Str::random(8)), $method);
+    }
+
+    /**
      * Mencari pesanan berdasarkan numeric ID, nomor pesanan (#PK-...), atau gateway_ref.
      */
     protected function resolveOrder(string $rawOrderId): ?Order
@@ -268,6 +294,15 @@ class PaymentService
                 return [
                     'status'  => 'already_processed',
                     'message' => 'Pesanan sudah berstatus lunas.',
+                    'order'   => $lockedOrder,
+                ];
+            }
+
+            // Bisa dibatalkan auto-cancel di antara pengecekan awal dan kunci ini.
+            if ($lockedOrder->isCancelled()) {
+                return [
+                    'status'  => 'already_cancelled',
+                    'message' => 'Pesanan sudah dibatalkan sebelumnya.',
                     'order'   => $lockedOrder,
                 ];
             }
