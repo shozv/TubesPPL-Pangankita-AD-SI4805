@@ -91,7 +91,7 @@
     <section class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div class="border-b border-slate-100 p-4 flex items-center justify-between">
             <div>
-                <h3 class="text-sm font-semibold text-slate-900">Daftar Aturan Diskon Aktif</h3>
+                <h3 class="text-sm font-semibold text-slate-900">Daftar Aturan Diskon</h3>
                 <p class="text-xs text-slate-500">Jika sisa hari batch masuk beberapa aturan sekaligus, sistem otomatis memilih persentase diskon tertinggi.</p>
             </div>
             <span class="status-chip bg-slate-100 text-slate-700">{{ $rules->count() }} aturan kustom</span>
