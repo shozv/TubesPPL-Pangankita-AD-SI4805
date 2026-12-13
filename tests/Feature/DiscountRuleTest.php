@@ -296,6 +296,37 @@ class DiscountRuleTest extends TestCase
         $this->assertEquals(4000, (float) $batch->clearance_price);
     }
 
+    /** 9b. Batas: floor lebih tinggi dari harga normal tidak boleh membuat harga clearance melebihi harga normal */
+    public function test_min_price_floor_above_normal_price_caps_at_normal_price(): void
+    {
+        [$user, $merchant] = $this->createMerchant();
+        $product = $this->createProduct($merchant);
+
+        DiscountRule::create([
+            'merchant_id' => $merchant->id,
+            'min_days' => 0,
+            'max_days' => 1,
+            'discount_pct' => 50,
+            'min_price_floor' => 25000,
+            'is_active' => true,
+        ]);
+
+        $batch = Batch::create([
+            'product_id' => $product->id,
+            'lot_number' => 'LOT-FLOOR-ATAS',
+            'qty_available' => 5,
+            'cost_price' => 8000,
+            'normal_price' => 20000,
+            'expiry_date' => Carbon::today()->addDay(),
+            'status' => Batch::STATUS_NORMAL,
+        ]);
+
+        (new DiscountEngine())->evaluateBatch($batch);
+
+        $batch->refresh();
+        $this->assertEquals(20000, (float) $batch->clearance_price);
+    }
+
     /** 10. Jika dua aturan aktif cocok sekaligus, pilih persentase diskon terbesar (bukan dijumlah) */
     public function test_overlapping_rules_take_highest_discount_pct(): void
     {
