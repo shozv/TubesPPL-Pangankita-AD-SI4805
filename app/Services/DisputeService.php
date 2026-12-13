@@ -43,6 +43,10 @@ class DisputeService
         ?UploadedFile $evidence = null
     ): Dispute {
         $normalizedReason = trim($reason);
+        if ($normalizedReason === '') {
+            throw ReviewDisputeException::emptyDisputeReason();
+        }
+
         $normalizedDescription = $description !== null ? trim($description) : null;
         if ($normalizedDescription === '') {
             $normalizedDescription = null;
@@ -137,6 +141,10 @@ class DisputeService
         }
 
         $normalizedNote = trim($adminNote);
+        if ($normalizedNote === '') {
+            throw ReviewDisputeException::emptyAdminNote();
+        }
+
         $decidedAt = $now ?? Carbon::now('Asia/Jakarta');
 
         return DB::transaction(function () use ($dispute, $admin, $normalizedStatus, $normalizedNote, $decidedAt): Dispute {

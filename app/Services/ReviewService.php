@@ -30,6 +30,10 @@ class ReviewService
         int $rating,
         ?string $comment = null
     ): Review {
+        if ($rating < Review::MIN_RATING || $rating > Review::MAX_RATING) {
+            throw ReviewDisputeException::invalidRating();
+        }
+
         $normalizedComment = $comment !== null ? trim($comment) : null;
         if ($normalizedComment === '') {
             $normalizedComment = null;

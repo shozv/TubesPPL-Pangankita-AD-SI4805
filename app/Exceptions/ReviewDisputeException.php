@@ -22,6 +22,12 @@ class ReviewDisputeException extends RuntimeException
 
     public const INVALID_DISPUTE_STATUS = 'INVALID_DISPUTE_STATUS';
 
+    public const INVALID_RATING = 'INVALID_RATING';
+
+    public const EMPTY_DISPUTE_REASON = 'EMPTY_DISPUTE_REASON';
+
+    public const EMPTY_ADMIN_NOTE = 'EMPTY_ADMIN_NOTE';
+
     public const ADMIN_ROLE_REQUIRED = 'ADMIN_ROLE_REQUIRED';
 
     public function __construct(
@@ -111,6 +117,33 @@ class ReviewDisputeException extends RuntimeException
         return new self(
             'Status keputusan dispute harus berupa resolved atau rejected.',
             self::INVALID_DISPUTE_STATUS,
+            422
+        );
+    }
+
+    public static function invalidRating(): self
+    {
+        return new self(
+            'Rating harus berada di antara 1 sampai 5.',
+            self::INVALID_RATING,
+            422
+        );
+    }
+
+    public static function emptyDisputeReason(): self
+    {
+        return new self(
+            'Alasan pengajuan dispute wajib diisi.',
+            self::EMPTY_DISPUTE_REASON,
+            422
+        );
+    }
+
+    public static function emptyAdminNote(): self
+    {
+        return new self(
+            'Catatan keputusan admin wajib diisi.',
+            self::EMPTY_ADMIN_NOTE,
             422
         );
     }
