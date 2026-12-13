@@ -41,10 +41,10 @@ Keputusan berstatus *Berlaku* tidak diubah sepihak. Usulkan perubahan (issue/PR)
 - **Dampak:** perubahan pada logika milik PBI orang lain mengikuti aturan koordinasi di [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
 - **Status:** Berlaku.
 
-## TD-07 — Design skills project-level (UI)
-- **Keputusan:** dua skill tambahan dipasang di `.claude/skills/` proyek (bukan global): Vercel `web-design-guidelines` (aturan dipatok lokal pada commit `434b7f9`, ditambah `pangankita-overrides.md`; tanpa fetch dari internet) dan Anthropic `frontend-design` (SKILL.md asli, tidak diubah). Stageshow dan Kubai Icons tidak dipasang. Urutan prioritas: Proposal/PRD → DESIGN.md → mockup → antislop → frontend-design → web-design-guidelines. Frontend-design hanya untuk layar/komponen baru tanpa mockup; web-design-guidelines untuk review kode UI sebelum merge. Pola titik tengah, sentence case, uppercase header tabel, dan font Inter tetap sesuai DESIGN.md.
+## TD-07 — Panduan desain project-level (UI)
+- **Keputusan:** dua panduan desain tambahan dipasang di folder panduan proyek (bukan global): Vercel `web-design-guidelines` (aturan dipatok lokal pada commit `434b7f9`, ditambah `pangankita-overrides.md`; tanpa fetch dari internet) dan `frontend-design` (berkas asli, tidak diubah). Stageshow dan Kubai Icons tidak dipasang. Urutan prioritas: Proposal/PRD → DESIGN.md → mockup → antislop → frontend-design → web-design-guidelines. Frontend-design hanya untuk layar/komponen baru tanpa mockup; web-design-guidelines untuk review kode UI sebelum merge. Pola titik tengah, sentence case, uppercase header tabel, dan font Inter tetap sesuai DESIGN.md.
 - **Alasan:** aturan Vercel yang diambil live tidak dipatok versinya (risiko perubahan diam-diam dan prompt injection) dan memuat aturan React/Next.js serta Title Case yang tidak cocok untuk Blade berbahasa Indonesia. Frontend-design mendorong "aesthetic risk" yang bisa bertentangan dengan identitas visual yang sudah disepakati. Stageshow berbasis React untuk ilustrasi pemasaran; lisensi Kubai Icons *source-available* dan gayanya (glow, gradasi, hover-morph) bertentangan dengan DESIGN.md.
-- **Dampak:** lisensi asli dan `SOURCE.md` (repo, commit, hash) ada di tiap folder skill. Memperbarui salinan aturan Vercel atau mengganti skill mengikuti prosedur perubahan di atas. Tidak ada dependensi aplikasi yang ditambahkan.
+- **Dampak:** lisensi asli dan `SOURCE.md` (repo, commit, hash) ada di tiap folder panduan. Memperbarui salinan aturan Vercel atau mengganti panduan mengikuti prosedur perubahan di atas. Tidak ada dependensi aplikasi yang ditambahkan.
 - **Status:** Berlaku sejak 19 November 2026.
 
 ## TD-08 — Aset UI bersama tanpa build step
