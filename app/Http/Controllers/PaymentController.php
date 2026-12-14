@@ -43,13 +43,38 @@ class PaymentController extends Controller
         $order->loadMissing(['items.batch.product.merchant', 'payment']);
 
         $method = $request->query('method', 'qris');
-        $instruction = $this->paymentService->createPaymentInstruction($order, $method);
+        try {
+            $instruction = $this->paymentService->createPaymentInstruction($order, $method);
+        } catch (\RuntimeException $e) {
+            return redirect()->route('orders.show', $order)->with('error', $e->getMessage());
+        }
 
         return view('payments.show', [
             'order'       => $order,
             'instruction' => $instruction,
             'method'      => $method,
         ]);
+    }
+
+    /**
+     * Tombol "Cek Status Pesanan": menanyakan hasil pembayaran langsung ke gateway.
+     */
+    public function status(Request $request, Order $order): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($order->user_id === $user->id || $user->isAdmin(), 403);
+
+        if ($order->isPendingPayment()) {
+            $this->paymentService->syncStatus($order);
+            $order->refresh();
+        }
+
+        if (! $order->isPendingPayment()) {
+            return redirect()->route('orders.show', $order);
+        }
+
+        return redirect()->route('payments.show', $order)
+            ->with('status', 'Pembayaran belum kami terima. Coba cek lagi setelah membayar.');
     }
 
     /**

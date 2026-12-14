@@ -5,8 +5,11 @@ namespace App\Services;
 use App\Models\Notification;
 use App\Models\Order;
 use App\Models\Payment;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -51,25 +54,112 @@ class PaymentService
         $payment = Payment::firstOrCreate(
             ['order_id' => $order->id],
             [
-                'gateway_ref' => 'MIDTRANS-' . $order->id . '-' . strtoupper(Str::random(6)),
+                'gateway_ref' => $this->gatewayOrderId($order),
                 'method'      => $method,
                 'status'      => Payment::STATUS_PENDING,
             ]
         );
 
         $grossAmount = (int) round($order->totalAmount());
-        $vaNumber = '8808' . str_pad((string) $order->id, 8, '0', STR_PAD_LEFT);
-        $qrisCode = '00020101021226580016ID.CO.PANGANKITA0118' . $order->formattedOrderNumber() . '52045411530336054' . str_pad((string) $grossAmount, 6, '0', STR_PAD_LEFT) . '5802ID';
 
         return [
             'payment'      => $payment,
             'order'        => $order,
             'method'       => $method,
             'gross_amount' => $grossAmount,
-            'qris_code'    => $qrisCode,
-            'va_number'    => $vaNumber,
+            'redirect_url' => $order->isPendingPayment() ? $this->snapRedirectUrl($order, $grossAmount) : null,
             'expires_at'   => $order->expires_at,
         ];
+    }
+
+    /**
+     * Nomor transaksi di Midtrans. Stempel waktu mencegah bentrok dengan pesanan
+     * bernomor sama dari instalasi lain yang memakai akun sandbox yang sama.
+     */
+    public function gatewayOrderId(Order $order): string
+    {
+        return ltrim($order->formattedOrderNumber(), '#') . '-' . $order->created_at->timestamp;
+    }
+
+    /**
+     * Menanyakan status transaksi ke Midtrans lalu memprosesnya seperti notifikasi webhook,
+     * untuk kasus notifikasi belum atau tidak sampai.
+     */
+    public function syncStatus(Order $order): ?string
+    {
+        $serverKey = (string) config('services.midtrans.server_key');
+
+        if ($serverKey === '') {
+            return null;
+        }
+
+        try {
+            $payload = Http::withBasicAuth($serverKey, '')->acceptJson()->timeout(10)
+                ->get($this->gatewayUrl('api') . '/v2/' . $this->gatewayOrderId($order) . '/status')
+                ->json();
+
+            // Belum ada transaksi: jawabannya tidak bertanda tangan.
+            if (empty($payload['signature_key'])) {
+                return null;
+            }
+
+            return $this->handleWebhookNotification($payload)['status'];
+        } catch (ConnectionException | \InvalidArgumentException | \RuntimeException $e) {
+            Log::warning("PBI-09: Cek status order #{$order->id} gagal: " . $e->getMessage());
+
+            return null;
+        }
+    }
+
+    protected function gatewayUrl(string $host): string
+    {
+        $sandbox = config('services.midtrans.is_production') ? '' : '.sandbox';
+
+        return "https://{$host}{$sandbox}.midtrans.com";
+    }
+
+    /**
+     * Alamat halaman bayar Midtrans Snap; null bila server key kosong atau gateway gagal.
+     */
+    protected function snapRedirectUrl(Order $order, int $grossAmount): ?string
+    {
+        $serverKey = (string) config('services.midtrans.server_key');
+
+        if ($serverKey === '') {
+            return null;
+        }
+
+        $reference = $this->gatewayOrderId($order);
+
+        if ($url = Cache::get("snap:{$reference}")) {
+            return $url;
+        }
+
+        try {
+            $response = Http::withBasicAuth($serverKey, '')->acceptJson()->timeout(10)
+                ->post($this->gatewayUrl('app') . '/snap/v1/transactions', [
+                    'transaction_details' => ['order_id' => $reference, 'gross_amount' => $grossAmount],
+                    'expiry' => ['unit' => 'minutes', 'duration' => max(1, intdiv($order->remainingSeconds(), 60))],
+                    'callbacks' => ['finish' => route('orders.show', $order)],
+                ]);
+        } catch (ConnectionException $e) {
+            Log::warning("PBI-09: Midtrans tidak terjangkau untuk order #{$order->id}: " . $e->getMessage());
+
+            return null;
+        }
+
+        if (! $url = $response->json('redirect_url')) {
+            Log::warning("PBI-09: Midtrans menolak transaksi order #{$order->id}.", [
+                'http_status' => $response->status(),
+                'errors' => $response->json('error_messages'),
+            ]);
+
+            return null;
+        }
+
+        Cache::put("snap:{$reference}", $url, $order->expires_at ?? now()->addMinutes(15));
+
+        return $url;
     }
 
     /**
@@ -267,9 +357,9 @@ class PaymentService
             return Order::find((int) $rawOrderId);
         }
 
-        if (preg_match('/#?PK-\d+-(\d+)/', $rawOrderId, $matches)) {
+        if (preg_match('/#?PK-\d+-(\d+)(-\d+)?/', $rawOrderId, $matches)) {
             $order = Order::find((int) $matches[1]);
-            if ($order) {
+            if ($order && (empty($matches[2]) || $rawOrderId === $this->gatewayOrderId($order))) {
                 return $order;
             }
         }

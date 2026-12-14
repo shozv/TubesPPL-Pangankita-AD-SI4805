@@ -74,6 +74,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/pesanan/{order}/bayar', [PaymentController::class, 'show'])->name('payments.show');
     Route::post('/pesanan/{order}/simulasi-bayar', [PaymentController::class, 'simulateSuccess'])->name('payments.simulate');
+    Route::post('/pesanan/{order}/cek-status', [PaymentController::class, 'status'])->middleware('throttle:10,1')->name('payments.status');
 });
 
 // PBI-09 — Endpoint Webhook Server-to-Server dari Payment Gateway (dikecualikan dari CSRF di bootstrap/app.php)

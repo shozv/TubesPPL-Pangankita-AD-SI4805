@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
@@ -42,6 +43,7 @@ class PaymentWebhookTest extends TestCase
         parent::setUp();
 
         config(['services.midtrans.server_key' => self::SERVER_KEY, 'services.midtrans.is_production' => false]);
+        Http::fake();
 
         $merchantUser = User::factory()->create(['role' => User::ROLE_MERCHANT]);
         $this->merchant = Merchant::create([
