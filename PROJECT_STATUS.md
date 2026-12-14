@@ -37,6 +37,12 @@ Capaian testing (Modul 3): **13 dari 15 PBI (87%)** sudah punya test otomatis ya
 
 ## Riwayat Batch
 
+**Batch PBI-09 — Payment gateway dan webhook (Aqil Demisiva Aghdaq, branch `aqil`; dibantu Arif pada 13-14 Desember 2026, keputusan PM).**
+- Aqil: PaymentService, PaymentController, endpoint webhook, dan halaman bayar awal.
+- Arif: perketat verifikasi webhook dan simulasi bayar; transaksi dan cek status lewat Midtrans Snap (sandbox); tombol "Bayar sekarang" di halaman bayar (menggantikan tab metode, pemilihan metode kini di halaman Midtrans) dan di rincian pesanan.
+- Test: `PaymentWebhookTest` 11 dan `PaymentGatewayTest` 13 lulus; suite penuh 268 lulus, 0 gagal.
+- Belum: verifikasi tampilan di browser, uji bayar penuh di website (perlu kunci di server dan URL notifikasi Midtrans), centang kriteria di `docs/backlog/PBI-09-payment-gateway-webhook.md`.
+
 **Integrasi Jira–GitHub dan pembersihan riwayat (8–9 Desember 2026, PM).**
 - Jira `pangankita.atlassian.net` (project `PANGANKITA`, team-managed) terhubung ke repo `shozv/TubesPPL-Pangankita-AD-SI4805`. Key Jira = nomor PBI + 2 (PBI-03 = PANGANKITA-5). Judul PR Sprint 1 sudah diberi key; aturan judul PR (key di judul) sudah dikirim ke tim.
 - Dua flow otomasi aktif: PR dibuat → **In Progress**; PR di-merge → **Done**. Verifikasi lewat Automation → Audit log setelah PR berkey di judul di-merge: belum dilakukan.
