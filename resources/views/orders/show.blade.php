@@ -50,7 +50,8 @@
                         Harap selesaikan pembayaran sebelum batas waktu berakhir. Sistem akan membatalkan pesanan ini secara otomatis dan mengembalikan stok ke katalog jika waktu habis (PBI-11).
                     </p>
                 </div>
-                <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('payments.show', $order) }}" class="inline-flex min-h-11 items-center rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800">Bayar sekarang</a>
                     <form method="POST" action="{{ route('orders.cancel', $order) }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan pesanan ini?')">
                         @csrf
                         <button
