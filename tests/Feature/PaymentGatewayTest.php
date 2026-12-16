@@ -242,4 +242,34 @@ class PaymentGatewayTest extends TestCase
             ->assertOk()
             ->assertSee(route('payments.show', $this->order));
     }
+
+    public function test_halaman_bayar_menampilkan_referensi_transaksi_dan_tautan_kembali(): void
+    {
+        Http::fake([self::SNAP => Http::response(['redirect_url' => 'https://app.sandbox.midtrans.com/snap/v4/redirection/abc'], 201)]);
+
+        $this->actingAs($this->buyer)->get(route('payments.show', $this->order))
+            ->assertOk()
+            ->assertSee('Ref transaksi: '.$this->gatewayId())
+            ->assertSee('Kembali ke rincian pesanan')
+            ->assertSee(route('orders.show', $this->order));
+    }
+
+    public function test_daftar_pesanan_menautkan_ke_halaman_bayar_hanya_untuk_pesanan_pending(): void
+    {
+        $paidOrder = Order::create([
+            'user_id' => $this->buyer->id,
+            'merchant_id' => $this->order->merchant_id,
+            'status' => Order::STATUS_PAID,
+            'pickup_method' => 'pickup',
+            'shipping_fee' => 0,
+            'service_fee' => 1000,
+            'expires_at' => Carbon::now('Asia/Jakarta')->addMinutes(15),
+        ]);
+
+        $this->actingAs($this->buyer)->get(route('orders.index', ['tab' => 'semua']))
+            ->assertOk()
+            ->assertSee(route('payments.show', $this->order))
+            ->assertSee('Bayar sekarang')
+            ->assertDontSee(route('payments.show', $paidOrder));
+    }
 }
