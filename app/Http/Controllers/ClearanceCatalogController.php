@@ -34,16 +34,24 @@ class ClearanceCatalogController extends Controller
         $page       = max(1, $request->integer('page', 1));
         $categoryId = $request->input('category_id');
         $search     = trim((string) $request->input('search', $request->input('q', '')));
+        $sort       = in_array($request->input('sort'), ['expiry', 'discount', 'price'], true)
+            ? $request->input('sort')
+            : 'expiry';
         $perPage    = 12;
 
         $searchHash = ! empty($search) ? md5($search) : 'none';
-        $cacheKey   = DiscountEngine::CACHE_PREFIX . "p{$page}_cat_" . ($categoryId ?? 'all') . "_s_{$searchHash}";
+        $cacheKey   = DiscountEngine::CACHE_PREFIX . "p{$page}_cat_" . ($categoryId ?? 'all') . "_s_{$searchHash}_sort_{$sort}";
 
-        $fetchData = function () use ($categoryId, $search, $perPage) {
+        $fetchData = function () use ($categoryId, $search, $sort, $perPage) {
             $query = Batch::query()
                 ->clearance()
-                ->with(['product.merchant', 'product.category'])
-                ->sortedByExpiry();
+                ->with(['product.merchant', 'product.category']);
+
+            match ($sort) {
+                'price'    => $query->orderBy('clearance_price', 'asc')->orderBy('expiry_date', 'asc'),
+                'discount' => $query->orderByRaw('CASE WHEN normal_price > 0 THEN (normal_price - clearance_price) / normal_price ELSE 0 END DESC')->orderBy('expiry_date', 'asc'),
+                default    => $query->sortedByExpiry(),
+            };
 
             if (! empty($categoryId)) {
                 $query->whereHas('product', function ($q) use ($categoryId) {
@@ -95,7 +103,7 @@ class ClearanceCatalogController extends Controller
 
         $categories = Category::orderBy('name')->get();
 
-        return view('catalog.clearance', compact('batches', 'categories', 'categoryId', 'search'));
+        return view('catalog.clearance', compact('batches', 'categories', 'categoryId', 'search', 'sort'));
     }
 
     /**

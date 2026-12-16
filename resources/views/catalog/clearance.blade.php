@@ -43,7 +43,7 @@
             <div class="flex flex-wrap items-center gap-2" role="navigation" aria-label="Filter kategori">
                 <span class="text-xs font-semibold uppercase tracking-wide text-slate-500 mr-1">Kategori:</span>
 
-                <a href="{{ route('catalog.clearance', array_filter(['search' => $search])) }}"
+                <a href="{{ route('catalog.clearance', array_filter(['search' => $search, 'sort' => ($sort ?? 'expiry') !== 'expiry' ? $sort : null])) }}"
                    class="rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:outline-none
                           {{ empty($categoryId) ? 'bg-emerald-700 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200' }}"
                    aria-current="{{ empty($categoryId) ? 'true' : 'false' }}">
@@ -51,7 +51,7 @@
                 </a>
 
                 @foreach($categories as $category)
-                    <a href="{{ route('catalog.clearance', array_filter(['category_id' => $category->id, 'search' => $search])) }}"
+                    <a href="{{ route('catalog.clearance', array_filter(['category_id' => $category->id, 'search' => $search, 'sort' => ($sort ?? 'expiry') !== 'expiry' ? $sort : null])) }}"
                        class="rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:outline-none
                               {{ $categoryId == $category->id ? 'bg-emerald-700 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200' }}"
                        aria-current="{{ $categoryId == $category->id ? 'true' : 'false' }}">
@@ -61,12 +61,12 @@
             </div>
         @endif
 
-        {{-- Bar Pencarian --}}
-        <form method="GET" action="{{ route('catalog.clearance') }}" class="flex items-center gap-2">
+        {{-- Bar Pencarian & Sortir --}}
+        <form method="GET" action="{{ route('catalog.clearance') }}" class="flex flex-wrap items-center gap-2">
             @if(!empty($categoryId))
                 <input type="hidden" name="category_id" value="{{ $categoryId }}">
             @endif
-            <div class="relative w-full sm:w-64">
+            <div class="relative w-full sm:w-56">
                 <input
                     type="text"
                     name="search"
@@ -75,13 +75,23 @@
                     class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
                 >
             </div>
+            <select
+                name="sort"
+                onchange="this.form.submit()"
+                aria-label="Urutkan katalog clearance"
+                class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+            >
+                <option value="expiry" @selected(($sort ?? 'expiry') === 'expiry')>Kedaluwarsa Terdekat</option>
+                <option value="discount" @selected(($sort ?? 'expiry') === 'discount')>Diskon Terbesar</option>
+                <option value="price" @selected(($sort ?? 'expiry') === 'price')>Harga Termurah</option>
+            </select>
             <button
                 type="submit"
                 class="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors"
             >
                 Cari
             </button>
-            @if(!empty($search) || !empty($categoryId))
+            @if(!empty($search) || !empty($categoryId) || ($sort ?? 'expiry') !== 'expiry')
                 <a
                     href="{{ route('catalog.clearance') }}"
                     class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
@@ -106,7 +116,17 @@
             @if (!empty($categoryId))
                 pada kategori terpilih
             @endif
-            · Diurutkan berdasarkan tanggal kedaluwarsa terdekat
+            · Diurutkan berdasarkan
+            @switch($sort ?? 'expiry')
+                @case('discount')
+                    persentase diskon terbesar
+                    @break
+                @case('price')
+                    harga clearance termurah
+                    @break
+                @default
+                    tanggal kedaluwarsa terdekat
+            @endswitch
         </p>
     @endif
 
