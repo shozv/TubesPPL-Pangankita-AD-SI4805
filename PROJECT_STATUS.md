@@ -1,6 +1,6 @@
 # Status Proyek PanganKita
 
-Sumber status bersama tim. Terakhir diperbarui: 9 Desember 2026, setelah integrasi Jira–GitHub dan pembersihan riwayat repo. Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
+Sumber status bersama tim. Terakhir diperbarui: 16 Desember 2026, setelah penyelesaian PBI-09 (Integrasi Payment Gateway dan Verifikasi Webhook). Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
 
 Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual** = diverifikasi di browser dan dibanding mockup (proposal asli dan mockup tidak ada di repo, jadi kesesuaian mockup belum dapat dinilai); **Selesai** = kriteria penerimaan terpenuhi berdasarkan test.
 
@@ -9,12 +9,12 @@ Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual*
 |---|---|---|
 | 1 | Fondasi + 01, 02, 13 | Selesai secara fungsional (86 test PBI Sprint 1 + 7 test pendaftaran pembeli lulus, 0 gagal). TD-09 disetujui tim 22 November 2026. Kriteria PBI-13 dicentang 26 November 2026 atas keputusan PM berdasarkan `MerchantVerificationTest` 24/24 lulus; Farha perlu diinformasikan |
 | 2 | 03, 04, 05, 06, 07 | Sedang berjalan: kode 04–07 sudah di `main` dan semua test lulus; jadwal PBI-03 diaktifkan kembali setelah 22 November 2026 |
-| 3 | 08, 09, 10, 11 | PBI-11 selesai lebih awal (PR #7); PBI-08 selesai (keranjang & checkout, 15 test lulus setelah perbaikan review PR #12); PBI-10 selesai (PR #17, 9 Des); PBI-09 belum dimulai |
+| 3 | 08, 09, 10, 11 | PBI-11 selesai lebih awal (PR #7); PBI-08 selesai (PR #12); PBI-10 selesai (PR #17, 9 Des); PBI-09 selesai (26 test lulus di branch `aqil`, PR #20) |
 | 4 | 12, 14, 15 | PBI-14 (PR #15) dan PBI-15 (PR #18) selesai dan sudah di `main`; PBI-12 belum dimulai (hanya model/migration review dan dispute) |
 
-Suite penuh terakhir (9 Des 2026, `main` setelah PR #17 dan #18): **244 lulus, 0 gagal** (1027 assertion). Sebelumnya 207 lulus (`ad9a695`).
+Suite penuh terakhir (16 Des 2026, branch `aqil`): **270 lulus, 0 gagal** (1107 assertion). Sebelumnya 244 lulus (`main`).
 
-Capaian testing (Modul 3): **13 dari 15 PBI (87%)** sudah punya test otomatis yang lulus. Belum ada test: PBI-09 (Aqil) dan PBI-12 (Arvi), karena kodenya belum ada. Verifikasi tampilan di browser baru sebagian (Sprint 1 dan PBI-03); E2E Laravel Dusk belum dipasang.
+Capaian testing (Modul 3): **14 dari 15 PBI (93%)** sudah punya test otomatis yang lulus. Belum ada test: PBI-12 (Arvi), karena kodenya belum ada. Verifikasi tampilan di browser baru sebagian (Sprint 1 dan PBI-03); E2E Laravel Dusk belum dipasang.
 
 ## Status per PBI
 | PBI | Sprint | Pemilik | Implementasi | Test | Visual | Status |
@@ -28,7 +28,7 @@ Capaian testing (Modul 3): **13 dari 15 PBI (87%)** sudah punya test otomatis ya
 | 06 Auto-delisting | 2 | Andhika | Ya | Lulus | Belum | Belum ditutup |
 | 07 Cari/filter/jarak | 2 | Aqil | Ya | Lulus (`PublicCatalogProximityTest` 8 test) | Belum | Belum ditutup |
 | 08 Keranjang & checkout | 3 | Aqil | Ya (CartController, CheckoutController, CheckoutService, views/cart, views/checkout) | Lulus (15 test, 66 assertions) | Belum | Selesai (test) |
-| 09 Payment & webhook | 3 | Aqil | Tidak | — | — | Belum dimulai |
+| 09 Payment & webhook | 3 | Aqil | Ya (`PaymentService`, `PaymentController`, Midtrans Snap & webhook, views/payments, tombol bayar di orders) | Lulus (`PaymentWebhookTest` 11 test, `PaymentGatewayTest` 15 test) | Belum | Selesai (test), tampilan belum diverifikasi |
 | 10 Serah terima QR/OTP | 3 | Arvi | Ya (`HandoverService`, `HandoverController`, `OrderHandoverController`, migration kolom serah terima, view `merchant/handover` dan `orders/handover`); PR #17 masuk `main` 9 Des 2026 | Lulus (3 berkas `OrderHandover*Test`, termasuk batas percobaan validasi) | Belum | Selesai (test); migration belum dijalankan di MySQL bersama |
 | 11 Auto-cancel timeout | 3 | Arvi | Ya (CheckoutService, Command, Controller, views) | Lulus (15 test, 50 assertions) | Ya (views/orders) | Selesai (test) |
 | 12 Ulasan & dispute | 4 | Arvi | Tidak (model/migration saja) | — | — | Belum dimulai |
@@ -37,11 +37,11 @@ Capaian testing (Modul 3): **13 dari 15 PBI (87%)** sudah punya test otomatis ya
 
 ## Riwayat Batch
 
-**Batch PBI-09 — Payment gateway dan webhook (Aqil Demisiva Aghdaq, branch `aqil`; dibantu Arif pada 13-14 Desember 2026, keputusan PM).**
-- Aqil: PaymentService, PaymentController, endpoint webhook, dan halaman bayar awal.
+**Batch PBI-09 — Payment gateway dan webhook (Aqil Demisiva Aghdaq, branch `aqil`; dibantu Arif pada 13-14 Desember 2026, keputusan PM; diselesaikan 16 Desember 2026).**
+- Aqil: konfigurasi Midtrans & pengecualian CSRF webhook, `PaymentService`, `PaymentController`, endpoint webhook, integrasi tombol "Bayar sekarang" di daftar pesanan (`orders/index.blade.php`), tautan kembali & tampilan referensi transaksi di `payments/show.blade.php`, 2 test tambahan UI bayar, serta centang kriteria di `docs/backlog/PBI-09-payment-gateway-webhook.md`.
 - Arif: perketat verifikasi webhook dan simulasi bayar; transaksi dan cek status lewat Midtrans Snap (sandbox); tombol "Bayar sekarang" di halaman bayar (menggantikan tab metode, pemilihan metode kini di halaman Midtrans) dan di rincian pesanan.
-- Test: `PaymentWebhookTest` 11 dan `PaymentGatewayTest` 13 lulus; suite penuh 268 lulus, 0 gagal.
-- Belum: verifikasi tampilan di browser, uji bayar penuh di website (perlu kunci di server dan URL notifikasi Midtrans), centang kriteria di `docs/backlog/PBI-09-payment-gateway-webhook.md`.
+- Test: `PaymentWebhookTest` 11 dan `PaymentGatewayTest` 15 lulus; suite penuh 270 lulus, 0 gagal (1107 assertion).
+- Belum: verifikasi tampilan di browser dan uji bayar penuh di website (perlu kunci di server dan URL notifikasi Midtrans).
 
 **Integrasi Jira–GitHub dan pembersihan riwayat (8–9 Desember 2026, PM).**
 - Jira `pangankita.atlassian.net` (project `PANGANKITA`, team-managed) terhubung ke repo `shozv/TubesPPL-Pangankita-AD-SI4805`. Key Jira = nomor PBI + 2 (PBI-03 = PANGANKITA-5). Judul PR Sprint 1 sudah diberi key; aturan judul PR (key di judul) sudah dikirim ke tim.
