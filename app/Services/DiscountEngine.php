@@ -242,7 +242,8 @@ class DiscountEngine
         $discounted = (float) round($normalPrice * (1.0 - ($discountPct / 100.0)));
 
         if ($floor !== null && $discounted < $floor) {
-            return round($floor);
+            // Floor di atas harga normal tidak boleh menaikkan harga clearance melebihi harga normal.
+            return round(min($floor, $normalPrice));
         }
 
         return max(0.0, round($discounted));

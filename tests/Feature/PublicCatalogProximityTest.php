@@ -15,6 +15,51 @@ class PublicCatalogProximityTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_satu_katalog_untuk_tamu_dan_pembeli(): void
+    {
+        $this->get('/katalog')->assertNotFound();
+
+        $this->get('/katalog-clearance?tab=kritis')->assertOk()
+            ->assertSee('action="' . route('catalog.clearance') . '"', false)
+            ->assertSee('Toko Terdekat')->assertSee('Rentang Diskon');
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_BUYER]))
+            ->get('/dashboard')->assertRedirect(route('catalog.clearance'));
+        $this->get('/katalog-clearance')->assertOk()->assertSee('Rentang Diskon')
+            ->assertSee('Pesanan Saya')->assertDontSee('Katalog publik');
+    }
+
+    public function test_penjual_tetap_melihat_dashboard_sendiri_dan_tamu_diarahkan_login(): void
+    {
+        $this->get('/dashboard')->assertRedirect(route('login'));
+
+        $this->actingAs(User::factory()->create(['role' => 'merchant']))
+            ->get('/dashboard')->assertOk()->assertViewIs('dashboard');
+    }
+
+    public function test_tombol_beli_mengikuti_peran(): void
+    {
+        $seller = User::factory()->create(['role' => 'merchant']);
+        $merchant = Merchant::create(['user_id' => $seller->id, 'store_name' => 'Toko Uji', 'address' => 'Jl. Uji',
+            'city' => 'Bandung', 'district' => 'Coblong', 'verification_status' => Merchant::STATUS_VERIFIED]);
+        $product = Product::create(['merchant_id' => $merchant->id, 'category_id' => Category::create(['name' => 'Bakery'])->id,
+            'name' => 'Roti Uji', 'unit' => 'pcs']);
+        $batch = Batch::create(['product_id' => $product->id, 'lot_number' => 'LOT-UJI', 'qty_available' => 3, 'cost_price' => 1000,
+            'normal_price' => 4000, 'clearance_price' => 2000, 'expiry_date' => Carbon::today('Asia/Jakarta')->addDays(2),
+            'status' => Batch::STATUS_CLEARANCE]);
+        $detail = route('catalog.clearance.show', $batch);
+
+        $this->get('/katalog-clearance')->assertSee('Masuk untuk Membeli')->assertDontSee('+ Keranjang')->assertSee($detail);
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_BUYER]));
+        $this->get('/katalog-clearance')->assertSee('+ Keranjang')->assertDontSee('Masuk untuk Membeli');
+        $this->get($detail)->assertOk()->assertSee('Tambah ke Keranjang');
+
+        $this->actingAs($seller);
+        $this->get('/katalog-clearance')->assertDontSee('+ Keranjang')->assertDontSee('Masuk untuk Membeli')->assertSee($detail);
+        $this->get($detail)->assertOk()->assertDontSee('Tambah ke Keranjang');
+    }
+
     public function test_catalog_displays_active_clearance_batches_and_delists_expired(): void
     {
         $category = Category::create(['name' => 'Bakery']);
@@ -68,7 +113,7 @@ class PublicCatalogProximityTest extends TestCase
             'status' => Batch::STATUS_EXPIRED,
         ]);
 
-        $response = $this->get('/katalog');
+        $response = $this->get('/katalog-clearance');
 
         $response->assertStatus(200);
         $response->assertSee('Roti Tawar Gandum');
@@ -115,7 +160,7 @@ class PublicCatalogProximityTest extends TestCase
             'status' => Batch::STATUS_CLEARANCE,
         ]);
 
-        $response = $this->get('/katalog?search=Bayam');
+        $response = $this->get('/katalog-clearance?search=Bayam');
 
         $response->assertStatus(200);
         $response->assertSee('Bayam Hijau Segar');
@@ -162,7 +207,7 @@ class PublicCatalogProximityTest extends TestCase
             'status' => Batch::STATUS_CLEARANCE,
         ]);
 
-        $response = $this->get("/katalog?category_id[]={$cat1->id}");
+        $response = $this->get("/katalog-clearance?category_id[]={$cat1->id}");
 
         $response->assertStatus(200);
         $response->assertSee('Roti Sobek Coklat');
@@ -225,7 +270,7 @@ class PublicCatalogProximityTest extends TestCase
         ]);
 
         // Request dengan koordinat pembeli di sekitar Coblong
-        $response = $this->get('/katalog?lat=-6.8957000&lng=107.6191000&sort=terdekat');
+        $response = $this->get('/katalog-clearance?lat=-6.8957000&lng=107.6191000&sort=terdekat');
 
         $response->assertStatus(200);
         $batches = $response->viewData('batches');
@@ -292,7 +337,7 @@ class PublicCatalogProximityTest extends TestCase
             'status' => Batch::STATUS_CLEARANCE,
         ]);
 
-        $response = $this->get('/katalog');
+        $response = $this->get('/katalog-clearance');
 
         $response->assertStatus(200);
         $response->assertSee('Produk Toko Terverifikasi');
@@ -302,7 +347,7 @@ class PublicCatalogProximityTest extends TestCase
 
     public function test_invalid_location_inputs_fail_validation(): void
     {
-        $response = $this->get('/katalog?lat=120&lng=200&radius=100');
+        $response = $this->get('/katalog-clearance?lat=120&lng=200&radius=100');
 
         $response->assertSessionHasErrors(['lat', 'lng', 'radius']);
     }

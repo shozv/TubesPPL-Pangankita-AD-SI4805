@@ -22,11 +22,11 @@ Penjual melihat laporan nilai kerugian yang berhasil diselamatkan (*recovered re
 
 ## Kriteria Penerimaan
 
-- [ ] Halaman laporan menampilkan total recovered revenue dalam format rupiah.
-- [ ] Perhitungan memakai snapshot `unit_cost` dan kuantitas, bukan harga batch terkini.
-- [ ] Laporan menyajikan riwayat penjualan harian dan bulanan.
-- [ ] Penjual hanya melihat data tokonya sendiri.
-- [ ] Angka laporan ikut berubah setelah ada pesanan baru berstatus `completed`.
+- [x] Halaman laporan menampilkan total recovered revenue dalam format rupiah.
+- [x] Perhitungan memakai snapshot `unit_cost` dan kuantitas, bukan harga batch terkini.
+- [x] Laporan menyajikan riwayat penjualan harian dan bulanan.
+- [x] Penjual hanya melihat data tokonya sendiri.
+- [x] Angka laporan ikut berubah setelah ada pesanan baru berstatus `completed`.
 
 ## Di Luar Cakupan
 

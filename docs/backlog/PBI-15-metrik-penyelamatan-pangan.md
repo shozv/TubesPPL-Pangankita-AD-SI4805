@@ -22,11 +22,11 @@ Sistem menghitung dan menampilkan estimasi berat pangan yang berhasil diselamatk
 
 ## Kriteria Penerimaan
 
-- [ ] Metrik menampilkan total berat pangan terselamatkan dalam kilogram.
-- [ ] Angka dihitung hanya dari pesanan berstatus `completed`.
-- [ ] Metrik menampilkan estimasi reduksi emisi/jejak karbon beserta satuan yang jelas.
-- [ ] Penjual melihat metrik tokonya; Admin melihat metrik lingkungan global.
-- [ ] Nilai metrik bertambah setelah ada pesanan baru yang selesai.
+- [x] Metrik menampilkan total berat pangan terselamatkan dalam kilogram.
+- [x] Angka dihitung hanya dari pesanan berstatus `completed`.
+- [x] Metrik menampilkan estimasi reduksi emisi/jejak karbon beserta satuan yang jelas.
+- [x] Penjual melihat metrik tokonya; Admin melihat metrik lingkungan global.
+- [x] Nilai metrik bertambah setelah ada pesanan baru yang selesai.
 
 ## Di Luar Cakupan
 

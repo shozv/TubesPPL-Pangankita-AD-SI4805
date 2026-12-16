@@ -20,6 +20,10 @@ class Order extends Model
 
     public const STATUS_DISPUTED = 'disputed';
 
+    public const CODE_TYPE_QR = 'qr';
+
+    public const CODE_TYPE_OTP = 'otp';
+
     protected $fillable = [
         'user_id',
         'merchant_id',
@@ -30,15 +34,20 @@ class Order extends Model
         'service_fee',
         'pickup_code',
         'code_type',
+        'pickup_code_issued_at',
+        'pickup_code_expires_at',
         'note',
         'expires_at',
         'completed_at',
+        'pickup_verified_by',
     ];
 
     protected function casts(): array
     {
         return [
             'expires_at' => 'datetime',
+            'pickup_code_issued_at' => 'datetime',
+            'pickup_code_expires_at' => 'datetime',
             'completed_at' => 'datetime',
             'shipping_fee' => 'decimal:2',
             'service_fee' => 'decimal:2',
@@ -73,6 +82,14 @@ class Order extends Model
     public function dispute(): HasOne
     {
         return $this->hasOne(Dispute::class);
+    }
+
+    /**
+     * Akun penjual/staf yang memverifikasi serah terima pesanan (PBI-10).
+     */
+    public function pickupVerifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'pickup_verified_by');
     }
 
     /**
@@ -154,6 +171,45 @@ class Order extends Model
             ?: ($this->note ?: 'Batas waktu pembayaran habis (Auto-cancel timeout)');
     }
 
+    // ── Helper serah terima & PBI-10 ───────────────────────────────────────
+
+    public function hasPickupCode(): bool
+    {
+        return ! empty($this->pickup_code);
+    }
+
+    /**
+     * Cek apakah kode serah terima (QR/OTP) sudah melewati masa berlaku.
+     */
+    public function isPickupCodeExpired(?Carbon $now = null): bool
+    {
+        if (empty($this->pickup_code_expires_at)) {
+            return false;
+        }
+
+        $now = $now ?? Carbon::now('Asia/Jakarta');
+
+        return $this->pickup_code_expires_at->lte($now);
+    }
+
+    /**
+     * Cek apakah pesanan memiliki kode serah terima yang masih aktif dan valid dipakai.
+     */
+    public function hasValidPickupCode(?Carbon $now = null): bool
+    {
+        return $this->isPaid()
+            && $this->hasPickupCode()
+            && ! $this->isPickupCodeExpired($now);
+    }
+
+    /**
+     * Cek apakah serah terima pesanan sudah selesai dan waktunya tercatat.
+     */
+    public function isHandedOver(): bool
+    {
+        return $this->isCompleted() && $this->completed_at !== null;
+    }
+
     // ── Scopes ───────────────────────────────────────────────────────────────
 
     /**
@@ -166,5 +222,22 @@ class Order extends Model
         return $query->where('status', self::STATUS_PENDING_PAYMENT)
             ->whereNotNull('expires_at')
             ->where('expires_at', '<=', $now);
+    }
+
+    /**
+     * Scope pencarian pesanan berdasarkan kode serah terima QR/OTP (PBI-10).
+     */
+    public function scopeWithPickupCode($query, string $pickupCode)
+    {
+        return $query->where('pickup_code', $pickupCode);
+    }
+
+    /**
+     * Scope pesanan yang sudah dibayar dan siap diserahkan di toko (PBI-10).
+     */
+    public function scopeReadyForPickup($query)
+    {
+        return $query->where('status', self::STATUS_PAID)
+            ->whereNotNull('pickup_code');
     }
 }

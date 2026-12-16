@@ -21,11 +21,11 @@ Admin memverifikasi legalitas toko/kelontong/UMKM sebelum merchant diizinkan men
 
 ## Kriteria Penerimaan
 
-- [ ] Merchant baru berstatus `pending` dan menu jual terkunci.
-- [ ] Admin melihat dokumen legalitas serta lokasi toko pada daftar verifikasi.
-- [ ] Menyetujui mengubah status menjadi `verified` dan mencatat `verified_at`.
-- [ ] Menolak mengubah status menjadi `rejected`, mewajibkan alasan, dan mengirim notifikasi ke merchant.
-- [ ] Merchant `pending`/`rejected` tetap tidak dapat mengakses fitur penjualan.
+- [x] Merchant baru berstatus `pending` dan menu jual terkunci.
+- [x] Admin melihat dokumen legalitas serta lokasi toko pada daftar verifikasi.
+- [x] Menyetujui mengubah status menjadi `verified` dan mencatat `verified_at`.
+- [x] Menolak mengubah status menjadi `rejected`, mewajibkan alasan, dan mengirim notifikasi ke merchant.
+- [x] Merchant `pending`/`rejected` tetap tidak dapat mengakses fitur penjualan.
 
 ## Di Luar Cakupan
 

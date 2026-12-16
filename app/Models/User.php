@@ -56,6 +56,14 @@ class User extends Authenticatable
         return $this->hasMany(Order::class);
     }
 
+    /**
+     * Pesanan yang serah terimanya diverifikasi oleh pengguna ini (PBI-10).
+     */
+    public function verifiedPickups(): HasMany
+    {
+        return $this->hasMany(Order::class, 'pickup_verified_by');
+    }
+
     public function notifications(): HasMany
     {
         return $this->hasMany(Notification::class);

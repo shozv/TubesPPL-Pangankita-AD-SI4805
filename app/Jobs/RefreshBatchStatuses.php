@@ -38,6 +38,8 @@ class RefreshBatchStatuses implements ShouldQueue
     {
         Batch::query()
             ->with('product.merchant')
+            // Sold dan wasted bersifat final, sama seperti DiscountEngine::processAllBatches().
+            ->whereNotIn('status', [Batch::STATUS_SOLD, Batch::STATUS_WASTED])
             ->chunkById(200, function ($batches) use ($notifier) {
                 foreach ($batches as $batch) {
                     $daysLeft = $batch->daysLeft();
