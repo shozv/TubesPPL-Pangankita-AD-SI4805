@@ -594,4 +594,44 @@ class ClearanceCatalogAndAutoDelistingTest extends TestCase
         $this->assertSame(Batch::STATUS_CLEARANCE, $todayBatch->status);
         $this->assertEqualsWithDelta(2400, (float) $todayBatch->clearance_price, 0.01);
     }
+
+    /** PBI-05: Command clearance:process --dry-run tidak mengubah status dan clearance_price batch di database */
+    public function test_clearance_process_dry_run_does_not_modify_batches(): void
+    {
+        [,, $product] = $this->createMerchantAndProduct();
+
+        $normalBatch = Batch::create([
+            'product_id'      => $product->id,
+            'lot_number'      => 'LOT-DRYRUN-NORMAL',
+            'qty_available'   => 10,
+            'cost_price'      => 5000,
+            'normal_price'    => 20000,
+            'clearance_price' => null,
+            'expiry_date'     => Carbon::today('Asia/Jakarta')->addDays(2),
+            'status'          => Batch::STATUS_NORMAL,
+        ]);
+
+        $expiredBatch = Batch::create([
+            'product_id'      => $product->id,
+            'lot_number'      => 'LOT-DRYRUN-EXP',
+            'qty_available'   => 5,
+            'cost_price'      => 4000,
+            'normal_price'    => 10000,
+            'clearance_price' => 5000,
+            'expiry_date'     => Carbon::yesterday('Asia/Jakarta'),
+            'status'          => Batch::STATUS_CLEARANCE,
+        ]);
+
+        $this->artisan('clearance:process --dry-run')
+            ->expectsOutputToContain('DRY RUN')
+            ->assertSuccessful();
+
+        $normalBatch->refresh();
+        $this->assertSame(Batch::STATUS_NORMAL, $normalBatch->status);
+        $this->assertNull($normalBatch->clearance_price);
+
+        $expiredBatch->refresh();
+        $this->assertSame(Batch::STATUS_CLEARANCE, $expiredBatch->status);
+        $this->assertEqualsWithDelta(5000, (float) $expiredBatch->clearance_price, 0.01);
+    }
 }
