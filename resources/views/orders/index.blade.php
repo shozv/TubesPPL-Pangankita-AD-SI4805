@@ -198,6 +198,13 @@
                             @endif
 
                             @if ($isPending)
+                                <a
+                                    href="{{ route('payments.show', $order) }}"
+                                    class="inline-flex items-center rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                                >
+                                    Bayar sekarang
+                                </a>
+
                                 <form method="POST" action="{{ route('orders.cancel', $order) }}" onsubmit="return confirm('Yakin ingin membatalkan pesanan ini? Stok akan dikembalikan ke katalog.')">
                                     @csrf
                                     <button
