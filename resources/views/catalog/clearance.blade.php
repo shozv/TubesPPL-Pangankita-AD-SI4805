@@ -238,8 +238,8 @@
                                     @endif
                                 </p>
 
-                                {{-- Harga Normal (Coret) & Harga Clearance --}}
-                                <div class="mt-3 flex items-baseline gap-2">
+                                {{-- Harga Normal (Coret), Harga Clearance, & Nominal Hemat --}}
+                                <div class="mt-3 flex items-baseline gap-2 flex-wrap">
                                     <span class="text-lg font-bold text-emerald-700">
                                         Rp{{ number_format($effectivePrice, 0, ',', '.') }}
                                     </span>
@@ -247,12 +247,20 @@
                                         <span class="text-xs text-slate-500 line-through">
                                             Rp{{ number_format($batch->normal_price, 0, ',', '.') }}
                                         </span>
+                                        <span class="text-[11px] font-semibold text-emerald-700">
+                                            (Hemat Rp{{ number_format($batch->normal_price - $batch->clearance_price, 0, ',', '.') }})
+                                        </span>
                                     @endif
                                 </div>
 
-                                <p class="mt-1 text-xs text-slate-500">
-                                    Sisa {{ (int)$batch->qty_available }} {{ $batch->product->unit }} · Exp: {{ $batch->expiry_date->format('d M Y') }}
-                                </p>
+                                <div class="mt-1 flex items-center justify-between gap-2 text-xs text-slate-500">
+                                    <span>Sisa {{ (int)$batch->qty_available }} {{ $batch->product->unit }} · Exp: {{ $batch->expiry_date->format('d M Y') }}</span>
+                                    @if((int)$batch->qty_available <= 5)
+                                        <span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 shrink-0">
+                                            Stok terbatas
+                                        </span>
+                                    @endif
+                                </div>
 
                                 {{-- Aksi Beli / Tambah ke Keranjang --}}
                                 <div class="mt-4 pt-3 border-t border-slate-100">
