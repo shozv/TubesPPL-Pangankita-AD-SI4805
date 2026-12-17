@@ -82,10 +82,10 @@ Pembeli menilai kondisi pangan yang diterima serta mengajukan refund/dispute bil
 
 ---
 
-## Catatan Deployment ke `pangakita.my.id`
+## Catatan Deployment ke `pangankita.my.id`
 
 1. **Kompatibilitas Konfigurasi & Environment (`.env` produksi):**
-   - Pastikan `APP_URL=https://pangakita.my.id`, `APP_ENV=production`, `APP_DEBUG=false`, dan `FILESYSTEM_DISK=local`.
+   - Pastikan `APP_URL=https://pangankita.my.id`, `APP_ENV=production`, `APP_DEBUG=false`, dan `FILESYSTEM_DISK=local`.
    - Tidak ada URL lokal hardcode pada seluruh kode/view PBI-12 (seluruh tautan memakai helper `route(...)`).
    - Pastikan batas unggahan server mendukung bukti foto hingga 5 MB: `upload_max_filesize = 8M` & `post_max_size = 10M` di `php.ini`, serta `client_max_body_size 10M;` pada konfigurasi Nginx.
 2. **Urutan Perintah Deployment di Server:**
@@ -114,7 +114,7 @@ Pembeli menilai kondisi pangan yang diterima serta mengajukan refund/dispute bil
 
 ---
 
-## Checklist UAT (`pangakita.my.id`)
+## Checklist UAT (`pangankita.my.id`)
 
 ### Alur Pembeli
 - [ ] Buka `/pesanan` sebagai Pembeli: pesanan `pending_payment`, `paid`, dan `cancelled` **tidak** menampilkan tombol/form **Beri Ulasan** maupun **Ajukan Dispute**.
