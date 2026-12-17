@@ -142,12 +142,9 @@ class BatchController extends MerchantController
         ]);
 
         // PBI-05: Re-evaluasi clearance price setelah data berubah
-        $engine  = app(DiscountEngine::class);
-        $outcome = $engine->evaluateBatch($batch->fresh(['product.merchant']));
-
-        if (in_array($outcome, ['discounted', 'normalized'], true)) {
-            $engine->flushCatalogCache();
-        }
+        $engine = app(DiscountEngine::class);
+        $engine->evaluateBatch($batch->fresh(['product.merchant']));
+        $engine->flushCatalogCache();
 
         $batch->refresh();
 
