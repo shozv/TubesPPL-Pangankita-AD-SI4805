@@ -28,6 +28,8 @@ class UpdateBatchRequest extends FormRequest
             // Nomor batch tetap sejak dibuat (TD-09), jadi tidak termasuk isian form.
             'manufacturer_lot' => ['nullable', 'string', 'max:50'],
             'qty_available' => ['required', 'numeric', 'min:0'],
+            // Stok saat form dibuka; dipakai untuk mendeteksi stok yang sudah berubah.
+            'qty_awal' => ['nullable', 'numeric'],
             'cost_price' => ['required', 'numeric', 'min:0'],
             'normal_price' => ['required', 'numeric', 'min:0'],
             'expiry_date' => $expiryRules,

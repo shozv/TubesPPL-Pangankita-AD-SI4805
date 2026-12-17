@@ -34,6 +34,7 @@
         <form method="POST" action="{{ route('merchant.inventory.update', $batch) }}" class="space-y-6">
             @csrf
             @method('PUT')
+            <input type="hidden" name="qty_awal" value="{{ old('qty_awal', $batch->qty_available) }}">
 
             <section class="rounded-xl border border-slate-200 bg-white p-5">
                 <h2 class="text-sm font-semibold text-slate-900">Informasi produk</h2>
