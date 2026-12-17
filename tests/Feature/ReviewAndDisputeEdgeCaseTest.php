@@ -614,4 +614,69 @@ class ReviewAndDisputeEdgeCaseTest extends TestCase
             'type' => 'dispute_resolved_'.$dispute->id,
         ]);
     }
+
+    public function test_pesanan_dispute_disetujui_tetap_tampil_di_tab_selesai_dan_riwayat_serah_terima_tanpa_dihitung_penjualan(): void
+    {
+        $order = $this->createCompletedOrder(withItem: true);
+        $disputeService = app(DisputeService::class);
+
+        $dispute = $disputeService->submitDispute(
+            $order,
+            $this->buyer,
+            'Kemasan susu bocor saat diterima',
+            'Segel atas bocor dan produk tidak layak konsumsi.'
+        );
+
+        $disputeService->resolveDispute(
+            $dispute,
+            $this->admin,
+            Dispute::STATUS_RESOLVED,
+            'Bukti kebocoran valid. Komplain disetujui.'
+        );
+
+        $order->refresh();
+        $this->assertSame(Order::STATUS_DISPUTED, $order->status);
+
+        // 1. Pembeli tetap melihat pesanan di tab "Selesai" (HTML & JSON beserta hitungannya)
+        $this->actingAs($this->buyer)
+            ->get(route('orders.index', ['tab' => 'selesai']))
+            ->assertOk()
+            ->assertSee($order->formattedOrderNumber())
+            ->assertSee('Dispute: Resolved')
+            ->assertSee('Bukti kebocoran valid. Komplain disetujui.');
+
+        $this->actingAs($this->buyer)
+            ->getJson(route('orders.index', ['tab' => 'selesai']))
+            ->assertOk()
+            ->assertJsonPath('counts.selesai', 1)
+            ->assertJsonPath('orders.data.0.id', $order->id);
+
+        // 2. Penjual tetap melihat pesanan di riwayat serah terima (HTML & JSON beserta hitungannya)
+        $this->actingAs($this->merchantUser)
+            ->get(route('merchant.handover.index'))
+            ->assertOk()
+            ->assertSee($order->formattedOrderNumber());
+
+        $this->actingAs($this->merchantUser)
+            ->getJson(route('merchant.handover.index'))
+            ->assertOk()
+            ->assertJsonPath('completed_today_count', 1)
+            ->assertJsonPath('total_completed_count', 1)
+            ->assertJsonPath('completed_orders.0.id', $order->id);
+
+        // 3. Pesanan disputed tidak ikut dihitung sebagai penjualan di laporan finansial maupun dampak pangan
+        $calculator = app(ImpactCalculator::class);
+        $from = Carbon::now('Asia/Jakarta')->startOfMonth();
+        $to = Carbon::now('Asia/Jakarta')->endOfMonth();
+
+        $summary = $calculator->summary($this->merchant, $from, $to);
+        $this->assertSame(0, $summary['orders_count']);
+        $this->assertSame(0.0, $summary['units_sold']);
+        $this->assertSame(0.0, $summary['sales_total']);
+        $this->assertSame(0.0, $summary['recovered_revenue']);
+
+        $foodSaved = $calculator->foodSaved($this->merchant, $from, $to);
+        $this->assertSame(0, $foodSaved['orders_count']);
+        $this->assertSame(0.0, $foodSaved['kg']);
+    }
 }

@@ -52,7 +52,7 @@ class OrderController extends Controller
         if ($tab === 'aktif') {
             $query->where('status', Order::STATUS_PENDING_PAYMENT);
         } elseif ($tab === 'selesai') {
-            $query->whereIn('status', [Order::STATUS_PAID, Order::STATUS_COMPLETED]);
+            $query->whereIn('status', [Order::STATUS_PAID, Order::STATUS_COMPLETED, Order::STATUS_DISPUTED]);
         } elseif ($tab === 'dibatalkan') {
             $query->where('status', Order::STATUS_CANCELLED);
         }
@@ -61,7 +61,9 @@ class OrderController extends Controller
 
         // Hitung rekap tab
         $aktifCount = Order::where('user_id', $user->id)->where('status', Order::STATUS_PENDING_PAYMENT)->count();
-        $selesaiCount = Order::where('user_id', $user->id)->whereIn('status', [Order::STATUS_PAID, Order::STATUS_COMPLETED])->count();
+        $selesaiCount = Order::where('user_id', $user->id)
+            ->whereIn('status', [Order::STATUS_PAID, Order::STATUS_COMPLETED, Order::STATUS_DISPUTED])
+            ->count();
         $dibatalkanCount = Order::where('user_id', $user->id)->where('status', Order::STATUS_CANCELLED)->count();
         $semuaCount = Order::where('user_id', $user->id)->count();
 

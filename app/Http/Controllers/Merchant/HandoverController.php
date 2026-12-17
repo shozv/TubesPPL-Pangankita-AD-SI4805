@@ -35,8 +35,10 @@ class HandoverController extends MerchantController
             ->latest('pickup_code_issued_at')
             ->get();
 
+        $handoverCompletedStatuses = [Order::STATUS_COMPLETED, Order::STATUS_DISPUTED];
+
         $completedOrders = $merchant->orders()
-            ->where('status', Order::STATUS_COMPLETED)
+            ->whereIn('status', $handoverCompletedStatuses)
             ->with(['user:id,name,phone', 'pickupVerifier:id,name', 'items.batch.product'])
             ->latest('completed_at')
             ->limit(20)
@@ -46,12 +48,12 @@ class HandoverController extends MerchantController
         $todayEnd = Carbon::now('Asia/Jakarta')->endOfDay();
 
         $completedTodayCount = $merchant->orders()
-            ->where('status', Order::STATUS_COMPLETED)
+            ->whereIn('status', $handoverCompletedStatuses)
             ->whereBetween('completed_at', [$todayStart, $todayEnd])
             ->count();
 
         $totalCompletedCount = $merchant->orders()
-            ->where('status', Order::STATUS_COMPLETED)
+            ->whereIn('status', $handoverCompletedStatuses)
             ->count();
 
         if (! $request->wantsJson() && view()->exists('merchant.handover.index')) {
