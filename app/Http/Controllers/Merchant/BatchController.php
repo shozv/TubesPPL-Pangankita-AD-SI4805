@@ -8,6 +8,7 @@ use App\Models\Batch;
 use App\Models\Product;
 use App\Services\BatchNumberService;
 use App\Services\DiscountEngine;
+use App\Services\ExpiryNotificationService;
 use App\Services\FefoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -90,6 +91,10 @@ class BatchController extends MerchantController
         }
 
         $batch->refresh();
+
+        // PBI-03: jadwal harian (00:05) sudah lewat saat batch diinput, jadi ambang H-7/H-3/H-1 dicek sekarang.
+        app(ExpiryNotificationService::class)->notifyFor($batch);
+
         $statusMsg = $outcome === 'discounted'
             ? "dan langsung masuk Katalog Pangan Clearance (diskon {$batch->discountPercentage()}%)"
             : "dengan status {$batch->status}";
@@ -150,6 +155,7 @@ class BatchController extends MerchantController
         }
 
         $batch->refresh();
+        app(ExpiryNotificationService::class)->notifyFor($batch);
 
         return redirect()
             ->route('merchant.inventory.index')
