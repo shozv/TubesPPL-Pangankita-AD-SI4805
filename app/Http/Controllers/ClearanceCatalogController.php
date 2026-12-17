@@ -220,17 +220,18 @@ class ClearanceCatalogController extends Controller
      */
     public function show(Batch $batch): View
     {
+        $batch->loadMissing(['product.merchant', 'product.category']);
+
         if (
             $batch->isExpired()
             || (float) $batch->qty_available <= 0
             || $batch->status !== Batch::STATUS_CLEARANCE
             || ! $batch->clearance_price
             || Carbon::today('Asia/Jakarta')->gt($batch->expiry_date)
+            || $batch->product?->merchant?->verification_status !== Merchant::STATUS_VERIFIED
         ) {
             abort(404, 'Produk pangan ini telah kedaluwarsa atau ditarik dari katalog demi kepatuhan keamanan pangan (Zero-Tolerance Expired Delisting).');
         }
-
-        $batch->loadMissing(['product.merchant', 'product.category']);
 
         return view('catalog.show', compact('batch'));
     }
