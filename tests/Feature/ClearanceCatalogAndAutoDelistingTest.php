@@ -594,4 +594,95 @@ class ClearanceCatalogAndAutoDelistingTest extends TestCase
         $this->assertSame(Batch::STATUS_CLEARANCE, $todayBatch->status);
         $this->assertEqualsWithDelta(2400, (float) $todayBatch->clearance_price, 0.01);
     }
+
+    /** PBI-05: Command clearance:process --dry-run tidak mengubah status dan clearance_price batch di database */
+    public function test_clearance_process_dry_run_does_not_modify_batches(): void
+    {
+        [,, $product] = $this->createMerchantAndProduct();
+
+        $normalBatch = Batch::create([
+            'product_id'      => $product->id,
+            'lot_number'      => 'LOT-DRYRUN-NORMAL',
+            'qty_available'   => 10,
+            'cost_price'      => 5000,
+            'normal_price'    => 20000,
+            'clearance_price' => null,
+            'expiry_date'     => Carbon::today('Asia/Jakarta')->addDays(2),
+            'status'          => Batch::STATUS_NORMAL,
+        ]);
+
+        $this->artisan('clearance:process --dry-run')
+            ->expectsOutputToContain('DRY RUN')
+            ->assertSuccessful();
+
+        $normalBatch->refresh();
+        $this->assertSame(Batch::STATUS_NORMAL, $normalBatch->status);
+        $this->assertNull($normalBatch->clearance_price);
+    }
+
+    /** PBI-05: Command clearance:process --flush-only hanya membersihkan cache tanpa mengubah data batch */
+    public function test_clearance_process_flush_only_clears_cache_without_modifying_batches(): void
+    {
+        [,, $product] = $this->createMerchantAndProduct();
+
+        $batch = Batch::create([
+            'product_id'      => $product->id,
+            'lot_number'      => 'LOT-FLUSH-ONLY',
+            'qty_available'   => 10,
+            'cost_price'      => 5000,
+            'normal_price'    => 20000,
+            'clearance_price' => null,
+            'expiry_date'     => Carbon::today('Asia/Jakarta')->addDays(2),
+            'status'          => Batch::STATUS_NORMAL,
+        ]);
+
+        $this->get(route('catalog.clearance'))->assertOk();
+
+        $this->artisan('clearance:process --flush-only')
+            ->expectsOutputToContain('Cache katalog clearance berhasil dibersihkan')
+            ->assertSuccessful();
+
+        $batch->refresh();
+        $this->assertSame(Batch::STATUS_NORMAL, $batch->status);
+        $this->assertNull($batch->clearance_price);
+    }
+
+    /** PBI-05: Batch dari merchant yang belum terverifikasi tidak masuk scopeClearance dan ditolak 404 pada halaman detail */
+    public function test_unverified_merchant_batch_is_excluded_from_clearance_scope_and_detail(): void
+    {
+        [,, $verifiedProduct] = $this->createMerchantAndProduct('Toko Terverifikasi');
+
+        $pendingUser = User::factory()->create(['role' => User::ROLE_MERCHANT]);
+        $pendingMerchant = Merchant::create([
+            'user_id'             => $pendingUser->id,
+            'store_name'          => 'Toko Pending',
+            'address'             => 'Jl. Belum Verified No. 1',
+            'city'                => 'Bandung',
+            'district'            => 'Coblong',
+            'verification_status' => Merchant::STATUS_PENDING,
+        ]);
+        $pendingProduct = Product::create([
+            'merchant_id'        => $pendingMerchant->id,
+            'category_id'        => $verifiedProduct->category_id,
+            'name'               => 'Roti Toko Pending',
+            'unit'               => 'pcs',
+            'weight_kg_per_unit' => 0.3,
+        ]);
+
+        $pendingBatch = Batch::create([
+            'product_id'      => $pendingProduct->id,
+            'lot_number'      => 'LOT-UNVERIFIED-MERCHANT',
+            'qty_available'   => 10,
+            'cost_price'      => 4000,
+            'normal_price'    => 10000,
+            'clearance_price' => 5000,
+            'expiry_date'     => Carbon::today('Asia/Jakarta')->addDays(2),
+            'status'          => Batch::STATUS_CLEARANCE,
+        ]);
+
+        $this->assertFalse(Batch::clearance()->whereKey($pendingBatch->id)->exists());
+
+        $this->get(route('catalog.clearance.show', $pendingBatch))
+            ->assertNotFound();
+    }
 }
