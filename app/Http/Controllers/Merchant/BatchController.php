@@ -131,15 +131,32 @@ class BatchController extends MerchantController
         $expiry   = Carbon::parse($request->string('expiry_date')->toString());
         $daysLeft = (int) Carbon::today()->diffInDays($expiry, false);
 
-        $batch->update([
-            'manufacturer_lot' => $request->filled('manufacturer_lot') ? $request->string('manufacturer_lot')->trim()->toString() : null,
-            'qty_available' => $request->input('qty_available'),
-            'cost_price'    => $request->input('cost_price'),
-            'normal_price'  => $request->input('normal_price'),
-            'expiry_date'   => $expiry,
-            // Status dihitung ulang sementara; evaluateBatch() akan menyempurnakannya.
-            'status'        => Batch::statusFromDaysLeft($daysLeft),
-        ]);
+        $tersimpan = DB::transaction(function () use ($request, $batch, $expiry, $daysLeft) {
+            $stokSekarang = (float) Batch::whereKey($batch->id)->lockForUpdate()->value('qty_available');
+
+            // Checkout bisa mengurangi stok setelah form dibuka; angka lama di form tidak boleh menimpanya.
+            if ($request->filled('qty_awal') && (float) $request->input('qty_awal') !== $stokSekarang) {
+                return false;
+            }
+
+            $batch->update([
+                'manufacturer_lot' => $request->filled('manufacturer_lot') ? $request->string('manufacturer_lot')->trim()->toString() : null,
+                'qty_available' => $request->input('qty_available'),
+                'cost_price'    => $request->input('cost_price'),
+                'normal_price'  => $request->input('normal_price'),
+                'expiry_date'   => $expiry,
+                // Status dihitung ulang sementara; evaluateBatch() akan menyempurnakannya.
+                'status'        => Batch::statusFromDaysLeft($daysLeft),
+            ]);
+
+            return true;
+        });
+
+        if (! $tersimpan) {
+            return back()
+                ->withInput($request->except(['qty_available', 'qty_awal']))
+                ->withErrors(['qty_available' => 'Stok batch ini berubah sejak halaman dibuka. Periksa stok terbaru di bawah, lalu simpan lagi.']);
+        }
 
         // PBI-05: Re-evaluasi clearance price setelah data berubah
         $engine = app(DiscountEngine::class);

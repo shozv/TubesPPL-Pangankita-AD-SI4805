@@ -490,6 +490,33 @@ class BatchManagementTest extends TestCase
     }
 
     /** Stok berkurang karena checkout setelah form dibuka: simpan ditolak, stok terbaru tidak tertimpa. */
+    public function test_ubah_batch_ditolak_bila_stok_berubah_sejak_form_dibuka(): void
+    {
+        $user = $this->merchantUser();
+        $batch = $this->makeBatch($this->product($user), ['qty_available' => 10]);
+        $batch->update(['qty_available' => 6]);
+
+        $this->actingAs($user)
+            ->from("/merchant/inventaris/{$batch->id}/ubah")
+            ->put("/merchant/inventaris/{$batch->id}", $this->updatePayload($batch, ['qty_available' => 10, 'qty_awal' => '10.00', 'normal_price' => 15000]))
+            ->assertRedirect("/merchant/inventaris/{$batch->id}/ubah")
+            ->assertSessionHasErrors('qty_available');
+
+        $batch->refresh();
+        $this->assertEquals(6, $batch->qty_available);
+        $this->assertEquals(12000, $batch->normal_price);
+
+        // Form yang dimuat ulang memakai stok terbaru, isian lain tetap.
+        $this->get("/merchant/inventaris/{$batch->id}/ubah")
+            ->assertSee('name="qty_awal" value="6.00"', false)
+            ->assertSee('value="15000"', false);
+
+        // Dengan stok awal yang cocok, perubahan tersimpan.
+        $this->put("/merchant/inventaris/{$batch->id}", $this->updatePayload($batch, ['qty_available' => 8, 'qty_awal' => '6.00']))
+            ->assertSessionHasNoErrors();
+        $this->assertEquals(8, $batch->fresh()->qty_available);
+    }
+
     public function test_batch_yang_stoknya_dinolkan_langsung_hilang_dari_katalog(): void
     {
         $user = $this->merchantUser();
