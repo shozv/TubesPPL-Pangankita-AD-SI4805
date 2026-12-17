@@ -488,4 +488,23 @@ class BatchManagementTest extends TestCase
             ->get('/merchant/inventaris')
             ->assertForbidden();
     }
+
+    /** Stok berkurang karena checkout setelah form dibuka: simpan ditolak, stok terbaru tidak tertimpa. */
+    public function test_batch_yang_stoknya_dinolkan_langsung_hilang_dari_katalog(): void
+    {
+        $user = $this->merchantUser();
+        $batch = $this->makeBatch($this->product($user), [
+            'expiry_date' => Carbon::today()->addDays(3),
+            'clearance_price' => 6000,
+            'status' => Batch::STATUS_CLEARANCE,
+        ]);
+
+        $this->get('/katalog-clearance')->assertSee('Roti Tawar');
+
+        $this->actingAs($user)
+            ->put("/merchant/inventaris/{$batch->id}", $this->updatePayload($batch, ['qty_available' => 0]))
+            ->assertSessionHasNoErrors();
+
+        $this->get('/katalog-clearance')->assertDontSee('Roti Tawar');
+    }
 }
