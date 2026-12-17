@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\DisputeModerationController;
 use App\Http\Controllers\Admin\EnvironmentMetricController;
 use App\Http\Controllers\Admin\MerchantVerificationController;
 use App\Http\Controllers\AuthController;
@@ -17,7 +18,9 @@ use App\Http\Controllers\Merchant\ReportController;
 use App\Http\Controllers\MerchantRegistrationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderDisputeController;
 use App\Http\Controllers\OrderHandoverController;
+use App\Http\Controllers\OrderReviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -69,6 +72,17 @@ Route::middleware('auth')->group(function () {
     Route::post('/pesanan/{order}/kode-serah-terima', [OrderHandoverController::class, 'issue'])->name('orders.handover.issue');
 });
 
+// PBI-12 — Penyimpanan ulasan dan pengajuan dispute pembeli untuk pesanan selesai
+Route::middleware(['auth', 'role:buyer'])->group(function () {
+    Route::post('/pesanan/{order}/ulasan', [OrderReviewController::class, 'store'])->name('orders.review.store');
+    Route::post('/pesanan/{order}/dispute', [OrderDisputeController::class, 'store'])->name('orders.dispute.store');
+});
+
+// PBI-12 — Pratinjau berkas bukti foto dispute privat (pembeli pemilik order, merchant terkait, atau admin)
+Route::middleware('auth')->group(function () {
+    Route::get('/pesanan/{order}/dispute/bukti', [OrderDisputeController::class, 'evidence'])->name('orders.dispute.evidence');
+});
+
 // PBI-01 — Pengelolaan data batch dan masa simpan (menu Produk + Inventaris).
 Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'role:merchant', 'merchant.verified'])->group(function () {
     Route::get('/produk', [ProductController::class, 'index'])->name('products.index');
@@ -101,6 +115,13 @@ Route::prefix('admin/verifikasi-merchant')->name('admin.merchants.')->middleware
     Route::post('/{merchant}/tolak', [MerchantVerificationController::class, 'reject'])->name('reject');
     Route::get('/{merchant}/dokumen/{type}', [MerchantVerificationController::class, 'document'])
         ->whereIn('type', ['legal', 'photo'])->name('document');
+});
+
+// PBI-12 — Admin memoderasi dan memutuskan dispute pembeli.
+Route::prefix('admin/dispute')->name('admin.disputes.')->middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('/', [DisputeModerationController::class, 'index'])->name('index');
+    Route::patch('/{dispute}', [DisputeModerationController::class, 'update'])->name('update');
+    Route::get('/{dispute}/bukti', [DisputeModerationController::class, 'evidence'])->name('evidence');
 });
 
 // PBI-03 — notifikasi penjual (H-7/H-3/H-1) dan pembeli (kabar pesanan).

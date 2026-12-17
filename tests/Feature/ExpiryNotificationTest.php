@@ -278,4 +278,44 @@ class ExpiryNotificationTest extends TestCase
             ->assertDontSee('Cek di Inventaris')
             ->assertDontSee('order_cancelled_1');
     }
+
+    /**
+     * Batch yang diinput setelah jadwal harian 00:05 tetap harus mendapat peringatan hari itu.
+     * Partisi sisa hari: tepat di ambang (7, 3, 1) dan di luar ambang (0, 2, 4, 8).
+     */
+    public function test_batch_baru_tepat_di_ambang_langsung_mendapat_notifikasi(): void
+    {
+        $harapan = [0 => null, 1 => 'expiry_h1', 2 => null, 3 => 'expiry_h3', 4 => null, 7 => 'expiry_h7', 8 => null];
+
+        foreach ($harapan as $sisaHari => $type) {
+            $this->actingAs($this->merchantUser)->post('/merchant/inventaris', [
+                'product_id' => $this->product->id,
+                'qty_available' => 5,
+                'cost_price' => 8000,
+                'normal_price' => 12000,
+                'expiry_date' => Carbon::today()->addDays($sisaHari)->toDateString(),
+            ])->assertSessionHasNoErrors();
+
+            $batch = Batch::latest('id')->first();
+            $this->assertSame($type ? [$type] : [], Notification::where('batch_id', $batch->id)->pluck('type')->all(), "H-{$sisaHari}");
+        }
+
+        // Jadwal harian sesudahnya tidak membuat notifikasi ganda.
+        $this->artisan('batches:refresh-status')->assertSuccessful();
+        $this->assertSame(3, Notification::count());
+    }
+
+    public function test_tanggal_batch_diubah_ke_ambang_langsung_mendapat_notifikasi(): void
+    {
+        $batch = $this->batch('LOT-UBAH', 20);
+
+        $this->actingAs($this->merchantUser)->put("/merchant/inventaris/{$batch->id}", [
+            'qty_available' => 10,
+            'cost_price' => 8000,
+            'normal_price' => 12000,
+            'expiry_date' => Carbon::today()->addDays(3)->toDateString(),
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(['expiry_h3'], Notification::where('batch_id', $batch->id)->pluck('type')->all());
+    }
 }

@@ -2,7 +2,7 @@
 
 @section('title', 'Rincian Pesanan ' . $order->formattedOrderNumber() . ' — PanganKita')
 @section('page-title', 'Rincian Pesanan ' . $order->formattedOrderNumber())
-@section('page-subtitle', 'Informasi status transaksi dan alokasi stok · PBI-11')
+@section('page-subtitle', 'Informasi status transaksi, serah terima, ulasan, dan komplain')
 
 @section('content')
 <div class="max-w-4xl space-y-6">
@@ -104,7 +104,7 @@
             </div>
             <div>
                 <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">Status</p>
-                <p class="text-sm font-bold {{ $order->isCancelled() ? 'text-rose-700' : ($order->isPaid() ? 'text-emerald-700' : 'text-amber-700') }}">
+                <p class="text-sm font-bold {{ $order->isCancelled() || $order->isDisputed() ? 'text-rose-700' : ($order->isPaid() || $order->isCompleted() ? 'text-emerald-700' : 'text-amber-700') }}">
                     {{ ucfirst(str_replace('_', ' ', $order->status)) }}
                 </p>
             </div>
@@ -192,6 +192,9 @@
             </div>
         @endif
     </div>
+
+    {{-- Bagian Ulasan & Pengajuan Dispute Pembeli (PBI-12) --}}
+    @include('orders.partials._review-and-dispute-section', ['order' => $order])
 
 </div>
 @endsection
