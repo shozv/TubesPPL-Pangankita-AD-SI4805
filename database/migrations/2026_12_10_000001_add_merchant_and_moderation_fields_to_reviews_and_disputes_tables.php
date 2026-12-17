@@ -68,6 +68,7 @@ return new class extends Migration
             $table->dropForeign(['resolved_by']);
             $table->dropForeign(['merchant_id']);
             $table->dropIndex(['merchant_id', 'status']);
+            $table->index('order_id');
             $table->dropUnique(['order_id']);
             $table->dropColumn(['merchant_id', 'description', 'resolved_by']);
         });
