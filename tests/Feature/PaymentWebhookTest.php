@@ -241,4 +241,81 @@ class PaymentWebhookTest extends TestCase
 
         $this->assertSame(Order::STATUS_PENDING_PAYMENT, $order->fresh()->status);
     }
+
+    public function test_webhook_duplikat_untuk_pesanan_disputed_tidak_mengubah_status_menjadi_paid(): void
+    {
+        $order = $this->createOrder(Order::STATUS_DISPUTED);
+        $order->update(['pickup_code' => 'PK-QR-DISPUTED']);
+
+        Payment::create([
+            'order_id'    => $order->id,
+            'gateway_ref' => 'TRX-AWAL-1',
+            'method'      => 'qris',
+            'status'      => Payment::STATUS_SETTLEMENT,
+            'paid_at'     => Carbon::now('Asia/Jakarta')->subHour(),
+        ]);
+
+        foreach (['settlement', 'pending', 'expire'] as $incomingStatus) {
+            $this->postJson(route('webhooks.payment'), $this->payload($order, $incomingStatus))
+                ->assertOk()
+                ->assertJson(['status' => 'already_processed']);
+        }
+
+        $order->refresh();
+        $this->assertSame(Order::STATUS_DISPUTED, $order->status);
+        $this->assertSame('PK-QR-DISPUTED', $order->pickup_code);
+        $this->assertSame(1, Payment::where('order_id', $order->id)->count());
+        $this->assertSame(Payment::STATUS_SETTLEMENT, $order->payment->status);
+        $this->assertSame('TRX-AWAL-1', $order->payment->gateway_ref);
+    }
+
+    public function test_webhook_pending_dan_expire_tidak_membuat_status_order_dan_payment_tidak_sinkron(): void
+    {
+        $order = $this->createOrder();
+
+        // Pending lalu settlement berurutan harus tetap menghasilkan 1 rekam payment yang sinkron.
+        $this->postJson(route('webhooks.payment'), $this->payload($order, 'pending'))
+            ->assertOk()
+            ->assertJson(['status' => 'pending']);
+        $this->postJson(route('webhooks.payment'), $this->payload($order, 'settlement'))
+            ->assertOk()
+            ->assertJson(['status' => 'paid']);
+
+        // Webhook pending/expire susulan setelah order paid tidak boleh menimpa status payment.
+        $this->postJson(route('webhooks.payment'), $this->payload($order, 'pending'))
+            ->assertOk()
+            ->assertJson(['status' => 'already_processed']);
+        $this->postJson(route('webhooks.payment'), $this->payload($order, 'expire'))
+            ->assertOk()
+            ->assertJson(['status' => 'already_processed']);
+
+        $order->refresh();
+        $this->assertSame(Order::STATUS_PAID, $order->status);
+        $this->assertSame(1, Payment::where('order_id', $order->id)->count());
+        $this->assertSame(Payment::STATUS_SETTLEMENT, $order->payment->status);
+    }
+
+    public function test_webhook_expire_batal_sinkron_jika_order_berubah_status_sebelum_dikunci(): void
+    {
+        $order = $this->createOrder();
+
+        Payment::create([
+            'order_id'    => $order->id,
+            'gateway_ref' => 'TRX-SYNC-1',
+            'method'      => 'qris',
+            'status'      => Payment::STATUS_PENDING,
+        ]);
+
+        // Simulasikan skenario konkurensi: cancelOrder menolak karena di dalam transaksi status sudah berubah.
+        $this->mock(\App\Services\CheckoutService::class, function ($mock) {
+            $mock->shouldReceive('cancelOrder')->once()->andReturn(false);
+        });
+
+        $this->postJson(route('webhooks.payment'), $this->payload($order, 'expire'))
+            ->assertOk();
+
+        // Karena pembatalan order ditolak, status payment tidak boleh berubah sepihak menjadi expire.
+        $this->assertSame(Order::STATUS_PENDING_PAYMENT, $order->fresh()->status);
+        $this->assertSame(Payment::STATUS_PENDING, $order->payment->fresh()->status);
+    }
 }

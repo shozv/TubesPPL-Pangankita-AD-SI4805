@@ -36,10 +36,7 @@ class OrderDisputeController extends Controller
             );
         } catch (ReviewDisputeException $e) {
             if ($request->expectsJson()) {
-                return response()->json([
-                    'message' => $e->getMessage(),
-                    'error_code' => $e->errorCode(),
-                ], $e->statusCode());
+                return $this->domainErrorResponse($e);
             }
 
             return redirect()->route('orders.show', $order)

@@ -51,14 +51,34 @@ class PaymentService
             throw new \RuntimeException('Pesanan ini tidak berada dalam status menunggu pembayaran.');
         }
 
-        $payment = Payment::firstOrCreate(
-            ['order_id' => $order->id],
-            [
-                'gateway_ref' => $this->gatewayOrderId($order),
+        $payment = DB::transaction(function () use ($order, $method) {
+            /** @var Order $lockedOrder */
+            $lockedOrder = Order::query()
+                ->where('id', $order->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $lockedOrder->isPendingPayment() && ! $lockedOrder->isPaid()) {
+                throw new \RuntimeException('Pesanan ini tidak berada dalam status menunggu pembayaran.');
+            }
+
+            /** @var Payment|null $existing */
+            $existing = Payment::query()
+                ->where('order_id', $lockedOrder->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                return $existing;
+            }
+
+            return Payment::create([
+                'order_id'    => $lockedOrder->id,
+                'gateway_ref' => $this->gatewayOrderId($lockedOrder),
                 'method'      => $method,
                 'status'      => Payment::STATUS_PENDING,
-            ]
-        );
+            ]);
+        });
 
         $grossAmount = (int) round($order->totalAmount());
 
@@ -238,25 +258,9 @@ class PaymentService
             throw new \RuntimeException("Pesanan tidak ditemukan untuk referensi '{$rawOrderId}'.");
         }
 
-        // 3. Penanganan Idempotensi (Duplikat Webhook tidak menggandakan pembayaran)
-        if ($order->isPaid() || $order->isCompleted()) {
-            Log::info("PBI-09: Webhook duplikat diterima untuk order #{$order->id}. Diabaikan secara idempoten.");
-
-            return [
-                'status'  => 'already_processed',
-                'message' => 'Pesanan sudah berstatus lunas sebelumnya.',
-                'order'   => $order,
-            ];
-        }
-
-        if ($order->isCancelled()) {
-            Log::warning("PBI-09: Webhook diterima untuk order #{$order->id} yang sudah dibatalkan. Diabaikan.");
-
-            return [
-                'status'  => 'already_cancelled',
-                'message' => 'Pesanan sudah dibatalkan sebelumnya.',
-                'order'   => $order,
-            ];
+        // 3. Hanya pesanan pending_payment yang boleh diproses webhook (termasuk menjaga status paid/completed/cancelled/disputed)
+        if (! $order->isPendingPayment()) {
+            return $this->nonPendingWebhookResponse($order);
         }
 
         if ((int) round((float) $payload['gross_amount']) !== (int) round($order->totalAmount())) {
@@ -266,65 +270,23 @@ class PaymentService
 
         $transactionStatus = $payload['transaction_status'] ?? '';
         $fraudStatus = $payload['fraud_status'] ?? 'accept';
-        $transactionId = $payload['transaction_id'] ?? $rawOrderId;
-        $paymentType = $payload['payment_type'] ?? ($payload['method'] ?? 'qris');
+        $transactionId = (string) ($payload['transaction_id'] ?? $rawOrderId);
+        $paymentType = (string) ($payload['payment_type'] ?? ($payload['method'] ?? 'qris'));
 
-        // 4. Evaluasi status transaksi dari gateway
+        // 4. Evaluasi status transaksi dari gateway (seluruh mutasi status dibungkus DB::transaction + lockForUpdate)
         if (
             $transactionStatus === 'settlement' ||
             ($transactionStatus === 'capture' && $fraudStatus === 'accept')
         ) {
-            return $this->markOrderPaid($order, (string) $transactionId, (string) $paymentType);
+            return $this->markOrderPaid($order, $transactionId, $paymentType);
         }
 
         if ($transactionStatus === 'pending') {
-            $payment = Payment::firstOrCreate(['order_id' => $order->id]);
-            $payment->update([
-                'gateway_ref' => $transactionId,
-                'method'      => $paymentType,
-                'status'      => Payment::STATUS_PENDING,
-            ]);
-
-            Log::info("PBI-09: Status pembayaran order #{$order->id} masih pending.");
-
-            return [
-                'status'  => 'pending',
-                'message' => 'Menunggu penyelesaian pembayaran oleh pembeli.',
-                'order'   => $order,
-                'payment' => $payment,
-            ];
+            return $this->markPaymentPending($order, $transactionId, $paymentType);
         }
 
         if (in_array($transactionStatus, ['expire', 'cancel', 'deny'], true)) {
-            $payment = Payment::firstOrCreate(['order_id' => $order->id]);
-            $paymentStatus = match ($transactionStatus) {
-                'expire' => Payment::STATUS_EXPIRE,
-                default  => Payment::STATUS_DENY,
-            };
-
-            $payment->update([
-                'gateway_ref' => $transactionId,
-                'method'      => $paymentType,
-                'status'      => $paymentStatus,
-            ]);
-
-            // Batalkan pesanan dan kembalikan stok kuota melalui CheckoutService (PBI-11)
-            $reason = match ($transactionStatus) {
-                'expire' => 'Pembayaran kedaluwarsa dari payment gateway',
-                'deny'   => 'Pembayaran ditolak oleh penyedia transaksi payment gateway',
-                default  => 'Pembayaran dibatalkan pada payment gateway',
-            };
-
-            $this->checkoutService->cancelOrder($order, $reason);
-
-            Log::info("PBI-09: Order #{$order->id} dibatalkan karena payment gateway memberi status '{$transactionStatus}'.");
-
-            return [
-                'status'  => $transactionStatus,
-                'message' => "Pembayaran {$transactionStatus}, pesanan telah dibatalkan.",
-                'order'   => $order,
-                'payment' => $payment,
-            ];
+            return $this->cancelOrderFromWebhook($order, $transactionStatus, $transactionId, $paymentType);
         }
 
         // Status tidak dikenali diabaikan dan dicatat pada audit log
@@ -368,6 +330,146 @@ class PaymentService
     }
 
     /**
+     * Respons idempoten ketika pesanan tidak lagi berstatus pending_payment
+     * (paid, completed, cancelled, disputed, atau status final lainnya).
+     */
+    protected function nonPendingWebhookResponse(Order $order): array
+    {
+        if ($order->isPaid() || $order->isCompleted()) {
+            Log::info("PBI-09: Webhook duplikat diterima untuk order #{$order->id} (status: {$order->status}). Diabaikan secara idempoten.");
+
+            return [
+                'status'  => 'already_processed',
+                'message' => 'Pesanan sudah berstatus lunas sebelumnya.',
+                'order'   => $order,
+            ];
+        }
+
+        if ($order->isCancelled()) {
+            Log::warning("PBI-09: Webhook diterima untuk order #{$order->id} yang sudah dibatalkan. Diabaikan.");
+
+            return [
+                'status'  => 'already_cancelled',
+                'message' => 'Pesanan sudah dibatalkan sebelumnya.',
+                'order'   => $order,
+            ];
+        }
+
+        Log::warning("PBI-09: Webhook diabaikan karena order #{$order->id} berstatus '{$order->status}', bukan pending_payment.");
+
+        return [
+            'status'  => 'already_processed',
+            'message' => 'Pesanan tidak berada dalam status menunggu pembayaran.',
+            'order'   => $order,
+        ];
+    }
+
+    /**
+     * Memperbarui atau membuat satu rekam Payment secara aman di dalam transaksi yang sudah mengunci Order.
+     */
+    protected function upsertLockedPayment(Order $lockedOrder, array $attributes): Payment
+    {
+        /** @var Payment|null $payment */
+        $payment = Payment::query()
+            ->where('order_id', $lockedOrder->id)
+            ->lockForUpdate()
+            ->first();
+
+        if ($payment) {
+            $payment->update($attributes);
+
+            return $payment->fresh();
+        }
+
+        return Payment::create(array_merge(
+            ['order_id' => $lockedOrder->id],
+            $attributes
+        ));
+    }
+
+    /**
+     * Mencatat status pending dari webhook secara atomik dengan lockForUpdate pada Order & Payment.
+     */
+    protected function markPaymentPending(Order $order, string $transactionId, string $paymentType): array
+    {
+        return DB::transaction(function () use ($order, $transactionId, $paymentType) {
+            /** @var Order $lockedOrder */
+            $lockedOrder = Order::query()
+                ->where('id', $order->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $lockedOrder->isPendingPayment()) {
+                return $this->nonPendingWebhookResponse($lockedOrder);
+            }
+
+            $payment = $this->upsertLockedPayment($lockedOrder, [
+                'gateway_ref' => $transactionId,
+                'method'      => $paymentType,
+                'status'      => Payment::STATUS_PENDING,
+            ]);
+
+            Log::info("PBI-09: Status pembayaran order #{$lockedOrder->id} masih pending.");
+
+            return [
+                'status'  => 'pending',
+                'message' => 'Menunggu penyelesaian pembayaran oleh pembeli.',
+                'order'   => $lockedOrder,
+                'payment' => $payment,
+            ];
+        });
+    }
+
+    /**
+     * Membatalkan pesanan dan memperbarui status Payment secara atomik agar order & payment tetap sinkron.
+     */
+    protected function cancelOrderFromWebhook(Order $order, string $transactionStatus, string $transactionId, string $paymentType): array
+    {
+        return DB::transaction(function () use ($order, $transactionStatus, $transactionId, $paymentType) {
+            /** @var Order $lockedOrder */
+            $lockedOrder = Order::query()
+                ->where('id', $order->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $lockedOrder->isPendingPayment()) {
+                return $this->nonPendingWebhookResponse($lockedOrder);
+            }
+
+            $reason = match ($transactionStatus) {
+                'expire' => 'Pembayaran kedaluwarsa dari payment gateway',
+                'deny'   => 'Pembayaran ditolak oleh penyedia transaksi payment gateway',
+                default  => 'Pembayaran dibatalkan pada payment gateway',
+            };
+
+            // Batalkan order terlebih dahulu; hanya sinkronkan payment bila order benar-benar terbatalkan.
+            if (! $this->checkoutService->cancelOrder($lockedOrder, $reason)) {
+                return $this->nonPendingWebhookResponse($lockedOrder->fresh());
+            }
+
+            $paymentStatus = match ($transactionStatus) {
+                'expire' => Payment::STATUS_EXPIRE,
+                default  => Payment::STATUS_DENY,
+            };
+
+            $payment = $this->upsertLockedPayment($lockedOrder, [
+                'gateway_ref' => $transactionId,
+                'method'      => $paymentType,
+                'status'      => $paymentStatus,
+            ]);
+
+            Log::info("PBI-09: Order #{$lockedOrder->id} dibatalkan karena payment gateway memberi status '{$transactionStatus}'.");
+
+            return [
+                'status'  => $transactionStatus,
+                'message' => "Pembayaran {$transactionStatus}, pesanan telah dibatalkan.",
+                'order'   => $lockedOrder->fresh(),
+                'payment' => $payment,
+            ];
+        });
+    }
+
+    /**
      * Mengubah status pesanan menjadi paid secara atomik, menerbitkan kode serah terima PBI-10,
      * memperbarui rekam Payment, dan mengirim notifikasi ke pembeli.
      */
@@ -380,21 +482,8 @@ class PaymentService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($lockedOrder->isPaid() || $lockedOrder->isCompleted()) {
-                return [
-                    'status'  => 'already_processed',
-                    'message' => 'Pesanan sudah berstatus lunas.',
-                    'order'   => $lockedOrder,
-                ];
-            }
-
-            // Bisa dibatalkan auto-cancel di antara pengecekan awal dan kunci ini.
-            if ($lockedOrder->isCancelled()) {
-                return [
-                    'status'  => 'already_cancelled',
-                    'message' => 'Pesanan sudah dibatalkan sebelumnya.',
-                    'order'   => $lockedOrder,
-                ];
+            if (! $lockedOrder->isPendingPayment()) {
+                return $this->nonPendingWebhookResponse($lockedOrder);
             }
 
             // Perbarui status pesanan menjadi PAID
@@ -405,9 +494,8 @@ class PaymentService
             // Terbitkan kode serah terima unik melalui HandoverService (PBI-10)
             $lockedOrder = $this->handoverService->issuePickupCode($lockedOrder, Order::CODE_TYPE_QR);
 
-            // Simpan rekam pembayaran pada tabel payments
-            $payment = Payment::firstOrCreate(['order_id' => $lockedOrder->id]);
-            $payment->update([
+            // Simpan rekam pembayaran pada tabel payments di dalam transaksi yang sama
+            $payment = $this->upsertLockedPayment($lockedOrder, [
                 'gateway_ref' => $transactionId,
                 'method'      => $paymentType,
                 'status'      => Payment::STATUS_SETTLEMENT,
