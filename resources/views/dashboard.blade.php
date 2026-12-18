@@ -206,6 +206,11 @@
                 'verified' => ['Terverifikasi', \App\Models\Merchant::where('verification_status', 'verified')->count(), 'text-emerald-800'],
                 'rejected' => ['Ditolak', \App\Models\Merchant::where('verification_status', 'rejected')->count(), 'text-rose-700'],
             ];
+            $disputeCounts = [
+                \App\Models\Dispute::STATUS_OPEN => ['Dispute terbuka (Open)', \App\Models\Dispute::status(\App\Models\Dispute::STATUS_OPEN)->count(), 'text-amber-800'],
+                \App\Models\Dispute::STATUS_RESOLVED => ['Dispute disetujui (Resolved)', \App\Models\Dispute::status(\App\Models\Dispute::STATUS_RESOLVED)->count(), 'text-emerald-800'],
+                \App\Models\Dispute::STATUS_REJECTED => ['Dispute ditolak (Rejected)', \App\Models\Dispute::status(\App\Models\Dispute::STATUS_REJECTED)->count(), 'text-rose-700'],
+            ];
         @endphp
         <h2 class="sr-only">Ringkasan verifikasi merchant</h2>
         <section class="grid gap-4 sm:grid-cols-3">
@@ -218,12 +223,33 @@
             @endforeach
         </section>
 
-        <div class="mt-6 rounded-xl border border-slate-200 bg-white p-6">
-            <h2 class="title-display text-xl">Verifikasi legalitas mitra toko</h2>
-            <p class="mt-1 max-w-2xl text-sm text-slate-600">
-                Periksa dokumen NIB/SIUP dan koordinat toko sebelum merchant boleh berjualan. Penolakan wajib menyertakan alasan yang akan dibaca merchant.
-            </p>
-            <a href="{{ route('admin.merchants.index') }}" class="mt-4 inline-flex rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Tinjau pengajuan</a>
+        <h2 class="sr-only">Ringkasan moderasi dispute</h2>
+        <section class="mt-6 grid gap-4 sm:grid-cols-3">
+            @foreach ($disputeCounts as $key => [$label, $total, $tone])
+                <a href="{{ route('admin.disputes.index', ['status' => $key]) }}" class="card-hover block rounded-xl border border-slate-200 bg-white p-5">
+                    <p class="text-xs font-medium uppercase tracking-wide {{ $tone }}">{{ $label }}</p>
+                    <p class="mt-2 text-2xl font-bold tabular-nums text-slate-900">{{ $total }} dispute</p>
+                    <p class="mt-1 text-sm font-medium text-emerald-700">Kelola dispute ›</p>
+                </a>
+            @endforeach
+        </section>
+
+        <div class="mt-6 grid gap-6 lg:grid-cols-2">
+            <div class="rounded-xl border border-slate-200 bg-white p-6">
+                <h2 class="title-display text-xl">Verifikasi legalitas mitra toko</h2>
+                <p class="mt-1 text-sm text-slate-600">
+                    Periksa dokumen NIB/SIUP dan koordinat toko sebelum merchant boleh berjualan. Penolakan wajib menyertakan alasan yang akan dibaca merchant.
+                </p>
+                <a href="{{ route('admin.merchants.index') }}" class="mt-4 inline-flex rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Tinjau pengajuan</a>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-white p-6">
+                <h2 class="title-display text-xl">Moderasi dispute &amp; komplain pembeli</h2>
+                <p class="mt-1 text-sm text-slate-600">
+                    Tinjau pengajuan komplain pesanan selesai beserta bukti foto dari pembeli, lalu tetapkan keputusan <strong>resolved</strong> atau <strong>rejected</strong> dengan catatan.
+                </p>
+                <a href="{{ route('admin.disputes.index') }}" class="mt-4 inline-flex rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Buka moderasi dispute</a>
+            </div>
         </div>
     @else
         <div class="rounded-xl border border-slate-200 bg-white p-6">

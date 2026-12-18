@@ -129,7 +129,8 @@ class Batch extends Model
             ->where('status', self::STATUS_CLEARANCE)
             ->where('qty_available', '>', 0)
             ->whereDate('expiry_date', '>=', Carbon::today('Asia/Jakarta'))
-            ->whereNotNull('clearance_price');
+            ->whereNotNull('clearance_price')
+            ->whereHas('product.merchant', fn ($mq) => $mq->where('verification_status', Merchant::STATUS_VERIFIED));
     }
 
     /**

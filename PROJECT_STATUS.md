@@ -1,6 +1,6 @@
 # Status Proyek PanganKita
 
-Sumber status bersama tim. Terakhir diperbarui: 16 Desember 2026, setelah penyelesaian PBI-09 (Integrasi Payment Gateway dan Verifikasi Webhook). Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
+Sumber status bersama tim. Terakhir diperbarui: 18 Desember 2026, setelah merge `origin/main` (PBI-12, perbaikan PBI-01/05) ke branch `aqil` untuk penyelesaian PBI-09. Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
 
 Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual** = diverifikasi di browser dan dibanding mockup (proposal asli dan mockup tidak ada di repo, jadi kesesuaian mockup belum dapat dinilai); **Selesai** = kriteria penerimaan terpenuhi berdasarkan test.
 
@@ -10,11 +10,11 @@ Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual*
 | 1 | Fondasi + 01, 02, 13 | Selesai secara fungsional (86 test PBI Sprint 1 + 7 test pendaftaran pembeli lulus, 0 gagal). TD-09 disetujui tim 22 November 2026. Kriteria PBI-13 dicentang 26 November 2026 atas keputusan PM berdasarkan `MerchantVerificationTest` 24/24 lulus; Farha perlu diinformasikan |
 | 2 | 03, 04, 05, 06, 07 | Sedang berjalan: kode 04–07 sudah di `main` dan semua test lulus; jadwal PBI-03 diaktifkan kembali setelah 22 November 2026 |
 | 3 | 08, 09, 10, 11 | PBI-11 selesai lebih awal (PR #7); PBI-08 selesai (PR #12); PBI-10 selesai (PR #17, 9 Des); PBI-09 selesai (26 test lulus di branch `aqil`, PR #20) |
-| 4 | 12, 14, 15 | PBI-14 (PR #15) dan PBI-15 (PR #18) selesai dan sudah di `main`; PBI-12 belum dimulai (hanya model/migration review dan dispute) |
+| 4 | 12, 14, 15 | PBI-14 (PR #15), PBI-15 (PR #18), dan PBI-12 (PR #23, 68 test lulus) selesai dan sudah di `main` |
 
-Suite penuh terakhir (16 Des 2026, branch `aqil`): **270 lulus, 0 gagal** (1107 assertion). Sebelumnya 244 lulus (`main`).
+Suite penuh terakhir (18 Des 2026, branch `aqil` pasca-merge `origin/main`): **346 lulus, 0 gagal** (1914 assertion). Sebelumnya 312 lulus (`main` setelah PR #23 PBI-12) dan 270 lulus (`aqil` sebelum merge).
 
-Capaian testing (Modul 3): **14 dari 15 PBI (93%)** sudah punya test otomatis yang lulus. Belum ada test: PBI-12 (Arvi), karena kodenya belum ada. Verifikasi tampilan di browser baru sebagian (Sprint 1 dan PBI-03); E2E Laravel Dusk belum dipasang.
+Capaian testing (Modul 3): **15 dari 15 PBI (100%)** sudah punya test otomatis yang lulus. Verifikasi tampilan di browser baru sebagian (Sprint 1 dan PBI-03); E2E Laravel Dusk belum dipasang.
 
 ## Status per PBI
 | PBI | Sprint | Pemilik | Implementasi | Test | Visual | Status |
@@ -31,7 +31,7 @@ Capaian testing (Modul 3): **14 dari 15 PBI (93%)** sudah punya test otomatis ya
 | 09 Payment & webhook | 3 | Aqil | Ya (`PaymentService`, `PaymentController`, Midtrans Snap & webhook, views/payments, tombol bayar di orders) | Lulus (`PaymentWebhookTest` 11 test, `PaymentGatewayTest` 15 test) | Belum | Selesai (test), tampilan belum diverifikasi |
 | 10 Serah terima QR/OTP | 3 | Arvi | Ya (`HandoverService`, `HandoverController`, `OrderHandoverController`, migration kolom serah terima, view `merchant/handover` dan `orders/handover`); PR #17 masuk `main` 9 Des 2026 | Lulus (3 berkas `OrderHandover*Test`, termasuk batas percobaan validasi) | Belum | Selesai (test); migration belum dijalankan di MySQL bersama |
 | 11 Auto-cancel timeout | 3 | Arvi | Ya (CheckoutService, Command, Controller, views) | Lulus (15 test, 50 assertions) | Ya (views/orders) | Selesai (test) |
-| 12 Ulasan & dispute | 4 | Arvi | Tidak (model/migration saja) | — | — | Belum dimulai |
+| 12 Ulasan & dispute | 4 | Arvi | Ya (`ReviewService`, `DisputeService`, `ReviewDisputeEligibilityService`, `OrderReviewController`, `OrderDisputeController`, `Admin\DisputeModerationController`, migration tambahan `reviews`/`disputes`, view pembeli & admin); PR #23 (branch `Arvi`) | Lulus (7 berkas test PBI-12: 68 test, 727 assertions) | Belum | Selesai (test), tampilan belum diverifikasi; migration belum dijalankan di MySQL bersama |
 | 14 Laporan finansial | 4 | Farha | Ya (`ImpactCalculator`, `Merchant\ReportController`, view `merchant/reports`) | Lulus (19 test) | Belum | Selesai (test), tampilan belum diverifikasi |
 | 15 Metrik penyelamatan pangan | 4 | Farha | Ya (`ImpactCalculator`, `Merchant\ImpactController`, `Admin\EnvironmentMetricController`, `config/impact.php`) | Lulus (13 test) | Belum | Selesai (test), tampilan belum diverifikasi; faktor CO₂e menunggu konfirmasi |
 
@@ -40,8 +40,15 @@ Capaian testing (Modul 3): **14 dari 15 PBI (93%)** sudah punya test otomatis ya
 **Batch PBI-09 — Payment gateway dan webhook (Aqil Demisiva Aghdaq, branch `aqil`; dibantu Arif pada 13-14 Desember 2026, keputusan PM; diselesaikan 16 Desember 2026).**
 - Aqil: konfigurasi Midtrans & pengecualian CSRF webhook, `PaymentService`, `PaymentController`, endpoint webhook, integrasi tombol "Bayar sekarang" di daftar pesanan (`orders/index.blade.php`), tautan kembali & tampilan referensi transaksi di `payments/show.blade.php`, 2 test tambahan UI bayar, serta centang kriteria di `docs/backlog/PBI-09-payment-gateway-webhook.md`.
 - Arif: perketat verifikasi webhook dan simulasi bayar; transaksi dan cek status lewat Midtrans Snap (sandbox); tombol "Bayar sekarang" di halaman bayar (menggantikan tab metode, pemilihan metode kini di halaman Midtrans) dan di rincian pesanan.
-- Test: `PaymentWebhookTest` 11 dan `PaymentGatewayTest` 15 lulus; suite penuh 270 lulus, 0 gagal (1107 assertion).
+- Test: `PaymentWebhookTest` 11 dan `PaymentGatewayTest` 15 lulus; suite penuh pasca-merge `origin/main` **346 lulus, 0 gagal (1914 assertion)**.
 - Belum: verifikasi tampilan di browser dan uji bayar penuh di website (perlu kunci di server dan URL notifikasi Midtrans).
+
+**Batch PBI-12 — Penilaian Mutu Pangan dan Komplain/Dispute (Arvi Ahmad Nahid, branch `Arvi`, PR #23).**
+- Implementasi penuh PBI-12 (SKF-15): ulasan rating 1–5 + komentar untuk pesanan `completed`, pengajuan dispute beserta bukti foto privat, dan moderasi Admin (`resolved` / `rejected`) beserta catatan keputusan serta notifikasi ke pembeli.
+- Logika & data: migration tambahan `2026_12_10_000001_add_merchant_and_moderation_fields_to_reviews_and_disputes_tables.php`, `ReviewService`, `DisputeService`, `ReviewDisputeEligibilityService`, `ReviewDisputeException`, `StoreReviewRequest`, `StoreDisputeRequest`, `ModerateDisputeRequest`, `OrderReviewController`, `OrderDisputeController`, `Admin\DisputeModerationController`, serta penyesuaian filter status `disputed` pada `OrderController` (tab Selesai pembeli) dan `Merchant\HandoverController` (riwayat serah terima penjual) tanpa mengubah pengecualian `disputed` dari laporan `ImpactCalculator`.
+- Tampilan: `orders/partials/_review-and-dispute-section.blade.php`, `orders/show.blade.php`, `orders/index.blade.php`, `admin/disputes/index.blade.php`, ringkasan dashboard admin, menu **Moderasi Dispute** di `nav.blade.php`, dan gaya di `public/css/pangankita.css`.
+- Test: 7 berkas test PBI-12 (`ReviewAndDisputeSchemaTest`, `ReviewAndDisputeValidationTest`, `OrderReviewStoreTest`, `OrderDisputeStoreTest`, `OrderReviewAndDisputeViewTest`, `AdminDisputeModerationTest`, `ReviewAndDisputeEdgeCaseTest`) **68 lulus (727 assertions)**; suite penuh **312 lulus, 0 gagal (1754 assertions)**.
+- Catatan: migration belum dijalankan di MySQL bersama; verifikasi visual di browser belum dilakukan.
 
 **Integrasi Jira–GitHub dan pembersihan riwayat (8–9 Desember 2026, PM).**
 - Jira `pangankita.atlassian.net` (project `PANGANKITA`, team-managed) terhubung ke repo `shozv/TubesPPL-Pangankita-AD-SI4805`. Key Jira = nomor PBI + 2 (PBI-03 = PANGANKITA-5). Judul PR Sprint 1 sudah diberi key; aturan judul PR (key di judul) sudah dikirim ke tim.

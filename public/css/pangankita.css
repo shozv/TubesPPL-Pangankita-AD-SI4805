@@ -201,6 +201,10 @@ dialog.app-dialog::backdrop {
     grid-template-columns: 340px 1fr;
   }
 
+  .layout-dispute {
+    grid-template-columns: 380px 1fr;
+  }
+
   .layout-form-aside {
     grid-template-columns: 1.5fr 1fr;
   }
@@ -223,6 +227,49 @@ dialog.app-dialog::backdrop {
     display: inline-flex;
     align-items: center;
   }
+}
+
+/* Komponen PBI-12: pemilih rating bintang responsif & pratinjau bukti foto dispute. */
+.pbi12-rating-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@media (min-width: 480px) {
+  .pbi12-rating-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.pbi12-rating-tile {
+  display: flex;
+  min-height: 3.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #c5cfdd;
+  border-radius: 0.375rem;
+  background-color: #fff;
+  padding: 0.5rem 0.375rem;
+  text-align: center;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.pbi12-rating-tile:hover {
+  border-color: #047857;
+}
+
+.pbi12-evidence-img {
+  display: block;
+  width: 100%;
+  max-height: 16rem;
+  object-fit: contain;
+  background-color: #edf2f8;
+}
+
+dialog.app-dialog.pbi12-evidence-dialog {
+  width: min(40rem, calc(100vw - 2rem));
 }
 
 @media print {
