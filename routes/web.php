@@ -21,6 +21,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderDisputeController;
 use App\Http\Controllers\OrderHandoverController;
 use App\Http\Controllers\OrderReviewController;
+use App\Http\Controllers\PaymentController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -71,6 +72,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/pesanan/{order}/kode-serah-terima', [OrderHandoverController::class, 'show'])->name('orders.handover.show');
     Route::post('/pesanan/{order}/kode-serah-terima', [OrderHandoverController::class, 'issue'])->name('orders.handover.issue');
 });
+
+// PBI-09 — Halaman instruksi pembayaran dan simulasi bayar (SKF-09)
+Route::middleware('auth')->group(function () {
+    Route::get('/pesanan/{order}/bayar', [PaymentController::class, 'show'])->name('payments.show');
+    Route::post('/pesanan/{order}/simulasi-bayar', [PaymentController::class, 'simulateSuccess'])->name('payments.simulate');
+    Route::post('/pesanan/{order}/cek-status', [PaymentController::class, 'status'])->middleware('throttle:10,1')->name('payments.status');
+});
+
+// PBI-09 — Endpoint Webhook Server-to-Server dari Payment Gateway (dikecualikan dari CSRF di bootstrap/app.php)
+Route::post('/webhooks/payment', [PaymentController::class, 'webhook'])->name('webhooks.payment');
 
 // PBI-12 — Penyimpanan ulasan dan pengajuan dispute pembeli untuk pesanan selesai
 Route::middleware(['auth', 'role:buyer'])->group(function () {

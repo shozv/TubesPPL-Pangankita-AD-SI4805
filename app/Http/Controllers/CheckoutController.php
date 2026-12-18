@@ -63,7 +63,7 @@ class CheckoutController extends Controller
             );
 
             if (count($createdOrders) === 1) {
-                return redirect()->route('orders.show', $createdOrders[0])
+                return redirect()->route('payments.show', $createdOrders[0])
                     ->with('status', 'Pesanan berhasil dibuat. Silakan selesaikan pembayaran sebelum batas waktu berakhir.');
             }
 
