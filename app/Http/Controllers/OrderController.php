@@ -123,6 +123,11 @@ class OrderController extends Controller
         ]);
 
         if ($request->wantsJson()) {
+            // Cegah kebocoran pickup_code rahasia pembeli pada respons JSON untuk penjual/admin (PBI-10)
+            if (! $isOwner) {
+                $order->makeHidden('pickup_code');
+            }
+
             return response()->json([
                 'order' => $order,
             ]);
