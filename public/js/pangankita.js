@@ -41,11 +41,11 @@
     dialog.setAttribute('aria-describedby', 'app-confirm-body');
     dialog.innerHTML =
       '<div class="p-6">' +
-      '<h2 id="app-confirm-title" class="text-lg font-semibold text-slate-900"></h2>' +
-      '<p id="app-confirm-body" class="mt-2 text-sm text-slate-600"></p>' +
+      '<h2 id="app-confirm-title" class="text-lg font-extrabold text-tinta"></h2>' +
+      '<p id="app-confirm-body" class="mt-2 text-sm text-redup"></p>' +
       '<div class="mt-6 flex flex-wrap justify-end gap-2">' +
-      '<button type="button" data-answer="no" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</button>' +
-      '<button type="button" data-answer="yes" class="rounded-md px-4 py-2 text-sm font-semibold text-white"></button>' +
+      '<button type="button" data-answer="no" class="tombol-garis px-5 text-sm">Batal</button>' +
+      '<button type="button" data-answer="yes" class="tombol-utama px-5 text-sm"></button>' +
       '</div></div>';
     document.body.appendChild(dialog);
     return dialog;
@@ -64,8 +64,7 @@
     bodyEl.textContent = body;
     bodyEl.hidden = body === '';
     yes.textContent = source.getAttribute('data-confirm-label') || 'Ya, lanjutkan';
-    yes.className = 'rounded-md px-4 py-2 text-sm font-semibold text-white ' +
-      (danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-700 hover:bg-emerald-800');
+    yes.className = (danger ? 'tombol-bahaya' : 'tombol-utama') + ' px-5 text-sm';
 
     function cleanup() {
       yes.removeEventListener('click', onYesClick);
@@ -276,7 +275,7 @@
         var noteEl = box.querySelector('[data-preview-note]');
         if (!field.value) {
           daysEl.textContent = 'Pilih tanggal';
-          levelEl.innerHTML = '<span class="text-slate-600">–</span>';
+          levelEl.innerHTML = '<span class="text-slate-600">-</span>';
           return;
         }
         var target = new Date(field.value + 'T00:00:00Z');
@@ -442,6 +441,20 @@
     });
   }
 
+  /* ---------------------------------------------------------------- nama berkas unggahan */
+
+  // Menampilkan nama berkas terpilih pada elemen #<id-input>-nama bila ada.
+  function wireFileNames() {
+    document.querySelectorAll('input[type="file"]').forEach(function (input) {
+      var output = input.id ? document.getElementById(input.id + '-nama') : null;
+      if (!output) return;
+      input.addEventListener('change', function () {
+        var file = input.files && input.files[0];
+        output.textContent = file ? file.name : 'Belum ada berkas dipilih';
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     wireShelfPreview();
     wireBatchNumberPreview();
@@ -449,6 +462,7 @@
     wireConfirm();
     wireDrawer();
     wirePasswordToggles();
+    wireFileNames();
     wireTableFilters();
     wireCopyButtons();
     wireQrScanner();
