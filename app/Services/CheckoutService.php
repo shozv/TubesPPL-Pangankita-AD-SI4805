@@ -221,7 +221,7 @@ class CheckoutService
         string $reason = Order::REASON_AUTO_CANCEL_TIMEOUT,
         bool $isAutoCancel = true
     ): bool {
-        return DB::transaction(function () use ($order, $reason, $isAutoCancel) {
+        $cancelled = DB::transaction(function () use ($order, $reason, $isAutoCancel) {
             // Pessimistic locking pada baris pesanan (SKNF-04)
             /** @var Order|null $lockedOrder */
             $lockedOrder = Order::query()
@@ -274,6 +274,12 @@ class CheckoutService
 
             return true;
         });
+
+        if ($cancelled) {
+            $this->discountEngine->flushCatalogCache();
+        }
+
+        return $cancelled;
     }
 
     /**
