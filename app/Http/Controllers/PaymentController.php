@@ -74,7 +74,7 @@ class PaymentController extends Controller
         }
 
         return redirect()->route('payments.show', $order)
-            ->with('status', 'Pembayaran belum kami terima. Coba cek lagi setelah membayar.');
+            ->with('error', 'Pembayaran belum kami terima. Coba cek lagi setelah membayar.');
     }
 
     /**
