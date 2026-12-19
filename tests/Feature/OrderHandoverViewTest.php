@@ -244,4 +244,30 @@ class OrderHandoverViewTest extends TestCase
             ->assertRedirect(route('orders.show', $pendingOrder))
             ->assertSessionHas('error');
     }
+
+    public function test_halaman_rincian_pesanan_tidak_menampilkan_pickup_code_ke_penjual_atau_admin(): void
+    {
+        $order = app(HandoverService::class)->issuePickupCode($this->createOrder(), Order::CODE_TYPE_OTP);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        $this->actingAs($this->merchantUser)
+            ->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertDontSee($order->pickup_code)
+            ->assertDontSee(route('orders.handover.show', $order), false)
+            ->assertSee('Kode serah terima QR/OTP hanya ditampilkan kepada pembeli');
+
+        $this->actingAs($admin)
+            ->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertDontSee($order->pickup_code)
+            ->assertDontSee(route('orders.handover.show', $order), false);
+
+        // Pembeli tetap melihat kode QR/OTP di halaman rincian pesanan miliknya
+        $this->actingAs($this->buyer)
+            ->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSee($order->pickup_code)
+            ->assertSee(route('orders.handover.show', $order), false);
+    }
 }
