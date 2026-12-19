@@ -1,10 +1,18 @@
-{{-- Aset UI bersama (Tailwind CDN + tema + CSS PanganKita). Sumber gaya: DESIGN.md dan mockup (TD-07). --}}
+{{-- Aset UI bersama: font Nunito, Tailwind CDN, token tema hijau petrol, dan CSS PanganKita. Acuan gaya: mockupFinal. --}}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap">
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
 <script>
     tailwind.config = { theme: { extend: {
-        borderRadius: { md: '2px', lg: '3px', xl: '4px', '2xl': '4px' },
+        fontFamily: { sans: ['Nunito', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'] },
         boxShadow: { sm: 'none', DEFAULT: 'none' },
-        colors: { slate: { 50: '#f8fafd', 100: '#edf2f8', 200: '#dde4ef', 300: '#c5cfdd' } },
+        colors: {
+            brand: { 50: '#E6F2F2', 200: '#B5D6D5', 300: '#CAE4E3', 800: '#00615F', 900: '#004A48' },
+            tinta: '#252D2D',
+            redup: '#5F6D6D',
+            garis: '#7E8C8C',
+        },
     } } };
 </script>
 <link rel="stylesheet" href="{{ asset('css/pangankita.css') }}">
