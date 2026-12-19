@@ -227,6 +227,11 @@ class OrderAutoCancelTest extends TestCase
             'user_id' => $this->buyer->id,
             'title'   => 'Pesanan Dibatalkan Otomatis',
         ]);
+
+        $notification = Notification::where('user_id', $this->buyer->id)
+            ->where('type', 'order_cancelled_' . $order->id)
+            ->firstOrFail();
+        $this->assertStringContainsString('dibatalkan otomatis oleh sistem', $notification->body);
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -346,6 +351,53 @@ class OrderAutoCancelTest extends TestCase
 
         $batch->refresh();
         $this->assertEquals(7.0, (float) $batch->qty_available);
+
+        $notification = Notification::where('user_id', $this->buyer->id)
+            ->where('type', 'order_cancelled_' . $order->id)
+            ->firstOrFail();
+        $this->assertSame('Pesanan Dibatalkan', $notification->title);
+        $this->assertStringContainsString('dibatalkan atas permintaan Anda', $notification->body);
+        $this->assertStringNotContainsString('dibatalkan otomatis oleh sistem', $notification->body);
+    }
+
+    public function test_tampilan_pesanan_dibatalkan_pembeli_tidak_menyebut_auto_cancel_otomatis(): void
+    {
+        $batch = $this->createBatch(['qty_available' => 5]);
+        $order = $this->createOrderWithItem($batch, 1, Order::STATUS_PENDING_PAYMENT, Carbon::now('Asia/Jakarta')->addMinutes(10));
+
+        $this->actingAs($this->buyer)
+            ->post(route('orders.cancel', $order))
+            ->assertRedirect(route('orders.index', ['tab' => 'dibatalkan']));
+
+        $this->actingAs($this->buyer)
+            ->get(route('orders.index', ['tab' => 'dibatalkan']))
+            ->assertOk()
+            ->assertSee(Order::REASON_BUYER_CANCELLED)
+            ->assertSee('dibatalkan atas permintaan Anda')
+            ->assertDontSee('secara otomatis (SKF-11)');
+
+        $this->actingAs($this->buyer)
+            ->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSee(Order::REASON_BUYER_CANCELLED)
+            ->assertSee('dibatalkan atas permintaan Anda sebelum pembayaran')
+            ->assertDontSee('Auto-Cancel Timeout (SKF-11)')
+            ->assertDontSee('otomatis dibatalkan');
+    }
+
+    public function test_tampilan_rincian_pesanan_auto_cancel_tetap_menampilkan_keterangan_timeout(): void
+    {
+        $batch = $this->createBatch(['qty_available' => 5]);
+        $order = $this->createOrderWithItem($batch, 1, Order::STATUS_PENDING_PAYMENT, Carbon::now('Asia/Jakarta')->subMinutes(20));
+
+        app(CheckoutService::class)->cancelExpiredOrders();
+
+        $this->actingAs($this->buyer)
+            ->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSee(Order::REASON_AUTO_CANCEL_TIMEOUT)
+            ->assertSee('Auto-Cancel Timeout (SKF-11)')
+            ->assertSee('otomatis dibatalkan');
     }
 
     // ══════════════════════════════════════════════════════════════════════════
