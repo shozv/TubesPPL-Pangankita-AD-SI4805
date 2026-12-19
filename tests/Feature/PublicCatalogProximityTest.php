@@ -351,5 +351,91 @@ class PublicCatalogProximityTest extends TestCase
 
         $response->assertSessionHasErrors(['lat', 'lng', 'radius']);
     }
+
+    public function test_non_scalar_and_invalid_query_parameters_are_validated_without_server_error(): void
+    {
+        $invalidQueries = [
+            '/katalog-clearance?search[]=a'       => 'search',
+            '/katalog-clearance?q[]=a'            => 'q',
+            '/katalog-clearance?diskon[]=a'       => 'diskon',
+            '/katalog-clearance?tab[]=a'          => 'tab',
+            '/katalog-clearance?sort[]=a'         => 'sort',
+            '/katalog-clearance?page[]=a'         => 'page',
+            '/katalog-clearance?category_id[]=ab' => 'category_id',
+            '/katalog-clearance?category_id=ab'   => 'category_id',
+        ];
+
+        foreach ($invalidQueries as $url => $errorKey) {
+            $response = $this->from('/katalog-clearance')->get($url);
+            $response->assertRedirect('/katalog-clearance');
+            $response->assertSessionHasErrors($errorKey);
+
+            $this->getJson($url)->assertStatus(422)->assertJsonValidationErrors($errorKey);
+        }
+    }
+
+    public function test_terdekat_tab_supports_gps_location_override_instead_of_default_bandung(): void
+    {
+        $cat = Category::create(['name' => 'Umum']);
+
+        // Toko A di Coblong (dekat default Bandung -6.8957, 107.6191)
+        $coblongMerchant = Merchant::create([
+            'user_id'             => User::factory()->create(['role' => 'merchant'])->id,
+            'store_name'          => 'Toko Coblong',
+            'address'             => 'Jl. Coblong',
+            'city'                => 'Bandung',
+            'district'            => 'Coblong',
+            'latitude'            => -6.8957000,
+            'longitude'           => 107.6191000,
+            'verification_status' => 'verified',
+        ]);
+
+        // Toko B di Jakarta (-6.2000, 106.8166)
+        $jakartaMerchant = Merchant::create([
+            'user_id'             => User::factory()->create(['role' => 'merchant'])->id,
+            'store_name'          => 'Toko Jakarta',
+            'address'             => 'Jl. Sudirman',
+            'city'                => 'Jakarta',
+            'district'            => 'Tanah Abang',
+            'latitude'            => -6.2000000,
+            'longitude'           => 106.8166000,
+            'verification_status' => 'verified',
+        ]);
+
+        foreach ([$coblongMerchant, $jakartaMerchant] as $idx => $merchant) {
+            $prod = Product::create([
+                'merchant_id' => $merchant->id,
+                'category_id' => $cat->id,
+                'name'        => 'Produk ' . $merchant->store_name,
+                'unit'        => 'pcs',
+            ]);
+
+            Batch::create([
+                'product_id'      => $prod->id,
+                'lot_number'      => 'LOT-LOC-' . $idx,
+                'qty_available'   => 5,
+                'cost_price'      => 2000,
+                'normal_price'    => 5000,
+                'clearance_price' => 3000,
+                'expiry_date'     => Carbon::today('Asia/Jakarta')->addDays(2),
+                'status'          => Batch::STATUS_CLEARANCE,
+            ]);
+        }
+
+        // Tanpa lat/lng, tab terdekat memakai skrip GPS client untuk reload dengan koordinat pengguna
+        $defaultResponse = $this->get('/katalog-clearance?tab=terdekat');
+        $defaultResponse->assertOk()
+            ->assertSee('btn-use-my-location')
+            ->assertSee('data-catalog-tab="terdekat"', false)
+            ->assertSee('window.location.replace', false)
+            ->assertViewHas('filters', fn (array $f) => $f['has_explicit_location'] === false);
+
+        // Dengan koordinat Jakarta dari GPS, Toko Jakarta yang muncul pertama (bukan Bandung)
+        $gpsResponse = $this->get('/katalog-clearance?tab=terdekat&lat=-6.2010000&lng=106.8170000&radius=5');
+        $gpsResponse->assertOk()
+            ->assertSee('Toko Jakarta')
+            ->assertDontSee('Toko Coblong')
+            ->assertViewHas('filters', fn (array $f) => $f['has_explicit_location'] === true);
+    }
 }
 

@@ -181,6 +181,21 @@ class PaymentGatewayTest extends TestCase
         $this->assertSame(Order::STATUS_PENDING_PAYMENT, $this->order->fresh()->status);
     }
 
+    public function test_cek_status_tanpa_transaksi_tidak_menampilkan_pesan_berhasil(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.sandbox.midtrans.com/v2/*' => Http::response(['status_code' => '404']),
+            self::SNAP => Http::response(['token' => 't1', 'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/t1'], 201),
+        ]);
+
+        $this->actingAs($this->buyer)->followingRedirects()
+            ->post(route('payments.status', $this->order))
+            ->assertOk()
+            ->assertSee('Pembayaran belum kami terima')
+            ->assertDontSee('Berhasil.');
+    }
+
     public function test_cek_status_ditolak_untuk_pembeli_lain(): void
     {
         $other = User::factory()->create(['role' => User::ROLE_BUYER]);

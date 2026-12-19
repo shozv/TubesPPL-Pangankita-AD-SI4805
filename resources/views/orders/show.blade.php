@@ -36,6 +36,11 @@
                             Sesuai mekanisme <strong>Auto-Cancel Timeout (SKF-11)</strong>, pesanan yang tidak diselesaikan dalam batas waktu pembayaran otomatis dibatalkan dan seluruh kuota persediaan stok yang sempat direservasi telah dikembalikan ke katalog clearance.
                         </p>
                     @endif
+                    @if ($order->payment?->status === \App\Models\Payment::STATUS_SETTLEMENT)
+                        <p class="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-950">
+                            Dana pembayaran Anda (Ref: <span class="font-mono">{{ $order->payment->gateway_ref }}</span>) diterima setelah pesanan dibatalkan dan telah tercatat untuk proses pengembalian dana (refund).
+                        </p>
+                    @endif
                 </div>
             </div>
         </div>
