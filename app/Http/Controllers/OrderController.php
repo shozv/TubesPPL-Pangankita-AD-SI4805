@@ -39,7 +39,8 @@ class OrderController extends Controller
         foreach ($userExpiredOrders as $expiredOrder) {
             $this->checkoutService->cancelOrder(
                 $expiredOrder,
-                'Batas waktu pembayaran habis (Auto-cancel timeout)'
+                Order::REASON_AUTO_CANCEL_TIMEOUT,
+                true
             );
         }
 
@@ -107,7 +108,8 @@ class OrderController extends Controller
         if ($order->isPendingPayment() && $order->isExpired()) {
             $this->checkoutService->cancelOrder(
                 $order,
-                'Batas waktu pembayaran habis (Auto-cancel timeout)'
+                Order::REASON_AUTO_CANCEL_TIMEOUT,
+                true
             );
             $order->refresh();
         }
@@ -150,7 +152,7 @@ class OrderController extends Controller
             return redirect()->back()->with('error', 'Pesanan ini tidak dapat dibatalkan karena tidak berstatus menunggu pembayaran.');
         }
 
-        $this->checkoutService->cancelOrder($order, 'Dibatalkan atas permintaan pembeli');
+        $this->checkoutService->cancelOrder($order, Order::REASON_BUYER_CANCELLED, false);
 
         return redirect()->route('orders.index', ['tab' => 'dibatalkan'])
             ->with('status', 'Pesanan berhasil dibatalkan. Kuota stok telah dikembalikan ke katalog.');
