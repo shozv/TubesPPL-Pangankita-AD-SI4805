@@ -456,6 +456,44 @@ class OrderHandoverServiceAndRouteTest extends TestCase
             ->assertJsonMissing(['pickup_code' => $order->pickup_code]);
     }
 
+    public function test_json_rincian_pesanan_tidak_membocorkan_pickup_code_ke_penjual_atau_admin(): void
+    {
+        $qrOrder = app(HandoverService::class)->issuePickupCode($this->createOrder(), Order::CODE_TYPE_QR);
+        $otpOrder = app(HandoverService::class)->issuePickupCode($this->createOrder(), Order::CODE_TYPE_OTP);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        // Penjual tidak boleh melihat pickup_code QR maupun OTP lewat orders.show JSON
+        $this->actingAs($this->merchantUser)
+            ->getJson(route('orders.show', $qrOrder))
+            ->assertOk()
+            ->assertJsonMissingPath('order.pickup_code')
+            ->assertJsonMissing(['pickup_code' => $qrOrder->pickup_code]);
+
+        $this->actingAs($this->merchantUser)
+            ->getJson(route('orders.show', $otpOrder))
+            ->assertOk()
+            ->assertJsonMissingPath('order.pickup_code')
+            ->assertJsonMissing(['pickup_code' => $otpOrder->pickup_code]);
+
+        // Admin juga tidak menerima pickup_code lewat serialisasi Order JSON
+        $this->actingAs($admin)
+            ->getJson(route('orders.show', $qrOrder))
+            ->assertOk()
+            ->assertJsonMissingPath('order.pickup_code');
+
+        // Pembeli tetap dapat mengambil pickup_code melalui endpoint khusus handover
+        $this->actingAs($this->buyer)
+            ->getJson(route('orders.handover.show', $qrOrder))
+            ->assertOk()
+            ->assertJsonPath('pickup_code', $qrOrder->pickup_code);
+
+        // Pembeli pada endpoint orders.show JSON juga tidak membocorkan pickup_code dari model Order
+        $this->actingAs($this->buyer)
+            ->getJson(route('orders.show', $qrOrder))
+            ->assertOk()
+            ->assertJsonMissingPath('order.pickup_code');
+    }
+
     public function test_validasi_serah_terima_dibatasi_rate_limiter_dan_mengembalikan_429(): void
     {
         for ($attempt = 0; $attempt < 10; $attempt++) {
