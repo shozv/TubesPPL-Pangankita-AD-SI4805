@@ -24,6 +24,10 @@ class Order extends Model
 
     public const CODE_TYPE_OTP = 'otp';
 
+    public const REASON_AUTO_CANCEL_TIMEOUT = 'Batas waktu pembayaran habis (Auto-cancel timeout)';
+
+    public const REASON_BUYER_CANCELLED = 'Dibatalkan atas permintaan pembeli';
+
     protected $fillable = [
         'user_id',
         'merchant_id',
@@ -40,6 +44,10 @@ class Order extends Model
         'expires_at',
         'completed_at',
         'pickup_verified_by',
+    ];
+
+    protected $hidden = [
+        'pickup_code',
     ];
 
     protected function casts(): array
@@ -167,13 +175,19 @@ class Order extends Model
         return sprintf('#PK-%s-%04d', $datePart, $this->id);
     }
 
+    public function isCancelledByBuyer(): bool
+    {
+        return $this->isCancelled()
+            && $this->cancellation_reason === self::REASON_BUYER_CANCELLED;
+    }
+
     /**
      * Menampilkan alasan pembatalan yang ramah pengguna.
      */
     public function cancellationReasonDisplay(): string
     {
         return $this->cancellation_reason
-            ?: ($this->note ?: 'Batas waktu pembayaran habis (Auto-cancel timeout)');
+            ?: ($this->note ?: self::REASON_AUTO_CANCEL_TIMEOUT);
     }
 
     // ── Helper serah terima & PBI-10 ───────────────────────────────────────

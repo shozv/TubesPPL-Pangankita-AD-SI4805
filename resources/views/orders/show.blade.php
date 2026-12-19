@@ -27,9 +27,15 @@
                     <p class="mt-1 text-sm font-semibold text-rose-900">
                         Alasan: {{ $order->cancellationReasonDisplay() }}
                     </p>
-                    <p class="mt-1 text-xs text-rose-800 leading-relaxed">
-                        Sesuai mekanisme <strong>Auto-Cancel Timeout (SKF-11)</strong>, pesanan yang tidak diselesaikan dalam batas waktu pembayaran otomatis dibatalkan dan seluruh kuota persediaan stok yang sempat direservasi telah dikembalikan ke katalog clearance.
-                    </p>
+                    @if ($order->isCancelledByBuyer())
+                        <p class="mt-1 text-xs text-rose-800 leading-relaxed">
+                            Pesanan ini dibatalkan atas permintaan Anda sebelum pembayaran. Seluruh kuota persediaan stok yang sempat direservasi telah dikembalikan ke katalog clearance.
+                        </p>
+                    @else
+                        <p class="mt-1 text-xs text-rose-800 leading-relaxed">
+                            Sesuai mekanisme <strong>Auto-Cancel Timeout (SKF-11)</strong>, pesanan yang tidak diselesaikan dalam batas waktu pembayaran otomatis dibatalkan dan seluruh kuota persediaan stok yang sempat direservasi telah dikembalikan ke katalog clearance.
+                        </p>
+                    @endif
                     @if ($order->payment?->status === \App\Models\Payment::STATUS_SETTLEMENT)
                         <p class="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-950">
                             Dana pembayaran Anda (Ref: <span class="font-mono">{{ $order->payment->gateway_ref }}</span>) diterima setelah pesanan dibatalkan dan telah tercatat untuk proses pengembalian dana (refund).
@@ -70,27 +76,41 @@
             </div>
         </div>
     @elseif ($order->isPaid())
-        <div class="rounded-xl border border-emerald-300 bg-emerald-50 p-5 shadow-sm">
-            <div class="flex flex-wrap items-start justify-between gap-3">
+        @if ($order->isOwnedBy(auth()->user()))
+            <div class="rounded-xl border border-emerald-300 bg-emerald-50 p-5 shadow-sm">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-200 text-emerald-900 font-bold">✓</span>
+                        <div>
+                            <h3 class="text-base font-bold text-emerald-950">Pembayaran Terverifikasi (Lunas)</h3>
+                            <p class="mt-1 text-xs text-emerald-800 leading-relaxed">
+                                Pesanan siap diambil di toko mitra. Tunjukkan kode serah terima QR/OTP kepada staf penjual di toko saat pengambilan (PBI-10).
+                            </p>
+                        </div>
+                    </div>
+                    <a
+                        href="{{ route('orders.handover.show', $order) }}"
+                        class="rounded-md bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+                    >
+                        Lihat Halaman QR/OTP
+                    </a>
+                </div>
+            </div>
+
+            @include('orders.partials._handover-code-card', ['order' => $order])
+        @else
+            <div class="rounded-xl border border-emerald-300 bg-emerald-50 p-5 shadow-sm">
                 <div class="flex items-start gap-3">
                     <span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-200 text-emerald-900 font-bold">✓</span>
                     <div>
                         <h3 class="text-base font-bold text-emerald-950">Pembayaran Terverifikasi (Lunas)</h3>
                         <p class="mt-1 text-xs text-emerald-800 leading-relaxed">
-                            Pesanan siap diambil di toko mitra. Tunjukkan kode serah terima QR/OTP kepada staf penjual di toko saat pengambilan (PBI-10).
+                            Pesanan siap diambil di toko mitra. Kode serah terima QR/OTP hanya ditampilkan kepada pembeli dan diverifikasi saat pengambilan (PBI-10).
                         </p>
                     </div>
                 </div>
-                <a
-                    href="{{ route('orders.handover.show', $order) }}"
-                    class="rounded-md bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
-                >
-                    Lihat Halaman QR/OTP
-                </a>
             </div>
-        </div>
-
-        @include('orders.partials._handover-code-card', ['order' => $order])
+        @endif
     @elseif ($order->isCompleted())
         @include('orders.partials._handover-code-card', ['order' => $order])
     @endif
