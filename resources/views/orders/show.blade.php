@@ -27,9 +27,15 @@
                     <p class="mt-1 text-sm font-semibold text-rose-900">
                         Alasan: {{ $order->cancellationReasonDisplay() }}
                     </p>
-                    <p class="mt-1 text-xs text-rose-800 leading-relaxed">
-                        Sesuai mekanisme <strong>Auto-Cancel Timeout (SKF-11)</strong>, pesanan yang tidak diselesaikan dalam batas waktu pembayaran otomatis dibatalkan dan seluruh kuota persediaan stok yang sempat direservasi telah dikembalikan ke katalog clearance.
-                    </p>
+                    @if ($order->isCancelledByBuyer())
+                        <p class="mt-1 text-xs text-rose-800 leading-relaxed">
+                            Pesanan ini dibatalkan atas permintaan Anda sebelum pembayaran. Seluruh kuota persediaan stok yang sempat direservasi telah dikembalikan ke katalog clearance.
+                        </p>
+                    @else
+                        <p class="mt-1 text-xs text-rose-800 leading-relaxed">
+                            Sesuai mekanisme <strong>Auto-Cancel Timeout (SKF-11)</strong>, pesanan yang tidak diselesaikan dalam batas waktu pembayaran otomatis dibatalkan dan seluruh kuota persediaan stok yang sempat direservasi telah dikembalikan ke katalog clearance.
+                        </p>
+                    @endif
                 </div>
             </div>
         </div>

@@ -171,9 +171,15 @@
                                     <p class="font-semibold text-rose-950">
                                         Alasan Pembatalan: {{ $order->cancellationReasonDisplay() }}
                                     </p>
-                                    <p class="mt-0.5 text-rose-800">
-                                        Stok dari batch produk yang sempat direservasi telah dikembalikan ke katalog clearance secara otomatis (SKF-11).
-                                    </p>
+                                    @if ($order->isCancelledByBuyer())
+                                        <p class="mt-0.5 text-rose-800">
+                                            Pesanan ini dibatalkan atas permintaan Anda. Stok dari batch produk yang sempat direservasi telah dikembalikan ke katalog clearance.
+                                        </p>
+                                    @else
+                                        <p class="mt-0.5 text-rose-800">
+                                            Stok dari batch produk yang sempat direservasi telah dikembalikan ke katalog clearance secara otomatis (SKF-11).
+                                        </p>
+                                    @endif
                                 </div>
                             </div>
                         </div>
