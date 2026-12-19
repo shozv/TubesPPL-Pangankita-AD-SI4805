@@ -42,6 +42,10 @@ class Order extends Model
         'pickup_verified_by',
     ];
 
+    protected $hidden = [
+        'pickup_code',
+    ];
+
     protected function casts(): array
     {
         return [
