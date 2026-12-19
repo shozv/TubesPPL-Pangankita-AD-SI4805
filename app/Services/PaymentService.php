@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Notification;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -258,27 +259,32 @@ class PaymentService
             throw new \RuntimeException("Pesanan tidak ditemukan untuk referensi '{$rawOrderId}'.");
         }
 
-        // 3. Hanya pesanan pending_payment yang boleh diproses webhook (termasuk menjaga status paid/completed/cancelled/disputed)
-        if (! $order->isPendingPayment()) {
-            return $this->nonPendingWebhookResponse($order);
-        }
-
-        if ((int) round((float) $payload['gross_amount']) !== (int) round($order->totalAmount())) {
-            Log::warning("PBI-09: gross_amount webhook tidak sama dengan total order #{$order->id}. Diabaikan.");
-            throw new \InvalidArgumentException('Nominal pembayaran tidak sama dengan total pesanan.');
-        }
-
         $transactionStatus = $payload['transaction_status'] ?? '';
         $fraudStatus = $payload['fraud_status'] ?? 'accept';
         $transactionId = (string) ($payload['transaction_id'] ?? $rawOrderId);
         $paymentType = (string) ($payload['payment_type'] ?? ($payload['method'] ?? 'qris'));
+        $isSuccessfulPayment = $transactionStatus === 'settlement'
+            || ($transactionStatus === 'capture' && $fraudStatus === 'accept');
 
-        // 4. Evaluasi status transaksi dari gateway (seluruh mutasi status dibungkus DB::transaction + lockForUpdate)
-        if (
-            $transactionStatus === 'settlement' ||
-            ($transactionStatus === 'capture' && $fraudStatus === 'accept')
-        ) {
-            return $this->markOrderPaid($order, $transactionId, $paymentType);
+        // 3. Cek nominal untuk webhook yang tidak dibatalkan sebelum transaksi, atau untuk settlement pada order batal.
+        if (($order->isPendingPayment() || ($order->isCancelled() && $isSuccessfulPayment))
+            && (int) round((float) $payload['gross_amount']) !== (int) round($order->totalAmount())) {
+            Log::warning("PBI-09: gross_amount webhook tidak sama dengan total order #{$order->id}. Diabaikan.");
+            throw new \InvalidArgumentException('Nominal pembayaran tidak sama dengan total pesanan.');
+        }
+
+        // 4. Pesanan yang sudah batal namun menerima pembayaran sukses tetap harus mencatat uang pembeli & notifikasi refund.
+        if (! $order->isPendingPayment()) {
+            if ($order->isCancelled() && $isSuccessfulPayment) {
+                return $this->recordLateSettlementForCancelledOrder($order, $transactionId, $paymentType);
+            }
+
+            return $this->nonPendingWebhookResponse($order);
+        }
+
+        // 5. Evaluasi status transaksi dari gateway (seluruh mutasi status dibungkus DB::transaction + lockForUpdate)
+        if ($isSuccessfulPayment) {
+            return $this->markOrderPaid($order, $transactionId, $paymentType, allowCancelledRefund: true);
         }
 
         if ($transactionStatus === 'pending') {
@@ -473,14 +479,18 @@ class PaymentService
      * Mengubah status pesanan menjadi paid secara atomik, menerbitkan kode serah terima PBI-10,
      * memperbarui rekam Payment, dan mengirim notifikasi ke pembeli.
      */
-    protected function markOrderPaid(Order $order, string $transactionId, string $paymentType): array
+    protected function markOrderPaid(Order $order, string $transactionId, string $paymentType, bool $allowCancelledRefund = false): array
     {
-        return DB::transaction(function () use ($order, $transactionId, $paymentType) {
+        return DB::transaction(function () use ($order, $transactionId, $paymentType, $allowCancelledRefund) {
             /** @var Order $lockedOrder */
             $lockedOrder = Order::query()
                 ->where('id', $order->id)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($lockedOrder->isCancelled() && $allowCancelledRefund) {
+                return $this->handleLockedCancelledOrderSettlement($lockedOrder, $transactionId, $paymentType);
+            }
 
             if (! $lockedOrder->isPendingPayment()) {
                 return $this->nonPendingWebhookResponse($lockedOrder);
@@ -514,6 +524,131 @@ class PaymentService
                 'payment' => $payment,
             ];
         });
+    }
+
+    /**
+     * Mencatat pembayaran yang telanjur masuk setelah pesanan berstatus cancelled
+     * agar dana pembeli tetap tercatat di payments dan memicu notifikasi refund.
+     */
+    protected function recordLateSettlementForCancelledOrder(Order $order, string $transactionId, string $paymentType): array
+    {
+        return DB::transaction(function () use ($order, $transactionId, $paymentType) {
+            /** @var Order $lockedOrder */
+            $lockedOrder = Order::query()
+                ->where('id', $order->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $lockedOrder->isCancelled()) {
+                return $this->nonPendingWebhookResponse($lockedOrder);
+            }
+
+            return $this->handleLockedCancelledOrderSettlement($lockedOrder, $transactionId, $paymentType);
+        });
+    }
+
+    /**
+     * Menangani pencatatan dana dan notifikasi refund secara idempoten di dalam transaksi yang mengunci Order.
+     */
+    protected function handleLockedCancelledOrderSettlement(Order $lockedOrder, string $transactionId, string $paymentType): array
+    {
+        /** @var Payment|null $existingPayment */
+        $existingPayment = Payment::query()
+            ->where('order_id', $lockedOrder->id)
+            ->lockForUpdate()
+            ->first();
+
+        if (
+            $existingPayment
+            && $existingPayment->status === Payment::STATUS_SETTLEMENT
+            && $existingPayment->gateway_ref === $transactionId
+        ) {
+            Log::info("PBI-09: Webhook refund/late-settlement duplikat diterima untuk order batal #{$lockedOrder->id}. Diabaikan secara idempoten.");
+
+            return [
+                'status'  => 'already_cancelled',
+                'message' => 'Pesanan sudah dibatalkan dan pembayaran refund sudah tercatat sebelumnya.',
+                'order'   => $lockedOrder,
+                'payment' => $existingPayment,
+            ];
+        }
+
+        $payment = $this->upsertLockedPayment($lockedOrder, [
+            'gateway_ref' => $transactionId,
+            'method'      => $paymentType,
+            'status'      => Payment::STATUS_SETTLEMENT,
+            'paid_at'     => Carbon::now('Asia/Jakarta'),
+        ]);
+
+        $this->sendLatePaymentRefundNotification($lockedOrder, $transactionId);
+
+        Log::warning("PBI-09: Pembayaran masuk untuk order #{$lockedOrder->id} yang sudah dibatalkan. Dana tercatat untuk proses refund.", [
+            'gateway_ref' => $transactionId,
+        ]);
+
+        return [
+            'status'  => 'already_cancelled',
+            'message' => 'Pesanan sudah dibatalkan sebelumnya; pembayaran dicatat untuk proses refund.',
+            'order'   => $lockedOrder,
+            'payment' => $payment,
+        ];
+    }
+
+    /**
+     * Mengirim notifikasi refund ke pembeli dan admin secara idempoten ketika dana masuk pada order yang sudah batal.
+     */
+    protected function sendLatePaymentRefundNotification(Order $order, string $transactionId): void
+    {
+        try {
+            $batchId = $order->items->first()?->batch_id;
+            $type = 'payment_refund_' . $order->id;
+            $amountText = 'Rp' . number_format((int) round($order->totalAmount()), 0, ',', '.');
+
+            Notification::firstOrCreate(
+                [
+                    'user_id'  => $order->user_id,
+                    'batch_id' => $batchId,
+                    'type'     => $type,
+                ],
+                [
+                    'title'   => 'Pembayaran Diterima Setelah Pesanan Batal (Perlu Refund)',
+                    'body'    => sprintf(
+                        'Pembayaran sebesar %s (Ref: %s) untuk pesanan %s diterima setelah pesanan dibatalkan. Dana Anda tercatat untuk proses pengembalian (refund).',
+                        $amountText,
+                        $transactionId,
+                        $order->formattedOrderNumber()
+                    ),
+                    'is_read' => false,
+                ]
+            );
+
+            $adminIds = User::where('role', User::ROLE_ADMIN)->pluck('id');
+            foreach ($adminIds as $adminId) {
+                if ((int) $adminId === (int) $order->user_id) {
+                    continue;
+                }
+
+                Notification::firstOrCreate(
+                    [
+                        'user_id'  => $adminId,
+                        'batch_id' => $batchId,
+                        'type'     => $type,
+                    ],
+                    [
+                        'title'   => 'Perlu Refund Pembayaran Order Batal',
+                        'body'    => sprintf(
+                            'Order batal %s menerima pembayaran %s (Ref: %s). Harap tindak lanjuti proses refund ke pembeli.',
+                            $order->formattedOrderNumber(),
+                            $amountText,
+                            $transactionId
+                        ),
+                        'is_read' => false,
+                    ]
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::warning("PBI-09: Gagal mengirim notifikasi refund untuk pesanan #{$order->id}: " . $e->getMessage());
+        }
     }
 
     /**

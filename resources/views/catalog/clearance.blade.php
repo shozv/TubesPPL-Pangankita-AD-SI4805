@@ -53,14 +53,17 @@
          ════════════════════════════════════════════════════════════════════ --}}
     <div class="mt-6 flex flex-wrap items-center gap-2">
         <a href="{{ route('catalog.clearance', array_merge(request()->except(['page', 'tab', 'sort']), ['tab' => 'semua', 'sort' => null])) }}"
+           data-catalog-tab="semua"
            class="rounded-md px-3 py-1.5 text-sm font-medium transition {{ $filters['tab'] === 'semua' ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-500 hover:bg-white' }}">
             Semua
         </a>
         <a href="{{ route('catalog.clearance', array_merge(request()->except(['page', 'tab', 'sort']), ['tab' => 'kritis', 'sort' => 'expiry_asc'])) }}"
+           data-catalog-tab="kritis"
            class="rounded-md px-3 py-1.5 text-sm font-medium transition {{ $filters['tab'] === 'kritis' ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-500 hover:bg-white' }}">
             Paling Kritis
         </a>
         <a href="{{ route('catalog.clearance', array_merge(request()->except(['page', 'tab', 'sort']), ['tab' => 'terdekat', 'sort' => 'terdekat'])) }}"
+           data-catalog-tab="terdekat"
            class="rounded-md px-3 py-1.5 text-sm font-medium transition {{ $filters['tab'] === 'terdekat' ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-500 hover:bg-white' }}">
             Toko Terdekat
         </a>
@@ -152,7 +155,20 @@
                            oninput="document.getElementById('radius-val').innerText = this.value + ' km'"
                            onchange="document.getElementById('sidebar-filter-form').submit()"
                            class="mt-3 w-full accent-emerald-600 cursor-pointer" />
-                    <p class="mt-1 text-xs text-slate-500">Radius maksimum dari koordinat Anda</p>
+                    <p id="location-status-text" class="mt-1 text-xs text-slate-500">
+                        @if (! empty($filters['has_explicit_location']))
+                            Lokasi aktif: {{ number_format((float) $filters['latitude'], 4) }}, {{ number_format((float) $filters['longitude'], 4) }}
+                        @else
+                            Lokasi bawaan: Coblong, Bandung
+                        @endif
+                    </p>
+                    <button
+                        type="button"
+                        id="btn-use-my-location"
+                        class="mt-2.5 inline-flex w-full items-center justify-center rounded-md border border-emerald-700 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
+                    >
+                        Gunakan Lokasi Saya (GPS)
+                    </button>
                 </div>
             </form>
         </aside>
@@ -295,17 +311,93 @@
     </div>
 </div>
 
-{{-- Skrip Otomatisasi Geolocation Browser (Opsional untuk Proximity) --}}
+{{-- Skrip Otomatisasi Geolocation Browser untuk Tab Toko Terdekat & Form Filter --}}
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-        if ("geolocation" in navigator && (!document.getElementById('user-lat').value || document.getElementById('user-lat').value == -6.8957)) {
+        const hasExplicitLocation = @json((bool) ($filters['has_explicit_location'] ?? false));
+        const activeTab = @json($filters['tab'] ?? 'semua');
+
+        function applyCoordinates(lat, lng) {
+            document.querySelectorAll('input[name="lat"]').forEach(function (i) { i.value = lat; });
+            document.querySelectorAll('input[name="lng"]').forEach(function (i) { i.value = lng; });
+
+            document.querySelectorAll('[data-catalog-tab]').forEach(function (link) {
+                const url = new URL(link.href, window.location.origin);
+                url.searchParams.set('lat', lat);
+                url.searchParams.set('lng', lng);
+                link.href = url.toString();
+            });
+
+            const statusEl = document.getElementById('location-status-text');
+            if (statusEl) {
+                statusEl.textContent = 'Lokasi aktif (GPS): ' + Number(lat).toFixed(4) + ', ' + Number(lng).toFixed(4);
+            }
+        }
+
+        function buildLocationUrl(baseHref, lat, lng) {
+            const url = new URL(baseHref, window.location.origin);
+            url.searchParams.set('lat', lat);
+            url.searchParams.set('lng', lng);
+            return url.toString();
+        }
+
+        if ("geolocation" in navigator && !hasExplicitLocation) {
             navigator.geolocation.getCurrentPosition(function (position) {
-                const latInputs = document.querySelectorAll('input[name="lat"]');
-                const lngInputs = document.querySelectorAll('input[name="lng"]');
-                latInputs.forEach(i => i.value = position.coords.latitude.toFixed(7));
-                lngInputs.forEach(i => i.value = position.coords.longitude.toFixed(7));
-            }, function (error) {
-                // Fallback graceful ke koordinat default Bandung jika ditolak
+                const lat = position.coords.latitude.toFixed(7);
+                const lng = position.coords.longitude.toFixed(7);
+                applyCoordinates(lat, lng);
+
+                // Jika pengguna membuka tab Toko Terdekat tanpa parameter lat/lng eksplisit,
+                // muat ulang sekali memakai koordinat GPS agar tidak terkunci ke lokasi bawaan Bandung.
+                if (activeTab === 'terdekat') {
+                    window.location.replace(buildLocationUrl(window.location.href, lat, lng));
+                }
+            }, function () {
+                // Fallback graceful ke koordinat bawaan Bandung jika izin lokasi ditolak.
+            }, { timeout: 5000 });
+        }
+
+        const nearestTab = document.querySelector('[data-catalog-tab="terdekat"]');
+        if (nearestTab && "geolocation" in navigator && !hasExplicitLocation) {
+            nearestTab.addEventListener('click', function (event) {
+                const targetUrl = new URL(nearestTab.href, window.location.origin);
+                if (targetUrl.searchParams.has('lat') && targetUrl.searchParams.has('lng')) {
+                    return;
+                }
+
+                event.preventDefault();
+                navigator.geolocation.getCurrentPosition(function (position) {
+                    const lat = position.coords.latitude.toFixed(7);
+                    const lng = position.coords.longitude.toFixed(7);
+                    window.location.href = buildLocationUrl(nearestTab.href, lat, lng);
+                }, function () {
+                    window.location.href = nearestTab.href;
+                }, { timeout: 4000 });
+            });
+        }
+
+        const useLocationBtn = document.getElementById('btn-use-my-location');
+        if (useLocationBtn) {
+            useLocationBtn.addEventListener('click', function () {
+                if (!("geolocation" in navigator)) {
+                    return;
+                }
+                useLocationBtn.disabled = true;
+                useLocationBtn.textContent = 'Mencari lokasi…';
+                navigator.geolocation.getCurrentPosition(function (position) {
+                    const lat = position.coords.latitude.toFixed(7);
+                    const lng = position.coords.longitude.toFixed(7);
+                    const url = new URL(window.location.href, window.location.origin);
+                    url.searchParams.set('lat', lat);
+                    url.searchParams.set('lng', lng);
+                    url.searchParams.set('tab', 'terdekat');
+                    url.searchParams.set('sort', 'terdekat');
+                    url.searchParams.delete('page');
+                    window.location.href = url.toString();
+                }, function () {
+                    useLocationBtn.disabled = false;
+                    useLocationBtn.textContent = 'Gunakan Lokasi Saya (GPS)';
+                }, { timeout: 5000 });
             });
         }
     });
