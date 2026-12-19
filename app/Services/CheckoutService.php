@@ -192,7 +192,8 @@ class CheckoutService
         foreach ($expiredOrders as $order) {
             $cancelled = $this->cancelOrder(
                 $order,
-                'Batas waktu pembayaran habis (Auto-cancel timeout)'
+                Order::REASON_AUTO_CANCEL_TIMEOUT,
+                true
             );
 
             if ($cancelled) {
@@ -212,11 +213,15 @@ class CheckoutService
      *
      * @param Order $order
      * @param string $reason Alasan pembatalan
+     * @param bool $isAutoCancel True jika dibatalkan otomatis karena timeout, false jika dibatalkan manual
      * @return bool True jika berhasil dibatalkan, false jika order bukan pending_payment
      */
-    public function cancelOrder(Order $order, string $reason = 'Batas waktu pembayaran habis (Auto-cancel timeout)'): bool
-    {
-        return DB::transaction(function () use ($order, $reason) {
+    public function cancelOrder(
+        Order $order,
+        string $reason = Order::REASON_AUTO_CANCEL_TIMEOUT,
+        bool $isAutoCancel = true
+    ): bool {
+        return DB::transaction(function () use ($order, $reason, $isAutoCancel) {
             // Pessimistic locking pada baris pesanan (SKNF-04)
             /** @var Order|null $lockedOrder */
             $lockedOrder = Order::query()
@@ -259,9 +264,13 @@ class CheckoutService
             }
 
             // Kirim notifikasi pembatalan kepada pembeli
-            $this->sendCancellationNotification($lockedOrder, $reason);
+            $this->sendCancellationNotification($lockedOrder, $reason, $isAutoCancel);
 
-            Log::info("PBI-11: Pesanan #{$lockedOrder->id} dibatalkan otomatis karena timeout. Alasan: {$reason}. Stok berhasil dikembalikan.");
+            if ($isAutoCancel) {
+                Log::info("PBI-11: Pesanan #{$lockedOrder->id} dibatalkan otomatis karena timeout. Alasan: {$reason}. Stok berhasil dikembalikan.");
+            } else {
+                Log::info("PBI-11: Pesanan #{$lockedOrder->id} dibatalkan secara manual oleh pembeli. Alasan: {$reason}. Stok berhasil dikembalikan.");
+            }
 
             return true;
         });
@@ -278,19 +287,31 @@ class CheckoutService
     /**
      * Kirim notifikasi pembatalan pesanan kepada akun pembeli.
      */
-    protected function sendCancellationNotification(Order $order, string $reason): void
+    protected function sendCancellationNotification(Order $order, string $reason, bool $isAutoCancel = true): void
     {
+        $title = $isAutoCancel
+            ? 'Pesanan Dibatalkan Otomatis'
+            : 'Pesanan Dibatalkan';
+
+        $body = $isAutoCancel
+            ? sprintf(
+                'Pesanan %s telah dibatalkan otomatis oleh sistem. Alasan: %s. Stok produk telah dikembalikan ke katalog.',
+                $order->formattedOrderNumber(),
+                $reason
+            )
+            : sprintf(
+                'Pesanan %s telah dibatalkan atas permintaan Anda. Alasan: %s. Stok produk telah dikembalikan ke katalog.',
+                $order->formattedOrderNumber(),
+                $reason
+            );
+
         try {
             Notification::create([
                 'user_id'  => $order->user_id,
                 'batch_id' => $order->items->first()?->batch_id,
                 'type'     => 'order_cancelled_' . $order->id,
-                'title'    => 'Pesanan Dibatalkan Otomatis',
-                'body'     => sprintf(
-                    'Pesanan %s telah dibatalkan otomatis oleh sistem. Alasan: %s. Stok produk telah dikembalikan ke katalog.',
-                    $order->formattedOrderNumber(),
-                    $reason
-                ),
+                'title'    => $title,
+                'body'     => $body,
                 'is_read'  => false,
             ]);
         } catch (\Throwable $e) {
