@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Batch;
 use App\Models\Category;
 use App\Models\Merchant;
+use App\Models\Notification;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
@@ -317,5 +318,55 @@ class PaymentWebhookTest extends TestCase
         // Karena pembatalan order ditolak, status payment tidak boleh berubah sepihak menjadi expire.
         $this->assertSame(Order::STATUS_PENDING_PAYMENT, $order->fresh()->status);
         $this->assertSame(Payment::STATUS_PENDING, $order->payment->fresh()->status);
+    }
+
+    public function test_settlement_untuk_pesanan_dibatalkan_mencatat_dana_dan_mengirim_notifikasi_refund(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $order = $this->createOrder(Order::STATUS_CANCELLED);
+
+        $payload = $this->payload($order, 'settlement');
+        $payload['transaction_id'] = 'TRX-TELAT-REFUND-1';
+
+        $this->postJson(route('webhooks.payment'), $payload)
+            ->assertOk()
+            ->assertJson(['status' => 'already_cancelled']);
+
+        // Kirim ulang duplikat webhook yang sama: tetap idempoten.
+        $this->postJson(route('webhooks.payment'), $payload)
+            ->assertOk()
+            ->assertJson(['status' => 'already_cancelled']);
+
+        $order->refresh();
+        $this->assertSame(Order::STATUS_CANCELLED, $order->status);
+        $this->assertNull($order->pickup_code);
+
+        // Uang pembeli tetap tercatat di tabel payments.
+        $this->assertSame(1, Payment::where('order_id', $order->id)->count());
+        $this->assertSame(Payment::STATUS_SETTLEMENT, $order->payment->status);
+        $this->assertSame('TRX-TELAT-REFUND-1', $order->payment->gateway_ref);
+        $this->assertNotNull($order->payment->paid_at);
+
+        // Notifikasi refund terbit untuk pembeli dan admin tanpa duplikasi.
+        $this->assertSame(1, Notification::where('user_id', $this->buyer->id)->where('type', 'payment_refund_' . $order->id)->count());
+        $this->assertSame(1, Notification::where('user_id', $admin->id)->where('type', 'payment_refund_' . $order->id)->count());
+
+        // Halaman rincian pesanan menampilkan keterangan refund kepada pembeli.
+        $this->actingAs($this->buyer)->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSee('TRX-TELAT-REFUND-1')
+            ->assertSee('refund');
+    }
+
+    public function test_webhook_expire_untuk_pesanan_dibatalkan_tidak_mencatat_settlement_atau_refund(): void
+    {
+        $order = $this->createOrder(Order::STATUS_CANCELLED);
+
+        $this->postJson(route('webhooks.payment'), $this->payload($order, 'expire'))
+            ->assertOk()
+            ->assertJson(['status' => 'already_cancelled']);
+
+        $this->assertSame(0, Payment::where('order_id', $order->id)->count());
+        $this->assertSame(0, Notification::where('type', 'payment_refund_' . $order->id)->count());
     }
 }
