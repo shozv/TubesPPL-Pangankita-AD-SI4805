@@ -1,18 +1,18 @@
 # Status Proyek PanganKita
 
-Sumber status bersama tim. Terakhir diperbarui: 18 Desember 2026, setelah merge `origin/main` (PBI-12, perbaikan PBI-01/05) ke branch `aqil` untuk penyelesaian PBI-09. Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
+Sumber status bersama tim. Terakhir diperbarui: 20 Desember 2026, akhir Sprint 2, setelah merge PR #35, #36, dan #38 ke `main` (`6630aac`). Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
 
 Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual** = diverifikasi di browser dan dibanding mockup (proposal asli dan mockup tidak ada di repo, jadi kesesuaian mockup belum dapat dinilai); **Selesai** = kriteria penerimaan terpenuhi berdasarkan test.
 
 ## Ringkasan Sprint
-| Sprint | PBI | Status |
-|---|---|---|
-| 1 | Fondasi + 01, 02, 13 | Selesai secara fungsional (86 test PBI Sprint 1 + 7 test pendaftaran pembeli lulus, 0 gagal). TD-09 disetujui tim 22 November 2026. Kriteria PBI-13 dicentang 26 November 2026 atas keputusan PM berdasarkan `MerchantVerificationTest` 24/24 lulus; Farha perlu diinformasikan |
-| 2 | 03, 04, 05, 06, 07 | Sedang berjalan: kode 04–07 sudah di `main` dan semua test lulus; jadwal PBI-03 diaktifkan kembali setelah 22 November 2026 |
-| 3 | 08, 09, 10, 11 | PBI-11 selesai lebih awal (PR #7); PBI-08 selesai (PR #12); PBI-10 selesai (PR #17, 9 Des); PBI-09 selesai (26 test lulus di branch `aqil`, PR #20) |
-| 4 | 12, 14, 15 | PBI-14 (PR #15), PBI-15 (PR #18), dan PBI-12 (PR #23, 68 test lulus) selesai dan sudah di `main` |
+Jadwal mengikuti Jira: dua sprint. Rencana awal empat sprint ada di [docs/PRD.md](docs/PRD.md).
 
-Suite penuh terakhir (18 Des 2026, branch `aqil` pasca-merge `origin/main`): **346 lulus, 0 gagal** (1914 assertion). Sebelumnya 312 lulus (`main` setelah PR #23 PBI-12) dan 270 lulus (`aqil` sebelum merge).
+| Sprint | Periode | PBI | Status |
+|---|---|---|---|
+| 1 | 1–22 November 2026 | 01, 02, 04, 05, 07, 11, 13 | Selesai secara fungsional; semua test lulus |
+| 2 | 23 November–20 Desember 2026 | 03, 06, 08, 09, 10, 12, 14, 15 | Berakhir 20 Desember 2026. Semua PBI sudah di `main` dan test lulus. Sisa: bug PBI-06 (lihat B-06) dan uji browser PBI-12 |
+
+Suite penuh terakhir (20 Des 2026, `main` `6630aac`): **363 lulus, 0 gagal** (2089 assertion). Sebelumnya 346 lulus (18 Des, branch `aqil`) dan 312 lulus (`main` setelah PR #23 PBI-12).
 
 Capaian testing (Modul 3): **15 dari 15 PBI (100%)** sudah punya test otomatis yang lulus. Verifikasi tampilan di browser baru sebagian (Sprint 1 dan PBI-03); E2E Laravel Dusk belum dipasang.
 
@@ -20,22 +20,29 @@ Capaian testing (Modul 3): **15 dari 15 PBI (100%)** sudah punya test otomatis y
 | PBI | Sprint | Pemilik | Implementasi | Test | Visual | Status |
 |---|---|---|---|---|---|---|
 | 01 Batch & masa simpan | 1 | Arif | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
-| 02 FEFO | 1 | Arif | Ya (layanan; dipakai inventaris/dashboard) | Lulus | Ya (headless Chrome) | Selesai (test); pemakaian checkout menunggu PBI-08 |
+| 02 FEFO | 1 | Arif | Ya (layanan; dipakai inventaris/dashboard) | Lulus | Ya (headless Chrome) | Selesai (test); kriteria checkout diubah 20 Des 2026 (pembeli memilih batch sendiri, lihat `docs/backlog/PBI-02-alokasi-fefo.md`) |
 | 13 Verifikasi merchant | 1 | Farha | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
 | 03 Notifikasi kedaluwarsa | 2 | Arif | Ya; jadwal harian aktif lagi (30 Nov), menu notifikasi pembeli | Lulus (16 test) | Ya (Chrome, 4 Des 2026: halaman notifikasi merchant dan pembeli di 1440/390 px, tanpa overflow dan error console; "Tandai semua dibaca" mengubah 4/4 notifikasi) | Selesai (test); PR #14 sudah di-merge (PANGANKITA-5) |
-| 04 Aturan diskon | 2 | Andhika | Ya | Lulus (10 test) | Belum | Belum ditutup |
-| 05 Katalog clearance | 2 | Andhika | Ya | Lulus (`ClearanceCatalogAndAutoDelistingTest` 18 test, bersama PBI-06) | Belum | Belum ditutup |
-| 06 Auto-delisting | 2 | Andhika | Ya | Lulus | Belum | Belum ditutup |
-| 07 Cari/filter/jarak | 2 | Aqil | Ya | Lulus (`PublicCatalogProximityTest` 8 test) | Belum | Belum ditutup |
-| 08 Keranjang & checkout | 3 | Aqil | Ya (CartController, CheckoutController, CheckoutService, views/cart, views/checkout) | Lulus (15 test, 66 assertions) | Belum | Selesai (test) |
-| 09 Payment & webhook | 3 | Aqil | Ya (`PaymentService`, `PaymentController`, Midtrans Snap & webhook, views/payments, tombol bayar di orders) | Lulus (`PaymentWebhookTest` 11 test, `PaymentGatewayTest` 15 test) | Belum | Selesai (test), tampilan belum diverifikasi |
-| 10 Serah terima QR/OTP | 3 | Arvi | Ya (`HandoverService`, `HandoverController`, `OrderHandoverController`, migration kolom serah terima, view `merchant/handover` dan `orders/handover`); PR #17 masuk `main` 9 Des 2026 | Lulus (3 berkas `OrderHandover*Test`, termasuk batas percobaan validasi) | Belum | Selesai (test); migration belum dijalankan di MySQL bersama |
-| 11 Auto-cancel timeout | 3 | Arvi | Ya (CheckoutService, Command, Controller, views) | Lulus (15 test, 50 assertions) | Ya (views/orders) | Selesai (test) |
-| 12 Ulasan & dispute | 4 | Arvi | Ya (`ReviewService`, `DisputeService`, `ReviewDisputeEligibilityService`, `OrderReviewController`, `OrderDisputeController`, `Admin\DisputeModerationController`, migration tambahan `reviews`/`disputes`, view pembeli & admin); PR #23 (branch `Arvi`) | Lulus (7 berkas test PBI-12: 68 test, 727 assertions) | Belum | Selesai (test), tampilan belum diverifikasi; migration belum dijalankan di MySQL bersama |
-| 14 Laporan finansial | 4 | Farha | Ya (`ImpactCalculator`, `Merchant\ReportController`, view `merchant/reports`) | Lulus (19 test) | Belum | Selesai (test), tampilan belum diverifikasi |
-| 15 Metrik penyelamatan pangan | 4 | Farha | Ya (`ImpactCalculator`, `Merchant\ImpactController`, `Admin\EnvironmentMetricController`, `config/impact.php`) | Lulus (13 test) | Belum | Selesai (test), tampilan belum diverifikasi; faktor CO₂e menunggu konfirmasi |
+| 04 Aturan diskon | 1 | Andhika | Ya | Lulus (10 test) | Belum | Belum ditutup |
+| 05 Katalog clearance | 1 | Andhika | Ya | Lulus (`ClearanceCatalogAndAutoDelistingTest` 18 test, bersama PBI-06) | Belum | Belum ditutup |
+| 06 Auto-delisting | 2 | Andhika | Ya | Lulus | Belum | Belum ditutup; bug B-06 belum diperbaiki |
+| 07 Cari/filter/jarak | 1 | Aqil | Ya | Lulus (`PublicCatalogProximityTest` 8 test) | Belum | Selesai (test); validasi filter dan jarak diperbaiki di PR #36; kriteria pencarian disesuaikan dengan SKF-07 di proposal |
+| 08 Keranjang & checkout | 2 | Aqil | Ya (CartController, CheckoutController, CheckoutService, views/cart, views/checkout) | Lulus (15 test, 66 assertions) | Belum | Selesai (test) |
+| 09 Payment & webhook | 2 | Aqil | Ya (`PaymentService`, `PaymentController`, Midtrans Snap & webhook, views/payments, tombol bayar di orders) | Lulus (`PaymentWebhookTest` 11 test, `PaymentGatewayTest` 15 test) | Belum | Selesai (test), tampilan belum diverifikasi; pembayaran setelah pesanan batal dan pesan cek status diperbaiki di PR #36 |
+| 10 Serah terima QR/OTP | 2 | Arvi | Ya (`HandoverService`, `HandoverController`, `OrderHandoverController`, migration kolom serah terima, view `merchant/handover` dan `orders/handover`); PR #17 masuk `main` 9 Des 2026 | Lulus (3 berkas `OrderHandover*Test`, termasuk batas percobaan validasi) | Belum | Selesai (test); kebocoran `pickup_code` di JSON diperbaiki di PR #35; pemindaian kamera belum dicoba di perangkat; migration belum dijalankan di MySQL bersama |
+| 11 Auto-cancel timeout | 1 | Arvi | Ya (CheckoutService, Command, Controller, views) | Lulus (15 test, 50 assertions) | Ya (views/orders) | Selesai (test); pembatalan oleh pembeli dibedakan (PR #35) dan cache katalog dibersihkan (PR #38) |
+| 12 Ulasan & dispute | 2 | Arvi | Ya (`ReviewService`, `DisputeService`, `ReviewDisputeEligibilityService`, `OrderReviewController`, `OrderDisputeController`, `Admin\DisputeModerationController`, migration tambahan `reviews`/`disputes`, view pembeli & admin); PR #23 (branch `Arvi`) | Lulus (7 berkas test PBI-12: 68 test, 727 assertions) | Belum | Selesai (test), tampilan belum diverifikasi; migration belum dijalankan di MySQL bersama |
+| 14 Laporan finansial | 2 | Farha | Ya (`ImpactCalculator`, `Merchant\ReportController`, view `merchant/reports`) | Lulus (19 test) | Belum | Selesai (test), tampilan belum diverifikasi |
+| 15 Metrik penyelamatan pangan | 2 | Farha | Ya (`ImpactCalculator`, `Merchant\ImpactController`, `Admin\EnvironmentMetricController`, `config/impact.php`) | Lulus (13 test) | Belum | Selesai (test), tampilan belum diverifikasi; faktor CO₂e menunggu konfirmasi |
 
 ## Riwayat Batch
+
+**Perbaikan akhir Sprint 2 (19–20 Desember 2026).**
+- PR #35 (Arvi): `pickup_code` tidak lagi ikut di respons JSON pesanan (PBI-10); pembatalan oleh pembeli punya alasan dan notifikasi sendiri (PBI-11).
+- PR #36 (Aqil): validasi filter dan sortir jarak katalog (PBI-07); pembayaran yang masuk setelah pesanan batal dicatat untuk refund (PBI-09). Arif membantu menyelesaikan konflik dengan `main` dan mengubah pesan "pembayaran belum diterima" agar tidak tampil sebagai berhasil, karena Aqil berhalangan (keputusan PM, Aqil perlu diinformasikan).
+- PR #38 (Arvi): cache katalog dibersihkan saat pembeli membatalkan pesanan (PBI-11).
+- Dokumen: kriteria PBI-07 dan PBI-10 dicentang setelah dicocokkan dengan kode; kriteria pencarian PBI-07 dan checkout PBI-02 disesuaikan; jadwal sprint disamakan dengan Jira.
+- Test: suite penuh di `main` `6630aac` **363 lulus, 0 gagal (2089 assertion)**.
 
 **Batch PBI-09 — Payment gateway dan webhook (Aqil Demisiva Aghdaq, branch `aqil`; dibantu Arif pada 13-14 Desember 2026, keputusan PM; diselesaikan 16 Desember 2026).**
 - Aqil: konfigurasi Midtrans & pengecualian CSRF webhook, `PaymentService`, `PaymentController`, endpoint webhook, integrasi tombol "Bayar sekarang" di daftar pesanan (`orders/index.blade.php`), tautan kembali & tampilan referensi transaksi di `payments/show.blade.php`, 2 test tambahan UI bayar, serta centang kriteria di `docs/backlog/PBI-09-payment-gateway-webhook.md`.
@@ -159,7 +166,8 @@ Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test k
 | F-01 | Critical → diperbaiki 19 Nov 2026 | `/katalog` dan `/katalog-clearance` crash 500 untuk tamu | Layout kini mendukung tamu (header publik tanpa sidebar). Tamu mendapat HTTP 200; 6 dari 7 test katalog kini lulus. Sisa 1 test gagal karena label "Hemat 50%" tidak ada di view katalog publik (milik PBI-05/07), bukan crash |
 | F-03 | Medium → diperbaiki | 2 test aturan diskon (update/hapus) 403 | `routes/web.php` kini memakai `->parameters(['aturan-diskon' => 'discountRule'])`; `DiscountRuleTest` lulus 10/10 |
 | F-02 | High → diperbaiki (PR #3) | Katalog tidak memfilter merchant `verified` | `PublicCatalogController` kini menyaring `merchants.verification_status = verified`; ada test-nya |
-| F-07 | High | Checkout, `PaymentService`, `ImpactCalculator`, rute webhook belum ada | `CheckoutService` baru berisi pembatalan pesanan (PBI-11). Sprint 3/4 |
+| F-07 | High → selesai | Checkout, `PaymentService`, `ImpactCalculator`, rute webhook belum ada | Semua sudah ada di `main` (PBI-08, 09, 14) |
+| B-06 | Medium | Auto-delisting mengubah batch `sold`/`wasted` menjadi `expired` | `DelistExpiredBatchesCommand` hanya memeriksa status bukan `expired` atau `clearance_price` terisi, sehingga status akhir lain ikut tertimpa. Milik PBI-06 (Andhika); belum ada PR per 20 Des 2026 |
 | F-08 | Medium | Stack berbeda dari PRD: cache/queue `database`, bukan Redis | Perubahan konfigurasi lewat keputusan tim |
 | F-09 | Low → selesai (PR #3) | `ClearanceCatalogController::index` (cache) kode mati | Rute `/katalog-clearance` kembali memakai `ClearanceCatalogController`; `/katalog` memakai `PublicCatalogController` |
 | F-10 | Low → sebagian | Koordinat default Bandung hard-coded; `lat`/`lng`/`radius` tanpa validasi; radius hanya aktif di tab "terdekat" | Validasi `lat`/`lng`/`radius` sudah ada (PR #3); koordinat default Bandung masih tertulis di kode |
@@ -170,6 +178,8 @@ Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test k
 | F-12 | Low | Waktu notifikasi PBI-03 tampil berbahasa Inggris ("1 minute ago", "04 Dec 2026") di UI berbahasa Indonesia | Ditemukan saat verifikasi browser 4 Des 2026. Perlu locale Carbon `id`; ini perubahan teks UI, jadi tentukan mode antislop dulu. Catatan data demo: `DemoSeeder` membuat notifikasi H-7 untuk batch H-6, sehingga badge "H-7" berdampingan dengan judul "tersisa H-6" |
 
 ## Tertunda
+- Keputusan tim: PR #37 (tema UI tahap 1) mengganti font Inter ke Nunito dan warna emerald ke hijau petrol mengikuti `mockupFinal`, berbeda dengan [DESIGN.md](DESIGN.md) dan TD-07. Bila diterima, DESIGN.md dan TD-07 diperbarui.
+- Uji browser PBI-12 (13 langkah di `docs/backlog/PBI-12-ulasan-dispute.md`).
 - ~~Menjalankan migration FK RESTRICT di MySQL~~: **selesai pada 19 November 2026** di database lokal `pangankita` (MariaDB 10.4.32, XAMPP). Seluruh 18 migration berjalan (`php artisan migrate`, bukan `fresh`); `order_items.batch_id` terverifikasi `RESTRICT`. Berlaku untuk lokal saja; database bersama/produksi tetap butuh persetujuan PM/tim.
 - Verifikasi visual di browser dan pencocokan mockup (inventaris, dashboard, edit batch expired, halaman verifikasi admin); butuh berkas mockup dari proposal.
 - Commit/PR perubahan Batch 1 dan dokumentasi ini.
