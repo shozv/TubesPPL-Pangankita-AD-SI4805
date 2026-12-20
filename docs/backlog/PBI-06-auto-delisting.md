@@ -2,7 +2,7 @@
 
 | Atribut | Keterangan |
 |---------|------------|
-| Sprint | Sprint 2 — Pekan 7–9 |
+| Sprint | Sprint 2 (23 November–20 Desember 2026) |
 | Pemilik | Andhika Zacky Pradhana Hudaya (102022400060) |
 | Prioritas | Sedang |
 | Kebutuhan fungsional | SKF-06 |

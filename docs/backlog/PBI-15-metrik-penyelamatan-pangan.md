@@ -2,7 +2,7 @@
 
 | Atribut | Keterangan |
 |---------|------------|
-| Sprint | Sprint 4 dan finalisasi — Pekan 13–14 |
+| Sprint | Sprint 2 (23 November–20 Desember 2026) |
 | Pemilik | Farha Qotrinnada (102022400360) |
 | Prioritas | Sedang |
 | Kebutuhan fungsional | SKF-13 |
