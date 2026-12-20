@@ -34,6 +34,7 @@ class DelistExpiredBatchesCommand extends Command
         $expiredQuery = Batch::query()
             ->with('product.merchant')
             ->whereDate('expiry_date', '<', $today)
+            ->whereNotIn('status', [Batch::STATUS_SOLD, Batch::STATUS_WASTED])
             ->where(function ($q) {
                 $q->where('status', '!=', Batch::STATUS_EXPIRED)
                   ->orWhereNotNull('clearance_price');
