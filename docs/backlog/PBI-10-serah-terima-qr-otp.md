@@ -2,7 +2,7 @@
 
 | Atribut | Keterangan |
 |---------|------------|
-| Sprint | Sprint 3 — Pekan 10–12 |
+| Sprint | Sprint 2 (23 November–20 Desember 2026) |
 | Pemilik | Arvi Ahmad Nahid (102022400222) |
 | Prioritas | Tinggi |
 | Kebutuhan fungsional | SKF-10 |
