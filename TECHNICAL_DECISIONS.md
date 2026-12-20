@@ -65,3 +65,10 @@ Keputusan berstatus *Berlaku* tidak diubah sepihak. Usulkan perubahan (issue/PR)
 - **Alasan:** PRD dan kriteria PBI-14 mewajibkan snapshot `unit_cost`; tanpa data stok awal per periode, perputaran stok klasik (HPP ÷ rata-rata persediaan) tidak bisa dihitung, sehingga dipakai ukuran *sell-through* yang bisa dijelaskan di halaman.
 - **Dampak:** bila diskon sangat dalam, total penjualan bisa lebih kecil dari recovered revenue (barang dijual di bawah harga pokok); halaman menjelaskan hal ini. Perputaran memakai stok saat ini, jadi angka bulan lalu ikut berubah bila stok berubah.
 - **Status:** Diusulkan; menunggu persetujuan tim/PM, terutama definisi perputaran stok.
+
+## TD-11: Laravel Dusk untuk test E2E (Modul 3)
+- **Keputusan:** `laravel/dusk` dipasang sebagai dependensi dev (`require-dev`). Test browser ada di `tests/Browser`, terpisah dari suite PHPUnit (`phpunit.xml` hanya memuat Unit dan Feature). Setiap kelas test menulis strategi partisi dan kondisi batas di komentar atas kelas. Test tidak mengosongkan database; tiap test hanya menghapus data yang dibuatnya sendiri.
+- **Alasan:** Modul 3 praktikum meminta E2E testing dengan Laravel Dusk sebagai regression test berbasis browser.
+- **Dampak:** `php artisan test` tidak berubah. Dusk hanya dijalankan dengan database lokal sendiri. Route login Dusk hanya aktif di luar environment `production`, jadi server deploy wajib memakai `APP_ENV=production`.
+- **Lokasi kode:** `composer.json`, `tests/DuskTestCase.php`, `tests/Browser/`, cara menjalankan di [README.md](README.md#test-browser-laravel-dusk).
+- **Status:** Diusulkan PM pada 20 Desember 2026; berlaku setelah PR disetujui tim.

@@ -14,7 +14,7 @@ Jadwal mengikuti Jira: dua sprint. Rencana awal empat sprint ada di [docs/PRD.md
 
 Suite penuh terakhir (20 Des 2026, `main` `6630aac`): **363 lulus, 0 gagal** (2089 assertion). Sebelumnya 346 lulus (18 Des, branch `aqil`) dan 312 lulus (`main` setelah PR #23 PBI-12).
 
-Capaian testing (Modul 3): **15 dari 15 PBI (100%)** sudah punya test otomatis yang lulus. Verifikasi tampilan di browser baru sebagian (Sprint 1 dan PBI-03); E2E Laravel Dusk belum dipasang.
+Capaian testing (Modul 3): **15 dari 15 PBI (100%)** sudah punya test otomatis yang lulus. Verifikasi tampilan di browser baru sebagian (Sprint 1 dan PBI-03). E2E Laravel Dusk dipasang 20 Des 2026 (TD-11): 7 test browser untuk masuk dan pendaftaran pembeli lulus di Chrome headless; fitur PBI lain belum punya test Dusk.
 
 ## Status per PBI
 | PBI | Sprint | Pemilik | Implementasi | Test | Visual | Status |
