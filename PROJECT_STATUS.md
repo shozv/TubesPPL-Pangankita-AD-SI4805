@@ -12,7 +12,7 @@ Jadwal mengikuti Jira: dua sprint. Rencana awal empat sprint ada di [docs/PRD.md
 | 1 | 1–22 November 2026 | 01, 02, 04, 05, 07, 11, 13 | Selesai secara fungsional; semua test lulus |
 | 2 | 23 November–20 Desember 2026 | 03, 06, 08, 09, 10, 12, 14, 15 | Berakhir 20 Desember 2026. Semua PBI sudah di `main` dan test lulus. Sisa: bug PBI-06 (lihat B-06) dan uji browser PBI-12 |
 
-Suite penuh terakhir (20 Des 2026, `main` `6630aac`): **363 lulus, 0 gagal** (2089 assertion). Sebelumnya 346 lulus (18 Des, branch `aqil`) dan 312 lulus (`main` setelah PR #23 PBI-12).
+Suite penuh terakhir (20 Des 2026, `main` `6630aac`): **363 lulus, 0 gagal** (2089 assertion). Jumlah test per PBI di tabel bawah dihitung ulang dari daftar PHPUnit pada 20 Des 2026 (data provider dihitung per kasus). Sebelumnya 346 lulus (18 Des, branch `aqil`) dan 312 lulus (`main` setelah PR #23 PBI-12).
 
 Capaian testing (Modul 3): **15 dari 15 PBI (100%)** sudah punya test otomatis yang lulus. Verifikasi tampilan di browser baru sebagian (Sprint 1 dan PBI-03). E2E Laravel Dusk dipasang 20 Des 2026 (TD-11): 7 test browser untuk masuk dan pendaftaran pembeli lulus di Chrome headless; fitur PBI lain belum punya test Dusk.
 
@@ -22,17 +22,17 @@ Capaian testing (Modul 3): **15 dari 15 PBI (100%)** sudah punya test otomatis y
 | 01 Batch & masa simpan | 1 | Arif | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
 | 02 FEFO | 1 | Arif | Ya (layanan; dipakai inventaris/dashboard) | Lulus | Ya (headless Chrome) | Selesai (test); kriteria checkout diubah 20 Des 2026 (pembeli memilih batch sendiri, lihat `docs/backlog/PBI-02-alokasi-fefo.md`) |
 | 13 Verifikasi merchant | 1 | Farha | Ya | Lulus | Ya (headless Chrome) | Selesai (test) |
-| 03 Notifikasi kedaluwarsa | 2 | Arif | Ya; jadwal harian aktif lagi (30 Nov), menu notifikasi pembeli | Lulus (16 test) | Ya (Chrome, 4 Des 2026: halaman notifikasi merchant dan pembeli di 1440/390 px, tanpa overflow dan error console; "Tandai semua dibaca" mengubah 4/4 notifikasi) | Selesai (test); PR #14 sudah di-merge (PANGANKITA-5) |
-| 04 Aturan diskon | 1 | Andhika | Ya | Lulus (10 test) | Belum | Belum ditutup |
-| 05 Katalog clearance | 1 | Andhika | Ya | Lulus (`ClearanceCatalogAndAutoDelistingTest` 18 test, bersama PBI-06) | Belum | Belum ditutup |
+| 03 Notifikasi kedaluwarsa | 2 | Arif | Ya; jadwal harian aktif lagi (30 Nov), menu notifikasi pembeli | Lulus (19 test) | Ya (Chrome, 4 Des 2026: halaman notifikasi merchant dan pembeli di 1440/390 px, tanpa overflow dan error console; "Tandai semua dibaca" mengubah 4/4 notifikasi) | Selesai (test); PR #14 sudah di-merge (PANGANKITA-5) |
+| 04 Aturan diskon | 1 | Andhika | Ya | Lulus (14 test) | Belum | Belum ditutup |
+| 05 Katalog clearance | 1 | Andhika | Ya | Lulus (`ClearanceCatalogAndAutoDelistingTest` 24 test, bersama PBI-06) | Belum | Belum ditutup |
 | 06 Auto-delisting | 2 | Andhika | Ya | Lulus | Belum | Belum ditutup; bug B-06 belum diperbaiki |
-| 07 Cari/filter/jarak | 1 | Aqil | Ya | Lulus (`PublicCatalogProximityTest` 8 test) | Belum | Selesai (test); validasi filter dan jarak diperbaiki di PR #36; kriteria pencarian disesuaikan dengan SKF-07 di proposal |
+| 07 Cari/filter/jarak | 1 | Aqil | Ya | Lulus (`PublicCatalogProximityTest` 11 test) | Belum | Selesai (test); validasi filter dan jarak diperbaiki di PR #36; kriteria pencarian disesuaikan dengan SKF-07 di proposal |
 | 08 Keranjang & checkout | 2 | Aqil | Ya (CartController, CheckoutController, CheckoutService, views/cart, views/checkout) | Lulus (15 test, 66 assertions) | Belum | Selesai (test) |
-| 09 Payment & webhook | 2 | Aqil | Ya (`PaymentService`, `PaymentController`, Midtrans Snap & webhook, views/payments, tombol bayar di orders) | Lulus (`PaymentWebhookTest` 11 test, `PaymentGatewayTest` 15 test) | Belum | Selesai (test), tampilan belum diverifikasi; pembayaran setelah pesanan batal dan pesan cek status diperbaiki di PR #36 |
+| 09 Payment & webhook | 2 | Aqil | Ya (`PaymentService`, `PaymentController`, Midtrans Snap & webhook, views/payments, tombol bayar di orders) | Lulus (`PaymentWebhookTest` 16 test, `PaymentGatewayTest` 16 test) | Belum | Selesai (test), tampilan belum diverifikasi; pembayaran setelah pesanan batal dan pesan cek status diperbaiki di PR #36 |
 | 10 Serah terima QR/OTP | 2 | Arvi | Ya (`HandoverService`, `HandoverController`, `OrderHandoverController`, migration kolom serah terima, view `merchant/handover` dan `orders/handover`); PR #17 masuk `main` 9 Des 2026 | Lulus (3 berkas `OrderHandover*Test`, termasuk batas percobaan validasi) | Belum | Selesai (test); kebocoran `pickup_code` di JSON diperbaiki di PR #35; pemindaian kamera belum dicoba di perangkat; migration belum dijalankan di MySQL bersama |
-| 11 Auto-cancel timeout | 1 | Arvi | Ya (CheckoutService, Command, Controller, views) | Lulus (15 test, 50 assertions) | Ya (views/orders) | Selesai (test); pembatalan oleh pembeli dibedakan (PR #35) dan cache katalog dibersihkan (PR #38) |
+| 11 Auto-cancel timeout | 1 | Arvi | Ya (CheckoutService, Command, Controller, views) | Lulus (19 test, 77 assertions) | Ya (views/orders) | Selesai (test); pembatalan oleh pembeli dibedakan (PR #35) dan cache katalog dibersihkan (PR #38) |
 | 12 Ulasan & dispute | 2 | Arvi | Ya (`ReviewService`, `DisputeService`, `ReviewDisputeEligibilityService`, `OrderReviewController`, `OrderDisputeController`, `Admin\DisputeModerationController`, migration tambahan `reviews`/`disputes`, view pembeli & admin); PR #23 (branch `Arvi`) | Lulus (7 berkas test PBI-12: 68 test, 727 assertions) | Belum | Selesai (test), tampilan belum diverifikasi; migration belum dijalankan di MySQL bersama |
-| 14 Laporan finansial | 2 | Farha | Ya (`ImpactCalculator`, `Merchant\ReportController`, view `merchant/reports`) | Lulus (19 test) | Belum | Selesai (test), tampilan belum diverifikasi |
+| 14 Laporan finansial | 2 | Farha | Ya (`ImpactCalculator`, `Merchant\ReportController`, view `merchant/reports`) | Lulus (20 test) | Belum | Selesai (test), tampilan belum diverifikasi |
 | 15 Metrik penyelamatan pangan | 2 | Farha | Ya (`ImpactCalculator`, `Merchant\ImpactController`, `Admin\EnvironmentMetricController`, `config/impact.php`) | Lulus (13 test) | Belum | Selesai (test), tampilan belum diverifikasi; faktor CO₂e menunggu konfirmasi |
 
 ## Riwayat Batch
