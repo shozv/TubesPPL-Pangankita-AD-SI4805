@@ -542,6 +542,42 @@ class ClearanceCatalogAndAutoDelistingTest extends TestCase
         $this->assertNull($batch->clearance_price);
     }
 
+    /** PBI-06: batch sold dan wasted yang lewat tanggal tidak diubah menjadi expired (B-06) */
+    public function test_delist_expired_batches_command_skips_sold_and_wasted_batches(): void
+    {
+        [,, $product] = $this->createMerchantAndProduct();
+
+        $soldBatch = Batch::create([
+            'product_id'      => $product->id,
+            'lot_number'      => 'LOT-SOLD-EXPIRED',
+            'qty_available'   => 0,
+            'cost_price'      => 4000,
+            'normal_price'    => 8000,
+            'clearance_price' => null,
+            'expiry_date'     => Carbon::yesterday('Asia/Jakarta'),
+            'status'          => Batch::STATUS_SOLD,
+        ]);
+
+        $wastedBatch = Batch::create([
+            'product_id'      => $product->id,
+            'lot_number'      => 'LOT-WASTED-EXPIRED',
+            'qty_available'   => 3,
+            'cost_price'      => 4000,
+            'normal_price'    => 8000,
+            'clearance_price' => null,
+            'expiry_date'     => Carbon::yesterday('Asia/Jakarta'),
+            'status'          => Batch::STATUS_WASTED,
+        ]);
+
+        $this->artisan('batches:delist-expired')->assertSuccessful();
+
+        $soldBatch->refresh();
+        $wastedBatch->refresh();
+
+        $this->assertSame(Batch::STATUS_SOLD, $soldBatch->status);
+        $this->assertSame(Batch::STATUS_WASTED, $wastedBatch->status);
+    }
+
     /** PBI-06: Zero-tolerance tetap berlaku jika expiry_date sudah lewat walau status belum sempat diubah ke expired */
     public function test_buyer_cannot_access_detail_or_add_to_cart_when_expiry_passed_even_if_status_still_clearance(): void
     {
