@@ -22,11 +22,12 @@ Pesanan yang sudah dibayar diselesaikan lewat kode verifikasi unik (QR Code atau
 
 ## Kriteria Penerimaan
 
-- [ ] Kode serah terima muncul di halaman pesanan pembeli setelah pembayaran terverifikasi.
-- [ ] Penjual dapat memindai QR atau memasukkan OTP dari halaman serah terima.
-- [ ] Kode yang tidak valid, sudah dipakai, atau bukan milik toko tersebut ditolak.
-- [ ] Kode kedaluwarsa tidak dapat dipakai lagi.
-- [ ] Order berubah menjadi `completed` dan waktu serah terima tercatat; data masuk ke laporan dan metrik dampak.
+- [x] Kode serah terima muncul di halaman pesanan pembeli setelah pembayaran terverifikasi.
+- [x] Penjual dapat memindai QR atau memasukkan OTP dari halaman serah terima.
+  Input OTP/kode teruji otomatis; pemindaian lewat kamera belum dicoba di perangkat.
+- [x] Kode yang tidak valid, sudah dipakai, atau bukan milik toko tersebut ditolak.
+- [x] Kode kedaluwarsa tidak dapat dipakai lagi.
+- [x] Order berubah menjadi `completed` dan waktu serah terima tercatat; data masuk ke laporan dan metrik dampak.
 
 ## Di Luar Cakupan
 
