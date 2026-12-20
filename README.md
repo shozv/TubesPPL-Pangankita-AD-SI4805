@@ -91,6 +91,8 @@ php artisan test --filter=NamaTest         # test tertentu
 ./vendor/bin/pint --test                   # cek gaya kode (tanpa mengubah)
 ```
 
+Hasil suite terakhir dan bug yang masih terbuka ada di [PROJECT_STATUS.md](PROJECT_STATUS.md).
+
 ### Test browser (Laravel Dusk)
 
 Test E2E ada di `tests/Browser` dan tidak ikut `php artisan test`. Dusk membuka Google Chrome dan menulis ke database yang dipakai `.env`, jadi jalankan hanya dengan database lokal Anda sendiri, bukan MySQL bersama.
@@ -103,8 +105,6 @@ php artisan dusk --filter=test_masuk_berhasil
 ```
 
 Bila test gagal, tangkapan layar tersimpan di `tests/Browser/screenshots/`. Langkahnya mengikuti Modul 3 praktikum (Automated Testing).
-
-Beberapa test masih gagal sebagai baseline yang sudah diketahui; daftarnya ada di [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## Struktur singkat
 
