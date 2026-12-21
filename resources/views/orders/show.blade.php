@@ -1,186 +1,139 @@
 @extends('layouts.app')
 
-@section('title', 'Rincian Pesanan ' . $order->formattedOrderNumber() . ' — PanganKita')
+@section('title', 'Rincian Pesanan ' . $order->formattedOrderNumber() . ' | PanganKita')
 @section('page-title', 'Rincian Pesanan ' . $order->formattedOrderNumber())
-@section('page-subtitle', 'Informasi status transaksi, serah terima, ulasan, dan komplain')
+@section('page-subtitle', 'Status transaksi, serah terima, ulasan, dan komplain')
 
 @section('content')
+@php
+    $rupiah = fn ($value) => 'Rp' . number_format((float) $value, 0, ',', '.');
+    [$statusClass, $statusLabel] = match (true) {
+        $order->isPendingPayment() => ['chip-peringatan', 'Menunggu pembayaran'],
+        $order->isPaid() => ['chip-brand', 'Lunas, siap diambil'],
+        $order->isCompleted() => ['chip-netral', 'Selesai'],
+        $order->isCancelled() => ['chip-kritis', 'Dibatalkan'],
+        $order->isDisputed() => ['chip-kritis', 'Dalam sengketa'],
+        default => ['chip-netral', ucfirst(str_replace('_', ' ', $order->status))],
+    };
+    $subtotal = $order->items->sum(fn ($i) => (float) $i->unit_price * (float) $i->qty);
+@endphp
+
 <div class="max-w-4xl space-y-6">
+    <a href="{{ route('orders.index') }}" class="tautan inline-flex min-h-11 items-center text-sm font-bold">Kembali ke Pesanan Saya</a>
 
-    {{-- Tombol Kembali --}}
-    <div>
-        <a
-            href="{{ route('orders.index') }}"
-            class="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 hover:underline"
-        >
-            ← Kembali ke Pesanan Saya
-        </a>
-    </div>
-
-    {{-- Banner Status Khusus PBI-11: Dibatalkan Otomatis / Menunggu Pembayaran --}}
     @if ($order->isCancelled())
-        <div class="rounded-xl border border-rose-300 bg-rose-50 p-5 shadow-sm" role="alert">
-            <div class="flex items-start gap-3">
-                <span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-rose-200 text-rose-800 font-bold">✕</span>
-                <div>
-                    <h3 class="text-base font-bold text-rose-950">Pesanan Dibatalkan</h3>
-                    <p class="mt-1 text-sm font-semibold text-rose-900">
-                        Alasan: {{ $order->cancellationReasonDisplay() }}
-                    </p>
-                    @if ($order->isCancelledByBuyer())
-                        <p class="mt-1 text-xs text-rose-800 leading-relaxed">
-                            Pesanan ini dibatalkan atas permintaan Anda sebelum pembayaran. Seluruh kuota persediaan stok yang sempat direservasi telah dikembalikan ke katalog clearance.
-                        </p>
-                    @else
-                        <p class="mt-1 text-xs text-rose-800 leading-relaxed">
-                            Sesuai mekanisme <strong>Auto-Cancel Timeout (SKF-11)</strong>, pesanan yang tidak diselesaikan dalam batas waktu pembayaran otomatis dibatalkan dan seluruh kuota persediaan stok yang sempat direservasi telah dikembalikan ke katalog clearance.
-                        </p>
-                    @endif
-                    @if ($order->payment?->status === \App\Models\Payment::STATUS_SETTLEMENT)
-                        <p class="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-950">
-                            Dana pembayaran Anda (Ref: <span class="font-mono">{{ $order->payment->gateway_ref }}</span>) diterima setelah pesanan dibatalkan dan telah tercatat untuk proses pengembalian dana (refund).
-                        </p>
-                    @endif
-                </div>
-            </div>
-        </div>
+        <section role="alert" class="rounded-xl border border-[#F43F5E] bg-[#FFE4E6] p-5 text-[#9F1239]">
+            <h2 class="text-base font-extrabold">Pesanan dibatalkan</h2>
+            <p class="mt-1 text-sm font-bold">Alasan: {{ $order->cancellationReasonDisplay() }}</p>
+            @if ($order->isCancelledByBuyer())
+                <p class="mt-1 text-xs leading-relaxed">Pesanan ini dibatalkan atas permintaan Anda sebelum pembayaran. Seluruh stok yang sempat direservasi telah dikembalikan ke katalog clearance.</p>
+            @else
+                <p class="mt-1 text-xs font-bold">Dibatalkan otomatis karena batas waktu bayar habis.</p>
+                <p class="mt-1 text-xs leading-relaxed">Pesanan yang tidak dibayar sampai batas waktu otomatis dibatalkan, dan seluruh stok yang sempat direservasi telah dikembalikan ke katalog clearance.</p>
+            @endif
+            @if ($order->payment?->status === \App\Models\Payment::STATUS_SETTLEMENT)
+                <p class="mt-3 rounded-lg border border-[#F59E0B] bg-[#FEF3C7] px-3 py-2 text-xs font-bold text-[#92400E]">
+                    Dana pembayaran Anda (Ref: <span class="font-mono">{{ $order->payment->gateway_ref }}</span>) diterima setelah pesanan dibatalkan dan sudah dicatat untuk pengembalian dana (refund).
+                </p>
+            @endif
+        </section>
     @elseif ($order->isPendingPayment())
-        @php
-            $remSeconds = $order->remainingSeconds();
-            $remMinutes = ceil($remSeconds / 60);
-        @endphp
-        <div class="rounded-xl border border-amber-300 bg-amber-50 p-5 shadow-sm" role="alert">
-            <div class="flex items-start gap-3">
-                <span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-200 text-amber-900 font-bold">⏰</span>
-                <div class="flex-1">
-                    <h3 class="text-base font-bold text-amber-950">Menunggu Pembayaran</h3>
-                    <p class="mt-1 text-sm text-amber-900">
-                        Sisa batas waktu: <strong>~{{ $remMinutes }} menit</strong> (Batas akhir: {{ $order->expires_at?->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB).
+        <section role="alert" class="rounded-xl border border-[#F59E0B] bg-[#FEF3C7] p-5">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div class="max-w-xl text-[#92400E]">
+                    <h2 class="text-base font-extrabold">Menunggu pembayaran</h2>
+                    <p class="mt-1 text-sm">
+                        Sisa waktu pembayaran: <strong class="angka font-extrabold">{{ (int) ceil($order->remainingSeconds() / 60) }} menit</strong>
+                        (batas akhir <span class="angka font-bold">{{ $order->expires_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }} WIB</span>).
                     </p>
-                    <p class="mt-1 text-xs text-amber-800">
-                        Harap selesaikan pembayaran sebelum batas waktu berakhir. Sistem akan membatalkan pesanan ini secara otomatis dan mengembalikan stok ke katalog jika waktu habis (PBI-11).
-                    </p>
+                    <p class="mt-1 text-xs">Apabila melewati batas waktu, pesanan dibatalkan otomatis oleh sistem dan stok dikembalikan ke katalog.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <a href="{{ route('payments.show', $order) }}" class="inline-flex min-h-11 items-center rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800">Bayar sekarang</a>
-                    <form method="POST" action="{{ route('orders.cancel', $order) }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan pesanan ini?')">
+                    <a href="{{ route('payments.show', $order) }}" class="tombol-utama px-5 text-sm">Bayar sekarang</a>
+                    <form method="POST" action="{{ route('orders.cancel', $order) }}"
+                          data-confirm="Batalkan pesanan ini sekarang?"
+                          data-confirm-body="Stok yang sedang direservasi akan langsung dikembalikan ke katalog clearance."
+                          data-confirm-label="Ya, batalkan" data-confirm-tone="danger">
                         @csrf
-                        <button
-                            type="submit"
-                            class="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
-                        >
-                            Batalkan Sekarang
-                        </button>
+                        <button type="submit" class="tombol-bahaya px-5 text-xs">Batalkan pesanan</button>
                     </form>
                 </div>
             </div>
-        </div>
+        </section>
     @elseif ($order->isPaid())
-        @if ($order->isOwnedBy(auth()->user()))
-            <div class="rounded-xl border border-emerald-300 bg-emerald-50 p-5 shadow-sm">
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div class="flex items-start gap-3">
-                        <span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-200 text-emerald-900 font-bold">✓</span>
-                        <div>
-                            <h3 class="text-base font-bold text-emerald-950">Pembayaran Terverifikasi (Lunas)</h3>
-                            <p class="mt-1 text-xs text-emerald-800 leading-relaxed">
-                                Pesanan siap diambil di toko mitra. Tunjukkan kode serah terima QR/OTP kepada staf penjual di toko saat pengambilan (PBI-10).
-                            </p>
-                        </div>
-                    </div>
-                    <a
-                        href="{{ route('orders.handover.show', $order) }}"
-                        class="rounded-md bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
-                    >
-                        Lihat Halaman QR/OTP
-                    </a>
+        <section class="rounded-xl border border-brand-200 bg-brand-50 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="max-w-xl">
+                    <h2 class="text-base font-extrabold text-brand-900">Pembayaran lunas, pesanan siap diambil</h2>
+                    @if ($order->isOwnedBy(auth()->user()))
+                        <p class="mt-1 text-sm text-brand-900">Tunjukkan kode QR atau OTP 6 digit kepada staf di <strong>{{ $order->merchant?->store_name ?? 'toko mitra' }}</strong> saat pengambilan barang.</p>
+                    @else
+                        <p class="mt-1 text-sm text-brand-900">Kode serah terima QR/OTP hanya ditampilkan kepada pembeli dan diverifikasi saat pengambilan.</p>
+                    @endif
                 </div>
+                @if ($order->isOwnedBy(auth()->user()))
+                    <a href="{{ route('orders.handover.show', $order) }}" class="tombol-utama px-6 text-sm">Buka kode QR / OTP</a>
+                @endif
             </div>
+        </section>
 
+        @if ($order->isOwnedBy(auth()->user()))
             @include('orders.partials._handover-code-card', ['order' => $order])
-        @else
-            <div class="rounded-xl border border-emerald-300 bg-emerald-50 p-5 shadow-sm">
-                <div class="flex items-start gap-3">
-                    <span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-200 text-emerald-900 font-bold">✓</span>
-                    <div>
-                        <h3 class="text-base font-bold text-emerald-950">Pembayaran Terverifikasi (Lunas)</h3>
-                        <p class="mt-1 text-xs text-emerald-800 leading-relaxed">
-                            Pesanan siap diambil di toko mitra. Kode serah terima QR/OTP hanya ditampilkan kepada pembeli dan diverifikasi saat pengambilan (PBI-10).
-                        </p>
-                    </div>
-                </div>
-            </div>
         @endif
     @elseif ($order->isCompleted())
         @include('orders.partials._handover-code-card', ['order' => $order])
     @endif
 
-    {{-- Kartu Detail Pesanan --}}
-    <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+    <section aria-labelledby="judul-detail-transaksi" class="space-y-6 rounded-xl border border-[#D5DFDF] bg-white p-6">
+        <h2 id="judul-detail-transaksi" class="sr-only">Informasi transaksi</h2>
+        <div class="grid gap-4 border-b border-[#D5DFDF] pb-5 sm:grid-cols-3">
             <div>
-                <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">Nomor Transaksi</p>
-                <p class="font-mono text-lg font-bold text-slate-900">{{ $order->formattedOrderNumber() }}</p>
+                <p class="text-xs font-bold uppercase tracking-wider text-redup">Nomor transaksi</p>
+                <p class="mt-1 font-mono text-base font-extrabold text-tinta">{{ $order->formattedOrderNumber() }}</p>
             </div>
             <div>
-                <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">Waktu Pemesanan</p>
-                <p class="text-sm font-medium text-slate-800">
-                    {{ $order->created_at?->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i:s') }} WIB
-                </p>
+                <p class="text-xs font-bold uppercase tracking-wider text-redup">Waktu pemesanan</p>
+                <p class="angka mt-1 text-sm font-bold text-tinta">{{ $order->created_at?->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') }} WIB</p>
             </div>
             <div>
-                <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">Status</p>
-                <p class="text-sm font-bold {{ $order->isCancelled() || $order->isDisputed() ? 'text-rose-700' : ($order->isPaid() || $order->isCompleted() ? 'text-emerald-700' : 'text-amber-700') }}">
-                    {{ ucfirst(str_replace('_', ' ', $order->status)) }}
-                </p>
+                <p class="text-xs font-bold uppercase tracking-wider text-redup">Status transaksi</p>
+                <p class="mt-1"><span class="chip {{ $statusClass }}">{{ $statusLabel }}</span></p>
             </div>
         </div>
 
-        {{-- Info Merchant Toko --}}
-        <div class="rounded-lg bg-slate-50 p-4">
-            <h4 class="text-xs font-semibold uppercase tracking-wide text-slate-600">Mitra Penjual</h4>
-            <p class="mt-1 text-base font-bold text-slate-900">{{ $order->merchant?->store_name }}</p>
-            <p class="text-xs text-slate-600">{{ $order->merchant?->address }}, {{ $order->merchant?->district }}, {{ $order->merchant?->city }}</p>
-            <p class="mt-2 text-xs text-slate-500">Metode: <strong>{{ ucfirst($order->pickup_method) }} (Ambil Mandiri di Toko)</strong></p>
+        <div class="rounded-xl border border-[#D5DFDF] bg-[#F7FAFA] p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-redup">Lokasi pengambilan</h3>
+            <p class="mt-1 text-base font-extrabold text-tinta">{{ $order->merchant?->store_name }}</p>
+            <p class="text-sm text-redup">{{ collect([$order->merchant?->address, $order->merchant?->district, $order->merchant?->city])->filter()->implode(', ') }}</p>
+            <p class="mt-2 text-xs text-redup">Metode pengambilan: <strong class="font-extrabold text-tinta">Ambil mandiri di toko</strong></p>
         </div>
 
-        {{-- Tabel Rincian Item --}}
         <div>
-            <h4 class="text-xs font-semibold uppercase tracking-wide text-slate-600 mb-3">Produk Yang Dipesan</h4>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+            <h3 class="mb-3 text-sm font-extrabold text-tinta">Produk yang dipesan</h3>
+            <div class="overflow-x-auto rounded-xl border border-[#D5DFDF]">
+                <table class="w-full min-w-[540px] text-left text-sm">
+                    <thead class="border-b border-[#D5DFDF] bg-[#F7FAFA] text-xs uppercase tracking-wider text-redup">
                         <tr>
-                            <th class="py-2.5">Produk</th>
-                            <th class="py-2.5">Nomor Lot</th>
-                            <th class="py-2.5">Kedaluwarsa</th>
-                            <th class="py-2.5 text-right">Harga Satuan</th>
-                            <th class="py-2.5 text-center">Qty</th>
-                            <th class="py-2.5 text-right">Subtotal</th>
+                            <th scope="col" class="px-4 py-3 font-extrabold">Produk</th>
+                            <th scope="col" class="px-4 py-3 font-extrabold">Nomor batch</th>
+                            <th scope="col" class="px-4 py-3 font-extrabold">Kedaluwarsa</th>
+                            <th scope="col" class="px-4 py-3 text-right font-extrabold">Harga satuan</th>
+                            <th scope="col" class="px-4 py-3 text-center font-extrabold">Jumlah</th>
+                            <th scope="col" class="px-4 py-3 text-right font-extrabold">Subtotal</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-[#D5DFDF]">
                         @foreach ($order->items as $item)
                             <tr>
-                                <td class="py-3 font-medium text-slate-900">
-                                    {{ $item->batch?->product?->name ?? 'Produk' }}
-                                    <span class="block text-xs text-slate-500">{{ $item->batch?->product?->category?->name ?? '' }}</span>
+                                <td class="px-4 py-3">
+                                    <p class="font-extrabold text-tinta">{{ $item->batch?->product?->name ?? 'Produk' }}</p>
+                                    <p class="text-xs text-redup">{{ collect([$item->batch?->product?->category?->name, $item->batch?->product?->unit])->filter()->implode(' · ') }}</p>
                                 </td>
-                                <td class="py-3 font-mono text-xs text-slate-600">
-                                    {{ $item->batch?->lot_number ?? '-' }}
-                                </td>
-                                <td class="py-3 text-xs text-slate-600">
-                                    {{ $item->batch?->expiry_date?->translatedFormat('d M Y') ?? '-' }}
-                                </td>
-                                <td class="py-3 text-right tabular-nums text-slate-700">
-                                    Rp{{ number_format($item->unit_price, 0, ',', '.') }}
-                                </td>
-                                <td class="py-3 text-center tabular-nums text-slate-800 font-semibold">
-                                    {{ rtrim(rtrim((string) $item->qty, '0'), '.') }}
-                                </td>
-                                <td class="py-3 text-right tabular-nums font-semibold text-slate-900">
-                                    Rp{{ number_format((float) $item->unit_price * (float) $item->qty, 0, ',', '.') }}
-                                </td>
+                                <td class="px-4 py-3 font-mono text-xs text-tinta">{{ $item->batch?->lot_number ?? '-' }}</td>
+                                <td class="angka px-4 py-3 text-xs font-bold text-tinta">{{ $item->batch?->expiry_date?->translatedFormat('d M Y') ?? '-' }}</td>
+                                <td class="angka px-4 py-3 text-right text-tinta">{{ $rupiah($item->unit_price) }}</td>
+                                <td class="angka px-4 py-3 text-center font-extrabold text-tinta">{{ rtrim(rtrim((string) $item->qty, '0'), '.') }}</td>
+                                <td class="angka px-4 py-3 text-right font-extrabold text-tinta">{{ $rupiah((float) $item->unit_price * (float) $item->qty) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -188,39 +141,36 @@
             </div>
         </div>
 
-        {{-- Rincian Biaya & Total --}}
-        <div class="border-t border-slate-100 pt-4 space-y-2 text-sm">
-            <div class="flex justify-between text-slate-600">
-                <span>Subtotal Barang</span>
-                <span class="tabular-nums">Rp{{ number_format($order->items->sum(fn ($i) => (float) $i->unit_price * (float) $i->qty), 0, ',', '.') }}</span>
+        <dl class="space-y-2 border-t border-[#D5DFDF] pt-4 text-sm">
+            <div class="flex justify-between text-redup">
+                <dt>Subtotal produk</dt>
+                <dd class="angka font-bold text-tinta">{{ $rupiah($subtotal) }}</dd>
             </div>
             @if ((float) $order->shipping_fee > 0)
-                <div class="flex justify-between text-slate-600">
-                    <span>Biaya Pengiriman</span>
-                    <span class="tabular-nums">Rp{{ number_format($order->shipping_fee, 0, ',', '.') }}</span>
+                <div class="flex justify-between text-redup">
+                    <dt>Biaya pengiriman</dt>
+                    <dd class="angka font-bold text-tinta">{{ $rupiah($order->shipping_fee) }}</dd>
                 </div>
             @endif
             @if ((float) $order->service_fee > 0)
-                <div class="flex justify-between text-slate-600">
-                    <span>Biaya Layanan</span>
-                    <span class="tabular-nums">Rp{{ number_format($order->service_fee, 0, ',', '.') }}</span>
+                <div class="flex justify-between text-redup">
+                    <dt>Biaya layanan</dt>
+                    <dd class="angka font-bold text-tinta">{{ $rupiah($order->service_fee) }}</dd>
                 </div>
             @endif
-            <div class="flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-slate-900">
-                <span>Total Pembayaran</span>
-                <span class="text-emerald-800 tabular-nums">Rp{{ number_format($order->totalAmount(), 0, ',', '.') }}</span>
+            <div class="flex justify-between border-t border-[#D5DFDF] pt-3 text-base font-extrabold text-tinta">
+                <dt>Total pembayaran</dt>
+                <dd class="angka text-xl font-black text-brand-800">{{ $rupiah($order->totalAmount()) }}</dd>
             </div>
-        </div>
+        </dl>
 
         @if ($order->note)
-            <div class="border-t border-slate-100 pt-3 text-xs text-slate-600">
-                <span class="font-semibold text-slate-700">Catatan Pesanan:</span> {{ $order->note }}
-            </div>
+            <p class="border-t border-[#D5DFDF] pt-3 text-xs text-redup">
+                <strong class="font-extrabold text-tinta">Catatan pembeli:</strong> {{ $order->note }}
+            </p>
         @endif
-    </div>
+    </section>
 
-    {{-- Bagian Ulasan & Pengajuan Dispute Pembeli (PBI-12) --}}
     @include('orders.partials._review-and-dispute-section', ['order' => $order])
-
 </div>
 @endsection

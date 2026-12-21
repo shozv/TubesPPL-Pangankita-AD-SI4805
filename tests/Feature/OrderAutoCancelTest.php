@@ -382,7 +382,7 @@ class OrderAutoCancelTest extends TestCase
             ->assertOk()
             ->assertSee(Order::REASON_BUYER_CANCELLED)
             ->assertSee('dibatalkan atas permintaan Anda sebelum pembayaran')
-            ->assertDontSee('Auto-Cancel Timeout (SKF-11)')
+            ->assertDontSee('Dibatalkan otomatis karena batas waktu bayar habis')
             ->assertDontSee('otomatis dibatalkan');
     }
 
@@ -397,7 +397,7 @@ class OrderAutoCancelTest extends TestCase
             ->get(route('orders.show', $order))
             ->assertOk()
             ->assertSee(Order::REASON_AUTO_CANCEL_TIMEOUT)
-            ->assertSee('Auto-Cancel Timeout (SKF-11)')
+            ->assertSee('Dibatalkan otomatis karena batas waktu bayar habis')
             ->assertSee('otomatis dibatalkan');
     }
 
