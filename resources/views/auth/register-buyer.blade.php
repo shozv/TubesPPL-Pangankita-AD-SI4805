@@ -1,87 +1,104 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="antialiased">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Daftar Pembeli | PanganKita</title>
     @include('partials.head-assets')
 </head>
-<body class="bg-slate-50 text-slate-800">
+@php
+    $invalid = fn (string $field) => $errors->has($field) ? 'aria-invalid=true aria-describedby=' . $field . '-error' : '';
+    $labelClass = 'block text-base text-redup';
+    $inputClass = 'kolom mt-1 h-12 w-full px-4 text-base caret-brand-800';
+    $errorClass = 'mt-1 empty:mt-0 text-sm text-rose-700';
+@endphp
+<body class="min-h-[100dvh] bg-white font-sans text-tinta md:grid md:grid-cols-[minmax(0,42fr)_minmax(0,58fr)]">
     <a href="#main" class="skip-link">Lewati ke konten utama</a>
-    @php
-        $input = fn (string $field) => 'mt-1.5 w-full rounded-md border px-3.5 py-2.5 text-base focus:border-emerald-700 sm:text-sm '
-            . ($errors->has($field) ? 'border-rose-500' : 'border-slate-300');
-        $invalid = fn (string $field) => $errors->has($field) ? 'aria-invalid=true aria-describedby=' . $field . '-error' : '';
-        $label = 'text-sm font-medium text-slate-800';
-    @endphp
 
-    <header class="border-b border-slate-200 bg-white">
-        <div class="mx-auto flex max-w-xl items-center justify-between gap-4 px-4 py-4">
-            <a href="{{ route('login') }}" class="flex items-center gap-2">
-                <span aria-hidden="true" class="flex size-9 items-center justify-center rounded-lg bg-emerald-700 text-sm font-bold text-white">PK</span>
-                <span class="font-semibold text-slate-900">PanganKita</span>
+    <div class="panel-gelap flex flex-col justify-between bg-brand-800 px-6 py-6 text-white md:sticky md:top-0 md:h-[100dvh] md:p-8 lg:p-10">
+        <header>
+            <a href="{{ route('login') }}" class="flex min-h-11 w-fit items-center gap-2.5 rounded hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white active:translate-y-px">
+                <span aria-hidden="true" class="flex size-10 items-center justify-center rounded-lg bg-white text-base font-black text-brand-800">PK</span>
+                <span class="text-xl font-extrabold">PanganKita</span>
             </a>
-            <p class="text-sm text-slate-600">
-                <span class="hidden sm:inline">Sudah punya akun?</span>
-                <a href="{{ route('login') }}" class="tap-target ml-1 inline-flex items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:border-emerald-700 hover:text-emerald-800">Masuk</a>
+        </header>
+
+        <div class="my-6 md:my-10">
+            <p class="text-3xl font-black leading-[1.2] md:text-[40px]" style="text-wrap: balance;">
+                Belanja pangan layak dengan harga hemat.
+            </p>
+            <p class="mt-3 hidden text-base leading-[1.55] text-brand-300 md:block" style="text-wrap: pretty;">
+                Pesan produk mendekati tanggal kedaluwarsa dari toko terverifikasi, lalu ambil langsung di toko dengan kode QR atau OTP.
             </p>
         </div>
-    </header>
 
-    <main id="main" tabindex="-1" class="mx-auto max-w-xl px-4 py-10">
-        <h1 class="title-display text-3xl sm:text-4xl">Daftar sebagai pembeli</h1>
-        <p class="mt-2 text-base text-slate-600">Akun langsung aktif. Setelah daftar, Anda bisa berbelanja produk clearance dari toko terverifikasi.</p>
+        <footer class="hidden text-sm text-brand-300 md:block">&copy; {{ now()->year }} PanganKita</footer>
+    </div>
 
-        @if ($errors->any())
-            <div class="mt-6 border-l-4 border-rose-600 bg-white px-4 py-3 text-sm text-rose-800" role="alert">
-                Ada {{ $errors->count() }} isian yang perlu diperbaiki. Periksa kolom bertanda merah di bawah.
+    <main id="main" tabindex="-1" class="flex flex-col justify-center px-6 py-8 sm:px-10 md:py-12">
+        <div class="mx-auto w-full max-w-[440px]">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <a href="{{ route('login') }}" class="tautan inline-flex min-h-11 items-center rounded text-sm font-bold">Kembali ke halaman masuk</a>
+                <span class="text-sm text-redup">Akun langsung aktif</span>
             </div>
-        @endif
 
-        <form method="POST" action="{{ route('buyer.register') }}" class="mt-6 space-y-6">
-            @csrf
+            <h1 class="mt-2 text-[27px] font-extrabold leading-[1.22] text-tinta">Daftar sebagai pembeli</h1>
+            <p class="mt-1 text-base text-redup">Setelah daftar, Anda bisa berbelanja produk clearance dari toko terverifikasi.</p>
 
-            <section class="rounded-xl border border-slate-200 bg-white p-6">
-                <h2 class="text-base font-semibold text-slate-900">Data akun</h2>
-                <div class="mt-4 grid gap-4">
+            @if ($errors->any())
+                <div class="mt-5 rounded-lg border border-rose-500 bg-rose-100 px-4 py-3 text-sm font-bold text-rose-800" role="alert">
+                    Ada {{ $errors->count() }} isian yang perlu diperbaiki. Periksa kolom yang diberi pesan di bawah.
+                </div>
+            @endif
+
+            <form method="POST" action="{{ route('buyer.register') }}" class="mt-6 space-y-4">
+                @csrf
+
+                <div>
+                    <label for="name" class="{{ $labelClass }}">Nama lengkap</label>
+                    <input id="name" name="name" type="text" value="{{ old('name') }}" required maxlength="100" autocomplete="name" {!! $invalid('name') !!} class="{{ $inputClass }}">
+                    <p id="name-error" class="{{ $errorClass }}" aria-live="polite">@error('name'){{ $message }}@enderror</p>
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
                     <div>
-                        <label class="{{ $label }}" for="name">Nama lengkap</label>
-                        <input id="name" name="name" type="text" value="{{ old('name') }}" required maxlength="100" autocomplete="name" {!! $invalid('name') !!} class="{{ $input('name') }}">
-                        @error('name') <p id="name-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
+                        <label for="email" class="{{ $labelClass }}">Email</label>
+                        <input id="email" name="email" type="email" value="{{ old('email') }}" required maxlength="255" autocomplete="email" placeholder="nama@contoh.com" {!! $invalid('email') !!} class="{{ $inputClass }}">
+                        <p id="email-error" class="{{ $errorClass }}" aria-live="polite">@error('email'){{ $message }}@enderror</p>
                     </div>
                     <div>
-                        <label class="{{ $label }}" for="email">Email</label>
-                        <input id="email" name="email" type="email" value="{{ old('email') }}" required maxlength="255" autocomplete="email" placeholder="nama@contoh.com" {!! $invalid('email') !!} class="{{ $input('email') }}">
-                        @error('email') <p id="email-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
-                    </div>
-                    <div>
-                        <label class="{{ $label }}" for="phone">Nomor WhatsApp</label>
-                        <input id="phone" name="phone" type="tel" value="{{ old('phone') }}" required maxlength="20" autocomplete="tel" inputmode="tel" placeholder="08xxxxxxxxxx" {!! $invalid('phone') !!} class="{{ $input('phone') }}">
-                        @error('phone') <p id="phone-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
-                    </div>
-                    <div>
-                        <label class="{{ $label }}" for="password">Kata sandi</label>
-                        <div class="relative">
-                            <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Minimal 8 karakter" {!! $invalid('password') !!} class="{{ $input('password') }} pr-28">
-                            <button type="button" data-password-toggle="#password" aria-controls="password" class="absolute bottom-0 right-0 top-1.5 px-3.5 text-sm font-medium text-slate-600 hover:text-slate-900">Tampilkan</button>
-                        </div>
-                        @error('password') <p id="password-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
-                    </div>
-                    <div>
-                        <label class="{{ $label }}" for="password_confirmation">Ulangi kata sandi</label>
-                        <input id="password_confirmation" name="password_confirmation" type="password" required minlength="8" autocomplete="new-password" placeholder="Ketik ulang kata sandi" class="{{ $input('password_confirmation') }}">
+                        <label for="phone" class="{{ $labelClass }}">Nomor WhatsApp</label>
+                        <input id="phone" name="phone" type="tel" value="{{ old('phone') }}" required maxlength="20" autocomplete="tel" inputmode="tel" placeholder="08xxxxxxxxxx" {!! $invalid('phone') !!} class="{{ $inputClass }}">
+                        <p id="phone-error" class="{{ $errorClass }}" aria-live="polite">@error('phone'){{ $message }}@enderror</p>
                     </div>
                 </div>
-            </section>
 
-            <div class="flex flex-wrap items-center gap-3">
-                <button type="submit" class="rounded-md bg-emerald-700 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800">Daftar dan masuk</button>
-                <a href="{{ route('login') }}" class="tap-target rounded-md border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</a>
-            </div>
-            <p class="text-sm text-slate-600">
-                Ingin berjualan? <a href="{{ route('merchant.register') }}" class="font-medium text-emerald-700 hover:underline">Daftar sebagai merchant</a>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="password" class="{{ $labelClass }}">Kata sandi (min. 8)</label>
+                        <div class="relative">
+                            <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password" {!! $invalid('password') !!} class="kolom mt-1 h-12 w-full pl-4 pr-28 text-base caret-brand-800">
+                            <button type="button" data-password-toggle="#password" aria-controls="password" class="absolute bottom-0 right-0 h-12 min-w-11 rounded-r px-3.5 text-sm font-bold text-redup hover:text-tinta hover:underline">Tampilkan</button>
+                        </div>
+                        <p id="password-error" class="{{ $errorClass }}" aria-live="polite">@error('password'){{ $message }}@enderror</p>
+                    </div>
+                    <div>
+                        <label for="password_confirmation" class="{{ $labelClass }}">Ulangi kata sandi</label>
+                        <input id="password_confirmation" name="password_confirmation" type="password" required minlength="8" autocomplete="new-password" {!! $invalid('password_confirmation') !!} class="{{ $inputClass }}">
+                        <p id="password_confirmation-error" class="{{ $errorClass }}" aria-live="polite">@error('password_confirmation'){{ $message }}@enderror</p>
+                    </div>
+                </div>
+
+                <div class="space-y-3 pt-2">
+                    <button type="submit" class="tombol-utama h-11 w-full">Daftar dan masuk</button>
+                </div>
+            </form>
+
+            <p class="mt-4 text-sm text-redup">
+                Ingin menjual stok pangan toko?
+                <a href="{{ route('merchant.register') }}" class="tautan inline-flex min-h-11 items-center rounded font-bold">Daftar sebagai merchant</a>
             </p>
-        </form>
+        </div>
     </main>
 </body>
 </html>
