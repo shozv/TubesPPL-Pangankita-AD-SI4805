@@ -198,9 +198,8 @@ class OrderHandoverViewTest extends TestCase
             ->get(route('merchant.handover.index'))
             ->assertOk()
             ->assertSee('Riwayat Serah Terima Selesai')
-            ->assertSee($order->formattedOrderNumber())
-            ->assertSee($this->merchantUser->name)
-            ->assertSee('Completed');
+            ->assertSeeInOrder([$order->formattedOrderNumber(), $this->merchantUser->name, 'Selesai'])
+            ->assertDontSee('Completed');
 
         // Halaman pembeli menampilkan status serah terima selesai dan waktu serah terima
         $this->actingAs($this->buyer)
