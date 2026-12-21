@@ -5,7 +5,7 @@
 @section('page-subtitle', $batches->count() . ' batch tercatat · diurutkan dari kedaluwarsa terdekat')
 
 @push('header-actions')
-    <a href="{{ route('merchant.inventory.create') }}" class="rounded-md bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800">Tambah batch</a>
+    <a href="{{ route('merchant.inventory.create') }}" class="tombol-utama px-5 text-sm">+ Tambah batch</a>
 @endpush
 
 @section('content')
@@ -18,46 +18,51 @@
         $capitalValue = $activeBatches->sum(fn ($b) => (float) $b->qty_available * (float) $b->cost_price);
         $categories = $batches->map(fn ($b) => $b->product->category?->name)->filter()->unique()->sort()->values();
         $levelLabel = ['normal' => 'Normal', 'warning' => 'Warning', 'critical' => 'Critical', 'expired' => 'Expired'];
+        $levelFilter = [
+            'normal' => 'Normal (lebih dari H-7)',
+            'warning' => 'Warning (H-4 sampai H-7)',
+            'critical' => 'Critical (H-3 atau kurang)',
+            'expired' => 'Expired',
+        ];
         $levelChip = [
-            'normal' => 'bg-slate-100 text-slate-700',
-            'warning' => 'bg-amber-100 text-amber-800',
-            'critical' => 'bg-rose-100 text-rose-700',
-            'expired' => 'bg-slate-800 text-white',
+            'normal' => 'chip-netral',
+            'warning' => 'chip-peringatan',
+            'critical' => 'chip-kritis',
+            'expired' => 'chip-gelap',
         ];
     @endphp
 
-    <h2 class="sr-only">Ringkasan inventaris</h2>
-    <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <article class="rounded-xl border border-slate-200 bg-white p-4">
-            <p class="text-xs uppercase tracking-wide text-slate-600">Batch aktif</p>
-            <p class="mt-1 text-xl font-bold tabular-nums text-slate-900">{{ $activeBatches->count() }}</p>
+    <section aria-labelledby="judul-ringkasan-inv" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <h2 id="judul-ringkasan-inv" class="sr-only">Ringkasan inventaris</h2>
+        <article class="rounded-xl border border-[#D5DFDF] bg-white p-4">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-redup">Batch aktif</p>
+            <p class="angka mt-1 text-2xl font-black text-tinta">{{ $activeBatches->count() }}</p>
         </article>
-        <article class="rounded-xl border border-slate-200 bg-white p-4">
-            <p class="text-xs uppercase tracking-wide text-slate-600">Total unit</p>
-            <p class="mt-1 text-xl font-bold tabular-nums text-slate-900">{{ number_format($totalUnits, 0, ',', '.') }}</p>
+        <article class="rounded-xl border border-[#D5DFDF] bg-white p-4">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-redup">Total unit tersedia</p>
+            <p class="angka mt-1 text-2xl font-black text-tinta">{{ number_format($totalUnits, 0, ',', '.') }}</p>
         </article>
-        <article class="rounded-xl border border-slate-200 bg-white p-4">
-            <p class="text-xs uppercase tracking-wide text-emerald-800">Nilai modal (harga pokok)</p>
-            <p class="mt-1 text-xl font-bold tabular-nums text-emerald-800">Rp{{ number_format($capitalValue, 0, ',', '.') }}</p>
+        <article class="rounded-xl border border-[#D5DFDF] bg-white p-4">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-brand-800">Nilai modal (harga pokok)</p>
+            <p class="angka mt-1 text-2xl font-black text-brand-800">Rp{{ number_format($capitalValue, 0, ',', '.') }}</p>
         </article>
-        <article class="rounded-xl border border-slate-200 bg-white p-4">
-            <p class="text-xs uppercase tracking-wide text-rose-700">Kritis / kedaluwarsa</p>
-            <p class="mt-1 text-xl font-bold tabular-nums text-rose-700">{{ $criticalCount }} / {{ $expiredCount }}</p>
+        <article class="rounded-xl border border-[#D5DFDF] bg-white p-4">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-[#9F1239]">Kritis / kedaluwarsa</p>
+            <p class="angka mt-1 text-2xl font-black text-[#BE123C]">{{ $criticalCount }} / {{ $expiredCount }}</p>
         </article>
     </section>
 
-    <section class="mt-6 rounded-xl border border-slate-200 bg-white" data-filter-scope="#batch-table" aria-labelledby="judul-daftar-batch">
-        <h2 id="judul-daftar-batch" class="sr-only">Daftar batch</h2>
-        <div class="flex flex-wrap items-end gap-3 border-b border-slate-200 p-4">
-            <div class="min-w-56 flex-1">
-                <label class="text-xs font-medium text-slate-600" for="cari-batch">Cari produk atau nomor batch</label>
-                <input id="cari-batch" type="search" data-filter-key="text" placeholder="mis. roti, BKY-20261119"
-                       class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-700">
+    <section aria-labelledby="judul-tabel-batch" data-filter-scope="#batch-table" class="mt-6 rounded-xl border border-[#D5DFDF] bg-white">
+        <h2 id="judul-tabel-batch" class="sr-only">Daftar seluruh batch</h2>
+        <div class="flex flex-wrap items-end gap-3 border-b border-[#D5DFDF] p-4">
+            <div class="min-w-[220px] flex-1">
+                <label for="cari-batch" class="block text-xs font-bold text-redup">Cari produk atau nomor batch</label>
+                <input id="cari-batch" type="search" data-filter-key="text" placeholder="Contoh: roti, BKY-20261119" class="kolom mt-1 h-11 w-full px-3.5 text-sm">
             </div>
             @if ($categories->isNotEmpty())
                 <div>
-                    <label class="text-xs font-medium text-slate-600" for="filter-kategori">Kategori</label>
-                    <select id="filter-kategori" data-filter-key="category" class="mt-1 block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <label for="filter-kategori" class="block text-xs font-bold text-redup">Kategori</label>
+                    <select id="filter-kategori" data-filter-key="category" class="kolom mt-1 h-11 px-3 text-sm font-bold">
                         <option value="">Semua kategori</option>
                         @foreach ($categories as $category)
                             <option value="{{ mb_strtolower($category) }}">{{ $category }}</option>
@@ -66,50 +71,51 @@
                 </div>
             @endif
             <div>
-                <label class="text-xs font-medium text-slate-600" for="filter-status">Status</label>
-                <select id="filter-status" data-filter-key="level" class="mt-1 block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
-                    <option value="">Semua status</option>
-                    @foreach ($levelLabel as $value => $label)
+                <label for="filter-status" class="block text-xs font-bold text-redup">Tingkat masa simpan</label>
+                <select id="filter-status" data-filter-key="level" class="kolom mt-1 h-11 px-3 text-sm font-bold">
+                    <option value="">Semua tingkat</option>
+                    @foreach ($levelFilter as $value => $label)
                         <option value="{{ $value }}">{{ $label }}</option>
                     @endforeach
                 </select>
             </div>
-            <button type="button" data-filter-reset class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Reset filter</button>
+            <button type="button" data-filter-reset class="tombol-netral px-5 text-sm">Atur ulang</button>
         </div>
 
         <div class="table-scroll">
-            <table id="batch-table" class="w-full min-w-batch text-left text-sm">
-                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+            <table id="batch-table" class="w-full min-w-[960px] text-left text-sm">
+                <thead class="border-b border-[#D5DFDF] bg-[#F7FAFA] text-xs uppercase tracking-wider text-redup">
                     <tr>
-                        <th scope="col" class="px-4 py-3 font-medium">Produk</th>
-                        <th scope="col" class="px-4 py-3 font-medium">No. batch</th>
-                        <th scope="col" class="px-4 py-3 text-right font-medium">Qty</th>
-                        <th scope="col" class="px-4 py-3 text-right font-medium">Harga pokok</th>
-                        <th scope="col" class="px-4 py-3 text-right font-medium">Harga normal</th>
-                        <th scope="col" class="px-4 py-3 text-right font-medium">Clearance</th>
-                        <th scope="col" class="px-4 py-3 font-medium">Expired</th>
-                        <th scope="col" class="px-4 py-3 font-medium">Sisa</th>
-                        <th scope="col" class="px-4 py-3 font-medium">Status</th>
-                        <th scope="col" class="px-4 py-3 font-medium"><span class="sr-only">Aksi</span></th>
+                        <th scope="col" class="px-4 py-3 font-extrabold">Produk</th>
+                        <th scope="col" class="px-4 py-3 font-extrabold">No. batch</th>
+                        <th scope="col" class="px-4 py-3 text-right font-extrabold">Jumlah</th>
+                        <th scope="col" class="px-4 py-3 text-right font-extrabold">Harga pokok</th>
+                        <th scope="col" class="px-4 py-3 text-right font-extrabold">Harga normal</th>
+                        <th scope="col" class="px-4 py-3 text-right font-extrabold">Harga clearance</th>
+                        <th scope="col" class="px-4 py-3 font-extrabold">Kedaluwarsa</th>
+                        <th scope="col" class="px-4 py-3 font-extrabold">Sisa</th>
+                        <th scope="col" class="px-4 py-3 font-extrabold">Status</th>
+                        <th scope="col" class="px-4 py-3 text-right font-extrabold">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200">
+                <tbody class="divide-y divide-[#D5DFDF]">
                     @forelse ($batches as $batch)
                         @php
                             $level = $batch->shelfLifeLevel();
                             $days = $batch->daysLeft();
                             $closed = $isClosed($batch);
-                            $rowClass = $closed ? 'text-slate-500' : match ($level) {
-                                'critical' => 'row-critical',
-                                'warning' => 'row-warning',
-                                'expired' => 'bg-slate-50',
+                            $rowClass = $closed ? 'text-redup' : match ($level) {
+                                'critical' => 'baris-kritis',
+                                'warning' => 'baris-peringatan',
+                                'expired' => 'baris-kritis bg-[#F7FAFA]',
                                 default => '',
                             };
-                            $chipClass = match (true) {
-                                $days < 0 => 'bg-rose-100 text-rose-700',
-                                $days <= 1 => 'bg-rose-600 text-white',
-                                $days <= 3 => 'bg-amber-700 text-white',
-                                default => 'bg-slate-100 text-slate-700',
+                            $daysChip = match (true) {
+                                $days < 0 => 'chip-gelap',
+                                $days <= 1 => 'chip-kritis-padat',
+                                $days <= 3 => 'chip-peringatan-padat',
+                                $days <= 7 => 'chip-peringatan',
+                                default => 'chip-netral',
                             };
                             $categoryName = $batch->product->category?->name;
                         @endphp
@@ -117,60 +123,60 @@
                             data-filter-text="{{ mb_strtolower($batch->product->name . ' ' . $batch->lot_number . ' ' . $batch->manufacturer_lot . ' ' . ($categoryName ?? '')) }}"
                             data-category="{{ mb_strtolower($categoryName ?? '') }}"
                             data-level="{{ $level }}">
-                            <td class="px-4 py-3">
-                                <p class="whitespace-nowrap font-medium text-slate-900">{{ $batch->product->name }}</p>
-                                <p class="text-xs text-slate-600">{{ $categoryName ?? 'Tanpa kategori' }} · {{ $batch->product->unit }}</p>
+                            <td class="px-4 py-3.5">
+                                <p class="whitespace-nowrap font-extrabold text-tinta">{{ $batch->product->name }}</p>
+                                <p class="text-xs text-redup">{{ $categoryName ?? 'Tanpa kategori' }} · {{ $batch->product->unit }}</p>
                             </td>
-                            <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">
+                            <td class="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-tinta">
                                 {{ $batch->lot_number }}
                                 @if ($batch->manufacturer_lot)
-                                    <span class="block font-sans text-slate-600">LOT produsen {{ $batch->manufacturer_lot }}</span>
+                                    <span class="block font-sans text-redup">LOT produsen {{ $batch->manufacturer_lot }}</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-right tabular-nums text-slate-700">{{ rtrim(rtrim($batch->qty_available, '0'), '.') }}</td>
-                            <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700">Rp{{ number_format((float) $batch->cost_price, 0, ',', '.') }}</td>
-                            <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700">Rp{{ number_format((float) $batch->normal_price, 0, ',', '.') }}</td>
-                            <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums">
+                            <td class="angka px-4 py-3.5 text-right font-bold text-tinta">{{ rtrim(rtrim($batch->qty_available, '0'), '.') }}</td>
+                            <td class="angka whitespace-nowrap px-4 py-3.5 text-right text-redup">Rp{{ number_format((float) $batch->cost_price, 0, ',', '.') }}</td>
+                            <td class="angka whitespace-nowrap px-4 py-3.5 text-right text-redup">Rp{{ number_format((float) $batch->normal_price, 0, ',', '.') }}</td>
+                            <td class="whitespace-nowrap px-4 py-3.5 text-right">
                                 @if ($batch->clearance_price)
-                                    <span class="font-semibold text-emerald-800">Rp{{ number_format((float) $batch->clearance_price, 0, ',', '.') }}</span>
+                                    <span class="angka font-extrabold text-brand-800">Rp{{ number_format((float) $batch->clearance_price, 0, ',', '.') }}</span>
                                 @else
-                                    <span class="text-slate-600">Belum didiskon</span>
+                                    <span class="text-xs text-redup">Belum diskon</span>
                                 @endif
                             </td>
-                            <td class="whitespace-nowrap px-4 py-3 text-slate-700">{{ $batch->expiry_date->translatedFormat('d M Y') }}</td>
-                            <td class="px-4 py-3">
-                                <span class="status-chip {{ $chipClass }}">{{ $days < 0 ? 'Lewat ' . abs($days) . ' hari' : 'H-' . $days }}</span>
+                            <td class="angka whitespace-nowrap px-4 py-3.5 text-tinta">{{ $batch->expiry_date->translatedFormat('d M Y') }}</td>
+                            <td class="px-4 py-3.5">
+                                <span class="chip {{ $daysChip }} angka">{{ $days < 0 ? 'Lewat ' . abs($days) . ' hari' : 'H-' . $days }}</span>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3.5">
                                 <div class="flex flex-wrap gap-1">
-                                    <span class="status-chip {{ $levelChip[$level] }}">{{ $levelLabel[$level] }}</span>
+                                    <span class="chip {{ $levelChip[$level] }}">{{ $levelLabel[$level] }}</span>
                                     @if ($batch->status === 'clearance')
-                                        <span class="status-chip bg-emerald-100 text-emerald-800">Clearance</span>
+                                        <span class="chip chip-brand">Clearance</span>
                                     @elseif ($closed)
-                                        <span class="status-chip bg-slate-100 text-slate-700">{{ $batch->status === 'sold' ? 'Sold' : 'Wasted' }}</span>
+                                        <span class="chip chip-netral">{{ $batch->status === 'sold' ? 'Terjual' : 'Dibuang' }}</span>
                                     @endif
                                 </div>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3.5 text-right">
                                 <div class="flex items-center justify-end gap-3">
-                                    <a href="{{ route('merchant.inventory.edit', $batch) }}" class="tap-target text-sm font-medium text-emerald-700 hover:underline" aria-label="Ubah batch {{ $batch->lot_number }}">Ubah</a>
+                                    <a href="{{ route('merchant.inventory.edit', $batch) }}" class="tautan inline-flex min-h-11 items-center font-bold" aria-label="Ubah batch {{ $batch->lot_number }}">Ubah</a>
                                     <form method="POST" action="{{ route('merchant.inventory.destroy', $batch) }}"
                                           data-confirm="Hapus batch {{ $batch->lot_number }}?"
-                                          data-confirm-body="Penghapusan permanen. Batch yang sudah punya riwayat pesanan akan ditolak sistem."
+                                          data-confirm-body="Penghapusan bersifat permanen. Batch yang sudah memiliki riwayat pesanan tidak dapat dihapus."
                                           data-confirm-label="Hapus batch" data-confirm-tone="danger">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="text-sm font-medium text-rose-700 hover:underline" aria-label="Hapus batch {{ $batch->lot_number }}">Hapus</button>
+                                        <button type="submit" class="min-h-11 font-bold text-[#BE123C] underline hover:text-[#9F1239]" aria-label="Hapus batch {{ $batch->lot_number }}">Hapus</button>
                                     </form>
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="px-4 py-12 text-center text-sm text-slate-600">
-                                <p class="font-medium text-slate-800">Belum ada batch tercatat.</p>
-                                <p class="mt-1">Catat stok masuk beserta tanggal kedaluwarsa; nomor batch dibuat sistem.</p>
-                                <a href="{{ route('merchant.inventory.create') }}" class="mt-3 inline-flex rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Tambah batch</a>
+                            <td colspan="10" class="px-4 py-12 text-center">
+                                <p class="text-lg font-extrabold text-tinta">Belum ada batch tercatat</p>
+                                <p class="mx-auto mt-1 max-w-md text-sm text-redup">Catat stok masuk beserta tanggal kedaluwarsanya agar nomor batch dibuat otomatis oleh sistem.</p>
+                                <a href="{{ route('merchant.inventory.create') }}" class="tombol-utama mt-5 px-6 text-sm">+ Tambah batch pertama</a>
                             </td>
                         </tr>
                     @endforelse
@@ -178,14 +184,14 @@
             </table>
         </div>
 
-        <div data-filter-empty hidden class="px-4 py-10 text-center text-sm text-slate-600">
-            <p class="font-medium text-slate-800">Tidak ada batch yang cocok dengan filter.</p>
-            <p class="mt-1">Ubah kata kunci atau tekan Reset filter.</p>
+        <div data-filter-empty hidden class="px-4 py-10 text-center text-sm text-redup">
+            <p class="text-base font-extrabold text-tinta">Tidak ada batch yang cocok dengan filter</p>
+            <p class="mt-1">Ubah kata kunci pencarian atau tekan tombol Atur ulang.</p>
         </div>
 
         @if ($batches->isNotEmpty())
-            <footer class="border-t border-slate-200 px-4 py-3 text-sm text-slate-600">
-                Menampilkan <span data-filter-count>{{ $batches->count() }}</span> dari {{ $batches->count() }} batch
+            <footer class="border-t border-[#D5DFDF] px-4 py-3 text-sm text-redup">
+                Menampilkan <strong data-filter-count class="angka text-tinta">{{ $batches->count() }}</strong> dari <strong class="angka text-tinta">{{ $batches->count() }}</strong> batch tercatat
             </footer>
         @endif
     </section>
