@@ -21,7 +21,7 @@
 @section('page-subtitle', 'Konsumsi sebelum ' . $expiryShort)
 
 @section('content')
-<div class="mx-auto max-w-5xl">
+<div class="max-w-5xl">
     <a href="{{ route('catalog.clearance') }}" class="tautan inline-flex min-h-11 items-center text-sm font-bold">
         Kembali ke Katalog Clearance
     </a>
