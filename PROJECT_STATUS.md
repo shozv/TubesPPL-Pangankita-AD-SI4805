@@ -14,7 +14,7 @@ Jadwal mengikuti Jira: dua sprint. Rencana awal empat sprint ada di [docs/PRD.md
 
 Suite penuh terakhir (21 Des 2026, branch `Arif` di atas `main` `b70d9c3`): **371 lulus, 0 gagal** (2135 assertion), termasuk 7 regression test keamanan di `SecurityHardeningTest`. Sebelumnya 364 lulus (20 Des, `main` `54d3b06`). Jumlah test per PBI di tabel bawah dihitung ulang dari daftar PHPUnit pada 20 Des 2026 (data provider dihitung per kasus). Sebelumnya 346 lulus (18 Des, branch `aqil`) dan 312 lulus (`main` setelah PR #23 PBI-12).
 
-Capaian testing (Modul 3): **15 dari 15 PBI (100%)** sudah punya test otomatis yang lulus. Verifikasi tampilan di browser baru sebagian (Sprint 1 dan PBI-03). E2E Laravel Dusk dipasang 20 Des 2026 (TD-11): 7 test browser untuk masuk dan pendaftaran pembeli lulus di Chrome headless; fitur PBI lain belum punya test Dusk.
+Capaian testing (Modul 3): **15 dari 15 PBI (100%)** sudah punya test otomatis yang lulus. Verifikasi tampilan di browser baru sebagian (Sprint 1 dan PBI-03). E2E Laravel Dusk dipasang 20 Des 2026 (TD-11): 12 test browser lulus di Chrome headless (21 Des 2026), mencakup masuk, pendaftaran pembeli, PBI-01, PBI-02, dan PBI-03; PBI 04-15 belum punya test Dusk.
 
 ## Status per PBI
 | PBI | Sprint | Pemilik | Implementasi | Test | Visual | Status |
@@ -36,6 +36,8 @@ Capaian testing (Modul 3): **15 dari 15 PBI (100%)** sudah punya test otomatis y
 | 15 Metrik penyelamatan pangan | 2 | Farha | Ya (`ImpactCalculator`, `Merchant\ImpactController`, `Admin\EnvironmentMetricController`, `config/impact.php`) | Lulus (13 test) | Belum | Selesai (test), tampilan belum diverifikasi; faktor CO₂e menunggu konfirmasi |
 
 ## Riwayat Batch
+
+**Test Dusk PBI-01/02/03 (21 Desember 2026, Arif, branch `Arif`).** Lima test browser baru: pencatatan batch beserta penolakan kuantitas 0 dan tanggal lampau (`InventarisBatchTest`), urutan FEFO termasuk batch baru yang naik ke baris teratas (`UrutanFefoTest`), serta notifikasi H-3 yang tampil dan bisa ditandai ditangani (`NotifikasiKedaluwarsaTest`). Data uji merchant dibuat lewat trait `tests/Browser/Concerns/MembuatMerchantUji.php`, yang bisa dipakai anggota lain untuk test Dusk PBI-nya. Hasil: `php artisan dusk` 12 lulus (25 assertion). README ditambah tabel hak akses dan alur kerja git; `package-lock.json` kini disimpan di repo.
 
 **Perbaikan keamanan (21 Desember 2026, Arif, branch `Arif`).** Dari pemeriksaan keamanan akhir Sprint 2. Setiap perbaikan diawali regression test yang gagal sebelum perbaikan (`tests/Feature/SecurityHardeningTest.php`).
 - Respons JSON pesanan (`/pesanan`, `/pesanan/{id}`) tidak lagi memuat harga pokok (`cost_price`, `unit_cost`), path dokumen legal toko, serta email dan nomor HP akun pihak lain. Halaman HTML tidak berubah (`OrderController`, PBI-08/11, pemilik Arvi diinformasikan).
