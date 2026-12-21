@@ -98,8 +98,8 @@
             @endif
         </section>
 
-        <div class="grid gap-6 xl:grid-cols-2">
-            <section aria-labelledby="judul-harian" class="rounded-xl border border-[#D5DFDF] bg-white">
+        <div class="grid gap-6 2xl:grid-cols-2">
+            <section aria-labelledby="judul-harian" class="min-w-0 rounded-xl border border-[#D5DFDF] bg-white">
                 <div class="border-b border-[#D5DFDF] px-5 py-4">
                     <h2 id="judul-harian" class="text-base font-extrabold text-tinta">Riwayat penjualan harian</h2>
                     <p class="text-xs text-redup">Hanya menampilkan tanggal dengan pesanan selesai</p>
@@ -132,7 +132,7 @@
                 </div>
             </section>
 
-            <section aria-labelledby="judul-bulanan" class="rounded-xl border border-[#D5DFDF] bg-white">
+            <section aria-labelledby="judul-bulanan" class="min-w-0 rounded-xl border border-[#D5DFDF] bg-white">
                 <div class="border-b border-[#D5DFDF] px-5 py-4">
                     <h2 id="judul-bulanan" class="text-base font-extrabold text-tinta">Riwayat 6 bulan terakhir</h2>
                     <p class="text-xs text-redup">Sampai {{ $month->translatedFormat('F Y') }}</p>
