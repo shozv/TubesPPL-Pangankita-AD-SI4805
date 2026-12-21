@@ -51,7 +51,7 @@
         @endif
 
         <div class="grid gap-6 xl:grid-cols-2">
-            <section aria-labelledby="judul-tren-global" class="rounded-xl border border-[#D5DFDF] bg-white">
+            <section aria-labelledby="judul-tren-global" class="min-w-0 rounded-xl border border-[#D5DFDF] bg-white">
                 <div class="border-b border-[#D5DFDF] px-5 py-4">
                     <h2 id="judul-tren-global" class="text-base font-extrabold text-tinta">Tren penyelamatan 6 bulan terakhir</h2>
                     <p class="text-xs text-redup">Rekap bulanan seluruh platform</p>
@@ -80,7 +80,7 @@
                 </div>
             </section>
 
-            <section aria-labelledby="judul-peringkat-toko" class="rounded-xl border border-[#D5DFDF] bg-white">
+            <section aria-labelledby="judul-peringkat-toko" class="min-w-0 rounded-xl border border-[#D5DFDF] bg-white">
                 <div class="border-b border-[#D5DFDF] px-5 py-4">
                     <h2 id="judul-peringkat-toko" class="text-base font-extrabold text-tinta">Toko dengan kontribusi terbesar</h2>
                     <p class="text-xs text-redup">10 mitra teratas berdasarkan berat pangan terselamatkan</p>
