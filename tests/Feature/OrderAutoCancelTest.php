@@ -14,6 +14,7 @@ use App\Services\CheckoutService;
 use App\Services\DiscountEngine;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 /**
@@ -227,6 +228,11 @@ class OrderAutoCancelTest extends TestCase
             'user_id' => $this->buyer->id,
             'title'   => 'Pesanan Dibatalkan Otomatis',
         ]);
+
+        $notification = Notification::where('user_id', $this->buyer->id)
+            ->where('type', 'order_cancelled_' . $order->id)
+            ->firstOrFail();
+        $this->assertStringContainsString('dibatalkan otomatis oleh sistem', $notification->body);
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -346,6 +352,97 @@ class OrderAutoCancelTest extends TestCase
 
         $batch->refresh();
         $this->assertEquals(7.0, (float) $batch->qty_available);
+
+        $notification = Notification::where('user_id', $this->buyer->id)
+            ->where('type', 'order_cancelled_' . $order->id)
+            ->firstOrFail();
+        $this->assertSame('Pesanan Dibatalkan', $notification->title);
+        $this->assertStringContainsString('dibatalkan atas permintaan Anda', $notification->body);
+        $this->assertStringNotContainsString('dibatalkan otomatis oleh sistem', $notification->body);
+    }
+
+    public function test_tampilan_pesanan_dibatalkan_pembeli_tidak_menyebut_auto_cancel_otomatis(): void
+    {
+        $batch = $this->createBatch(['qty_available' => 5]);
+        $order = $this->createOrderWithItem($batch, 1, Order::STATUS_PENDING_PAYMENT, Carbon::now('Asia/Jakarta')->addMinutes(10));
+
+        $this->actingAs($this->buyer)
+            ->post(route('orders.cancel', $order))
+            ->assertRedirect(route('orders.index', ['tab' => 'dibatalkan']));
+
+        $this->actingAs($this->buyer)
+            ->get(route('orders.index', ['tab' => 'dibatalkan']))
+            ->assertOk()
+            ->assertSee(Order::REASON_BUYER_CANCELLED)
+            ->assertSee('dibatalkan atas permintaan Anda')
+            ->assertDontSee('secara otomatis (SKF-11)');
+
+        $this->actingAs($this->buyer)
+            ->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSee(Order::REASON_BUYER_CANCELLED)
+            ->assertSee('dibatalkan atas permintaan Anda sebelum pembayaran')
+            ->assertDontSee('Auto-Cancel Timeout (SKF-11)')
+            ->assertDontSee('otomatis dibatalkan');
+    }
+
+    public function test_tampilan_rincian_pesanan_auto_cancel_tetap_menampilkan_keterangan_timeout(): void
+    {
+        $batch = $this->createBatch(['qty_available' => 5]);
+        $order = $this->createOrderWithItem($batch, 1, Order::STATUS_PENDING_PAYMENT, Carbon::now('Asia/Jakarta')->subMinutes(20));
+
+        app(CheckoutService::class)->cancelExpiredOrders();
+
+        $this->actingAs($this->buyer)
+            ->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSee(Order::REASON_AUTO_CANCEL_TIMEOUT)
+            ->assertSee('Auto-Cancel Timeout (SKF-11)')
+            ->assertSee('otomatis dibatalkan');
+    }
+
+    public function test_pembatalan_manual_oleh_pembeli_membersihkan_cache_katalog(): void
+    {
+        $batch = $this->createBatch([
+            'qty_available'   => 0,
+            'status'          => Batch::STATUS_SOLD,
+            'clearance_price' => null,
+            'expiry_date'     => Carbon::today('Asia/Jakarta')->addDays(3),
+        ]);
+        $order = $this->createOrderWithItem($batch, 5, Order::STATUS_PENDING_PAYMENT, Carbon::now('Asia/Jakarta')->addMinutes(10));
+
+        // Hangatkan cache katalog saat batch masih habis (sold)
+        $this->get(route('catalog.clearance'))
+            ->assertOk()
+            ->assertDontSee($this->product->name);
+
+        // Pembeli membatalkan pesanan secara manual
+        $this->actingAs($this->buyer)
+            ->post(route('orders.cancel', $order))
+            ->assertRedirect(route('orders.index', ['tab' => 'dibatalkan']));
+
+        // Cache katalog harus langsung bersih sehingga stok tampil kembali tanpa menunggu TTL 1 jam
+        $this->get(route('catalog.clearance'))
+            ->assertOk()
+            ->assertSee($this->product->name);
+
+        $batch->refresh();
+        $this->assertEquals(5.0, (float) $batch->qty_available);
+        $this->assertEquals(Batch::STATUS_CLEARANCE, $batch->status);
+    }
+
+    public function test_cancel_order_gagal_tidak_membersihkan_cache_katalog(): void
+    {
+        $batch = $this->createBatch(['qty_available' => 5]);
+        $paidOrder = $this->createOrderWithItem($batch, 2, Order::STATUS_PAID, Carbon::now('Asia/Jakarta')->addMinutes(10));
+
+        $cacheKey = DiscountEngine::CACHE_PREFIX . 'sentinel';
+        Cache::tags(['clearance_catalog'])->put($cacheKey, 'masih-ada', 300);
+
+        $cancelled = app(CheckoutService::class)->cancelOrder($paidOrder, Order::REASON_BUYER_CANCELLED, false);
+
+        $this->assertFalse($cancelled);
+        $this->assertSame('masih-ada', Cache::tags(['clearance_catalog'])->get($cacheKey));
     }
 
     // ══════════════════════════════════════════════════════════════════════════

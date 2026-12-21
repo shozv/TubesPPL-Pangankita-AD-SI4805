@@ -2,7 +2,7 @@
 
 | Atribut | Keterangan |
 |---------|------------|
-| Sprint | Sprint 1 — Pekan 4–6 |
+| Sprint | Sprint 1 (1–22 November 2026) |
 | Pemilik | Farha Qotrinnada (102022400360) |
 | Prioritas | Tinggi |
 | Kebutuhan fungsional | SKF-14 |

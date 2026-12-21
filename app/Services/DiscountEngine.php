@@ -50,7 +50,7 @@ class DiscountEngine
      *
      * @return array{delisted: int, discounted: int, normalized: int, skipped: int}
      */
-    public function processAllBatches(): array
+    public function processAllBatches(bool $dryRun = false): array
     {
         $stats = [
             'delisted'   => 0,
@@ -62,17 +62,19 @@ class DiscountEngine
         Batch::query()
             ->with('product.merchant.discountRules')
             ->whereNotIn('status', [Batch::STATUS_SOLD, Batch::STATUS_WASTED])
-            ->chunkById(200, function ($batches) use (&$stats) {
+            ->chunkById(200, function ($batches) use (&$stats, $dryRun) {
                 foreach ($batches as $batch) {
-                    $outcome = $this->evaluateBatch($batch);
+                    $outcome = $this->evaluateBatch($batch, $dryRun);
                     if (isset($stats[$outcome])) {
                         $stats[$outcome]++;
                     }
                 }
             });
 
-        // Flush semua cache katalog clearance (SKNF-01 & PBI-05)
-        $this->flushCatalogCache();
+        // Flush semua cache katalog clearance (SKNF-01 & PBI-05) hanya jika bukan dry-run
+        if (! $dryRun) {
+            $this->flushCatalogCache();
+        }
 
         return $stats;
     }
@@ -110,26 +112,30 @@ class DiscountEngine
      *
      * @return 'delisted'|'discounted'|'normalized'|'skipped'
      */
-    public function evaluateBatch(Batch $batch): string
+    public function evaluateBatch(Batch $batch, bool $dryRun = false): string
     {
         $daysLeft = $batch->daysLeft();
 
         // ── 1. PBI-06 Zero-Tolerance Auto-Delisting ──────────────────────────────
         if ($daysLeft < 0) {
-            $batch->update([
-                'status'          => Batch::STATUS_EXPIRED,
-                'clearance_price' => null,
-            ]);
+            if (! $dryRun) {
+                $batch->update([
+                    'status'          => Batch::STATUS_EXPIRED,
+                    'clearance_price' => null,
+                ]);
+            }
 
             return 'delisted';
         }
 
         // ── 2. Stok habis ────────────────────────────────────────────────────────
         if ((float) $batch->qty_available <= 0) {
-            $batch->update([
-                'status'          => Batch::STATUS_SOLD,
-                'clearance_price' => null,
-            ]);
+            if (! $dryRun) {
+                $batch->update([
+                    'status'          => Batch::STATUS_SOLD,
+                    'clearance_price' => null,
+                ]);
+            }
 
             return 'skipped';
         }
@@ -146,19 +152,23 @@ class DiscountEngine
                     : null
             );
 
-            $batch->update([
-                'clearance_price' => $clearancePrice,
-                'status'          => Batch::STATUS_CLEARANCE,
-            ]);
+            if (! $dryRun) {
+                $batch->update([
+                    'clearance_price' => $clearancePrice,
+                    'status'          => Batch::STATUS_CLEARANCE,
+                ]);
+            }
 
             return 'discounted';
         }
 
         // ── 4. Di luar rentang diskon (> 7 hari) — kembalikan ke status normal ───
-        $batch->update([
-            'clearance_price' => null,
-            'status'          => Batch::statusFromDaysLeft($daysLeft),
-        ]);
+        if (! $dryRun) {
+            $batch->update([
+                'clearance_price' => null,
+                'status'          => Batch::statusFromDaysLeft($daysLeft),
+            ]);
+        }
 
         return 'normalized';
     }
@@ -242,7 +252,8 @@ class DiscountEngine
         $discounted = (float) round($normalPrice * (1.0 - ($discountPct / 100.0)));
 
         if ($floor !== null && $discounted < $floor) {
-            return round($floor);
+            // Floor di atas harga normal tidak boleh menaikkan harga clearance melebihi harga normal.
+            return round(min($floor, $normalPrice));
         }
 
         return max(0.0, round($discounted));

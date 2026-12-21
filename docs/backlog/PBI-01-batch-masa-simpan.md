@@ -2,7 +2,7 @@
 
 | Atribut | Keterangan |
 |---------|------------|
-| Sprint | Sprint 1 — Pekan 4–6 |
+| Sprint | Sprint 1 (1–22 November 2026) |
 | Pemilik | Ahmad Arif Fadhil (102022400077) |
 | Prioritas | Tinggi |
 | Kebutuhan fungsional | SKF-01 |

@@ -2,7 +2,7 @@
 
 | Atribut | Keterangan |
 |---------|------------|
-| Sprint | Sprint 2 — Pekan 7–9 |
+| Sprint | Sprint 1 (1–22 November 2026) |
 | Pemilik | Aqil Demisiva Aghdaq (102022430012) |
 | Prioritas | Sedang |
 | Kebutuhan fungsional | SKF-07 |
@@ -22,11 +22,12 @@ Pembeli dapat mencari bahan pangan, menyaring kategori dan rentang diskon, serta
 
 ## Kriteria Penerimaan
 
-- [ ] Pencarian nama produk menyaring hasil saat diketik.
-- [ ] Filter kategori dan rentang diskon dapat digabung dengan pencarian.
-- [ ] Sortir jarak terdekat menampilkan estimasi jarak (mis. "1,2 km") pada tiap kartu produk.
-- [ ] Bila tidak ada hasil, muncul pesan kosong beserta tombol mengosongkan pencarian dan filter.
-- [ ] Hanya batch terbit yang muncul di katalog; batch `expired` tidak pernah tampil.
+- [x] Pencarian nama produk menyaring hasil setelah kata kunci dikirim (Enter atau tombol **Cari**).
+  Diubah 20 Desember 2026 (keputusan PM): disesuaikan dengan bunyi SKF-07 di proposal, yang tidak mensyaratkan penyaringan saat diketik.
+- [x] Filter kategori dan rentang diskon dapat digabung dengan pencarian.
+- [x] Sortir jarak terdekat menampilkan estimasi jarak (mis. "1,2 km") pada tiap kartu produk.
+- [x] Bila tidak ada hasil, muncul pesan kosong beserta tombol mengosongkan pencarian dan filter.
+- [x] Hanya batch terbit yang muncul di katalog; batch `expired` tidak pernah tampil.
 
 ## Di Luar Cakupan
 

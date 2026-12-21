@@ -2,7 +2,7 @@
 
 | Atribut | Keterangan |
 |---------|------------|
-| Sprint | Sprint 1 — Pekan 4–6 |
+| Sprint | Sprint 1 (1–22 November 2026) |
 | Pemilik | Ahmad Arif Fadhil (102022400077) |
 | Prioritas | Tinggi |
 | Kebutuhan fungsional | SKF-02 |
@@ -25,8 +25,8 @@ Sistem mengurutkan dan mengalokasikan pengeluaran persediaan secara otomatis ber
 - [x] Batch dengan tanggal kedaluwarsa paling dekat tampil di baris teratas daftar stok.
 - [x] Urutan tetap benar setelah ada batch baru, perubahan, atau penghapusan.
 - [x] Saat stok batch terdekat tidak mencukupi, sistem melanjutkan ke batch berikutnya menurut urutan FEFO.
-- [ ] Fungsi pengurutan dipusatkan pada `FefoService` dan dipakai ulang oleh proses checkout.
-  Pemusatan sudah: inventaris dan dashboard memakai `FefoService`. Pemakaian oleh checkout dicentang setelah PBI-08 (Sprint 3) dibangun.
+- [x] Fungsi pengurutan dipusatkan pada `FefoService` dan dipakai ulang oleh daftar inventaris dan dashboard.
+  Diubah 20 Desember 2026 (keputusan PM): checkout tidak memakai `FefoService` karena pembeli memilih batch tertentu dari katalog clearance, sehingga tidak ada alokasi otomatis antarbatch saat checkout.
 
 ## Di Luar Cakupan
 

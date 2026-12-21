@@ -28,26 +28,43 @@ class ClearanceCatalogController extends Controller
      */
     public function index(Request $request): View
     {
-        $request->validate([
-            'lat'    => ['nullable', 'numeric', 'between:-90,90'],
-            'lng'    => ['nullable', 'numeric', 'between:-180,180'],
-            'radius' => ['nullable', 'numeric', 'min:0.1', 'max:50'],
+        $validated = $request->validate([
+            'lat'         => ['nullable', 'numeric', 'between:-90,90'],
+            'lng'         => ['nullable', 'numeric', 'between:-180,180'],
+            'radius'      => ['nullable', 'numeric', 'min:0.1', 'max:50'],
+            'search'      => ['nullable', 'string', 'max:100'],
+            'q'           => ['nullable', 'string', 'max:100'],
+            'diskon'      => ['nullable', 'string', 'max:50'],
+            'tab'         => ['nullable', 'string', 'max:50'],
+            'sort'        => ['nullable', 'string', 'max:50'],
+            'page'        => ['nullable', 'integer', 'min:1'],
+            'category_id' => ['nullable', function (string $attribute, mixed $value, \Closure $fail): void {
+                $items = is_array($value) ? $value : [$value];
+                foreach ($items as $item) {
+                    if (is_array($item) || filter_var($item, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+                        $fail('Kategori tidak valid.');
+
+                        return;
+                    }
+                }
+            }],
         ]);
 
         $today = Carbon::today('Asia/Jakarta')->toDateString();
 
-        // 1. Ekstraksi Parameter Pencarian & Filter
-        $search = trim((string) $request->input('search', $request->input('q', '')));
-        $categoryId = $request->input('category_id');
-        $discountRange = $request->input('diskon');
-        $tab = $request->input('tab', 'semua');
-        $radius = $request->input('radius', 5); // default radius 5 km sesuai mockup
-        $sort = $request->input('sort');
+        // 1. Ekstraksi Parameter Pencarian & Filter (terjamin aman dari input array/non-skalar)
+        $search = trim((string) ($validated['search'] ?? $validated['q'] ?? ''));
+        $categoryId = $validated['category_id'] ?? null;
+        $discountRange = $validated['diskon'] ?? null;
+        $tab = $validated['tab'] ?? 'semua';
+        $radius = $validated['radius'] ?? 5; // default radius 5 km sesuai mockup
+        $sort = $validated['sort'] ?? null;
 
-        // Koordinat pembeli (default lokasi: Coblong, Bandung)
-        $userLat = $request->input('lat', self::DEFAULT_LAT);
-        $userLng = $request->input('lng', self::DEFAULT_LNG);
-        $hasLocation = ! is_null($userLat) && ! is_null($userLng) && is_numeric($userLat) && is_numeric($userLng);
+        // Koordinat pembeli (default lokasi: Coblong, Bandung bila belum ada koordinat eksplisit / GPS)
+        $hasExplicitLocation = isset($validated['lat'], $validated['lng']);
+        $userLat = $hasExplicitLocation ? (float) $validated['lat'] : self::DEFAULT_LAT;
+        $userLng = $hasExplicitLocation ? (float) $validated['lng'] : self::DEFAULT_LNG;
+        $hasLocation = is_numeric($userLat) && is_numeric($userLng);
 
         // 2. Kueri Dasar: Pangan Clearance Aktif (SKNF-07 Zero-Tolerance Expired)
         $query = Batch::query()
@@ -70,9 +87,11 @@ class ClearanceCatalogController extends Controller
             ))';
             $query->selectRaw("{$haversineSql} AS distance_km", [$userLat, $userLng, $userLat]);
 
-            // Filter Radius jika diaktifkan (mis. tab terdekat atau slider radius)
+            // Filter Radius jika diaktifkan (pakai whereRaw agar kompatibel dengan SQLite maupun MySQL tanpa HAVING non-agregat)
             if ($tab === 'terdekat' && ! empty($radius) && is_numeric($radius)) {
-                $query->having('distance_km', '<=', (float) $radius);
+                $query->whereNotNull('merchants.latitude')
+                    ->whereNotNull('merchants.longitude')
+                    ->whereRaw("{$haversineSql} <= (? + 0.0)", [$userLat, $userLng, $userLat, (float) $radius]);
             }
         } else {
             $query->selectRaw('NULL AS distance_km');
@@ -138,17 +157,18 @@ class ClearanceCatalogController extends Controller
                 break;
         }
 
-        $page = max(1, $request->integer('page', 1));
+        $page = max(1, (int) ($validated['page'] ?? 1));
 
         $filters = [
-            'search' => $search,
-            'category_id' => (array) $categoryId,
-            'discount_range' => $discountRange,
-            'tab' => $tab,
-            'radius' => $radius,
-            'sort' => $effectiveSort,
-            'latitude' => $userLat,
-            'longitude' => $userLng,
+            'search'                => $search,
+            'category_id'           => $categoryId ? (array) $categoryId : [],
+            'discount_range'        => $discountRange,
+            'tab'                   => $tab,
+            'radius'                => $radius,
+            'sort'                  => $effectiveSort,
+            'latitude'              => $userLat,
+            'longitude'             => $userLng,
+            'has_explicit_location' => $hasExplicitLocation,
         ];
 
         $fetchData = function () use ($query, $page) {
@@ -220,17 +240,18 @@ class ClearanceCatalogController extends Controller
      */
     public function show(Batch $batch): View
     {
+        $batch->loadMissing(['product.merchant', 'product.category']);
+
         if (
             $batch->isExpired()
             || (float) $batch->qty_available <= 0
             || $batch->status !== Batch::STATUS_CLEARANCE
             || ! $batch->clearance_price
             || Carbon::today('Asia/Jakarta')->gt($batch->expiry_date)
+            || $batch->product?->merchant?->verification_status !== Merchant::STATUS_VERIFIED
         ) {
             abort(404, 'Produk pangan ini telah kedaluwarsa atau ditarik dari katalog demi kepatuhan keamanan pangan (Zero-Tolerance Expired Delisting).');
         }
-
-        $batch->loadMissing(['product.merchant', 'product.category']);
 
         return view('catalog.show', compact('batch'));
     }

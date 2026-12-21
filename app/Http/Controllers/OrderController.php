@@ -39,20 +39,21 @@ class OrderController extends Controller
         foreach ($userExpiredOrders as $expiredOrder) {
             $this->checkoutService->cancelOrder(
                 $expiredOrder,
-                'Batas waktu pembayaran habis (Auto-cancel timeout)'
+                Order::REASON_AUTO_CANCEL_TIMEOUT,
+                true
             );
         }
 
         $query = Order::query()
             ->where('user_id', $user->id)
-            ->with(['items.batch.product.category', 'merchant'])
+            ->with(['items.batch.product.category', 'merchant', 'review', 'dispute'])
             ->latest();
 
         // Filter tab berdasarkan status pesanan
         if ($tab === 'aktif') {
             $query->where('status', Order::STATUS_PENDING_PAYMENT);
         } elseif ($tab === 'selesai') {
-            $query->whereIn('status', [Order::STATUS_PAID, Order::STATUS_COMPLETED]);
+            $query->whereIn('status', [Order::STATUS_PAID, Order::STATUS_COMPLETED, Order::STATUS_DISPUTED]);
         } elseif ($tab === 'dibatalkan') {
             $query->where('status', Order::STATUS_CANCELLED);
         }
@@ -61,7 +62,9 @@ class OrderController extends Controller
 
         // Hitung rekap tab
         $aktifCount = Order::where('user_id', $user->id)->where('status', Order::STATUS_PENDING_PAYMENT)->count();
-        $selesaiCount = Order::where('user_id', $user->id)->whereIn('status', [Order::STATUS_PAID, Order::STATUS_COMPLETED])->count();
+        $selesaiCount = Order::where('user_id', $user->id)
+            ->whereIn('status', [Order::STATUS_PAID, Order::STATUS_COMPLETED, Order::STATUS_DISPUTED])
+            ->count();
         $dibatalkanCount = Order::where('user_id', $user->id)->where('status', Order::STATUS_CANCELLED)->count();
         $semuaCount = Order::where('user_id', $user->id)->count();
 
@@ -105,14 +108,28 @@ class OrderController extends Controller
         if ($order->isPendingPayment() && $order->isExpired()) {
             $this->checkoutService->cancelOrder(
                 $order,
-                'Batas waktu pembayaran habis (Auto-cancel timeout)'
+                Order::REASON_AUTO_CANCEL_TIMEOUT,
+                true
             );
             $order->refresh();
         }
 
-        $order->loadMissing(['items.batch.product.category', 'merchant', 'user', 'payment']);
+        $order->loadMissing([
+            'items.batch.product.category',
+            'merchant',
+            'user',
+            'payment',
+            'pickupVerifier',
+            'review',
+            'dispute.resolver',
+        ]);
 
         if ($request->wantsJson()) {
+            // Cegah kebocoran pickup_code rahasia pembeli pada respons JSON untuk penjual/admin (PBI-10)
+            if (! $isOwner) {
+                $order->makeHidden('pickup_code');
+            }
+
             return response()->json([
                 'order' => $order,
             ]);
@@ -135,7 +152,7 @@ class OrderController extends Controller
             return redirect()->back()->with('error', 'Pesanan ini tidak dapat dibatalkan karena tidak berstatus menunggu pembayaran.');
         }
 
-        $this->checkoutService->cancelOrder($order, 'Dibatalkan atas permintaan pembeli');
+        $this->checkoutService->cancelOrder($order, Order::REASON_BUYER_CANCELLED, false);
 
         return redirect()->route('orders.index', ['tab' => 'dibatalkan'])
             ->with('status', 'Pesanan berhasil dibatalkan. Kuota stok telah dikembalikan ke katalog.');

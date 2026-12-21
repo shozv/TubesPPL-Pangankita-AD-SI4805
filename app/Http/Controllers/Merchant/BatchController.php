@@ -8,6 +8,7 @@ use App\Models\Batch;
 use App\Models\Product;
 use App\Services\BatchNumberService;
 use App\Services\DiscountEngine;
+use App\Services\ExpiryNotificationService;
 use App\Services\FefoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -90,6 +91,10 @@ class BatchController extends MerchantController
         }
 
         $batch->refresh();
+
+        // PBI-03: jadwal harian (00:05) sudah lewat saat batch diinput, jadi ambang H-7/H-3/H-1 dicek sekarang.
+        app(ExpiryNotificationService::class)->notifyFor($batch);
+
         $statusMsg = $outcome === 'discounted'
             ? "dan langsung masuk Katalog Pangan Clearance (diskon {$batch->discountPercentage()}%)"
             : "dengan status {$batch->status}";
@@ -131,25 +136,40 @@ class BatchController extends MerchantController
         $expiry   = Carbon::parse($request->string('expiry_date')->toString());
         $daysLeft = (int) Carbon::today()->diffInDays($expiry, false);
 
-        $batch->update([
-            'manufacturer_lot' => $request->filled('manufacturer_lot') ? $request->string('manufacturer_lot')->trim()->toString() : null,
-            'qty_available' => $request->input('qty_available'),
-            'cost_price'    => $request->input('cost_price'),
-            'normal_price'  => $request->input('normal_price'),
-            'expiry_date'   => $expiry,
-            // Status dihitung ulang sementara; evaluateBatch() akan menyempurnakannya.
-            'status'        => Batch::statusFromDaysLeft($daysLeft),
-        ]);
+        $tersimpan = DB::transaction(function () use ($request, $batch, $expiry, $daysLeft) {
+            $stokSekarang = (float) Batch::whereKey($batch->id)->lockForUpdate()->value('qty_available');
 
-        // PBI-05: Re-evaluasi clearance price setelah data berubah
-        $engine  = app(DiscountEngine::class);
-        $outcome = $engine->evaluateBatch($batch->fresh(['product.merchant']));
+            // Checkout bisa mengurangi stok setelah form dibuka; angka lama di form tidak boleh menimpanya.
+            if ($request->filled('qty_awal') && (float) $request->input('qty_awal') !== $stokSekarang) {
+                return false;
+            }
 
-        if (in_array($outcome, ['discounted', 'normalized'], true)) {
-            $engine->flushCatalogCache();
+            $batch->update([
+                'manufacturer_lot' => $request->filled('manufacturer_lot') ? $request->string('manufacturer_lot')->trim()->toString() : null,
+                'qty_available' => $request->input('qty_available'),
+                'cost_price'    => $request->input('cost_price'),
+                'normal_price'  => $request->input('normal_price'),
+                'expiry_date'   => $expiry,
+                // Status dihitung ulang sementara; evaluateBatch() akan menyempurnakannya.
+                'status'        => Batch::statusFromDaysLeft($daysLeft),
+            ]);
+
+            return true;
+        });
+
+        if (! $tersimpan) {
+            return back()
+                ->withInput($request->except(['qty_available', 'qty_awal']))
+                ->withErrors(['qty_available' => 'Stok batch ini berubah sejak halaman dibuka. Periksa stok terbaru di bawah, lalu simpan lagi.']);
         }
 
+        // PBI-05: Re-evaluasi clearance price setelah data berubah
+        $engine = app(DiscountEngine::class);
+        $engine->evaluateBatch($batch->fresh(['product.merchant']));
+        $engine->flushCatalogCache();
+
         $batch->refresh();
+        app(ExpiryNotificationService::class)->notifyFor($batch);
 
         return redirect()
             ->route('merchant.inventory.index')

@@ -2,7 +2,7 @@
 
 | Atribut | Keterangan |
 |---------|------------|
-| Sprint | Sprint 3 — Pekan 10–12 |
+| Sprint | Sprint 2 (23 November–20 Desember 2026) |
 | Pemilik | Aqil Demisiva Aghdaq (102022430012) |
 | Prioritas | Tinggi |
 | Kebutuhan fungsional | SKF-09 |
@@ -22,11 +22,11 @@ Pembayaran digital (QRIS/E-Wallet) diverifikasi melalui payment gateway dan stat
 
 ## Kriteria Penerimaan
 
-- [ ] Pembeli menerima instruksi pembayaran QRIS/E-Wallet dari gateway.
-- [ ] Rekam pembayaran menyimpan referensi transaksi gateway.
-- [ ] Perubahan status order menjadi `paid` hanya terjadi setelah webhook terverifikasi.
-- [ ] Webhook dengan tanda tangan tidak valid atau status tidak dikenali diabaikan dan dicatat pada log.
-- [ ] Webhook yang dikirim ulang (duplikat) tidak menggandakan pencatatan pembayaran.
+- [x] Pembeli menerima instruksi pembayaran QRIS/E-Wallet dari gateway.
+- [x] Rekam pembayaran menyimpan referensi transaksi gateway.
+- [x] Perubahan status order menjadi `paid` hanya terjadi setelah webhook terverifikasi.
+- [x] Webhook dengan tanda tangan tidak valid atau status tidak dikenali diabaikan dan dicatat pada log.
+- [x] Webhook yang dikirim ulang (duplikat) tidak menggandakan pencatatan pembayaran.
 
 ## Di Luar Cakupan
 

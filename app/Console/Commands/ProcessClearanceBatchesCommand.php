@@ -43,15 +43,11 @@ class ProcessClearanceBatchesCommand extends Command
 
         $this->info('');
 
-        if ($isDryRun) {
-            $this->warn('⚠  Mode dry-run aktif. Jalankan tanpa --dry-run untuk menyimpan perubahan.');
-            $this->info('');
-            return Command::SUCCESS;
-        }
+        $this->line($isDryRun
+            ? '⏳ Mensimulasikan evaluasi batch clearance & auto-delisting...'
+            : '⏳ Memulai evaluasi batch clearance & auto-delisting...');
 
-        $this->line('⏳ Memulai evaluasi batch clearance & auto-delisting...');
-
-        $stats = $engine->processAllBatches();
+        $stats = $engine->processAllBatches($isDryRun);
 
         $this->info('');
         $this->table(
@@ -66,8 +62,12 @@ class ProcessClearanceBatchesCommand extends Command
 
         $total = array_sum($stats);
         $this->info('');
-        $this->info("✅  Pembaruan selesai. Total {$total} batch diproses.");
-        $this->info('   Cache katalog clearance telah di-flush.');
+        if ($isDryRun) {
+            $this->warn("⚠  Mode dry-run aktif. Simulasi {$total} batch selesai tanpa mengubah database atau cache.");
+        } else {
+            $this->info("✅  Pembaruan selesai. Total {$total} batch diproses.");
+            $this->info('   Cache katalog clearance telah di-flush.');
+        }
         $this->info('');
 
         return Command::SUCCESS;
