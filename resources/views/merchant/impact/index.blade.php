@@ -53,7 +53,7 @@
         @endif
 
         <div class="grid gap-6 xl:grid-cols-2">
-            <section aria-labelledby="judul-tren-dampak" class="rounded-xl border border-[#D5DFDF] bg-white">
+            <section aria-labelledby="judul-tren-dampak" class="min-w-0 rounded-xl border border-[#D5DFDF] bg-white">
                 <div class="border-b border-[#D5DFDF] px-5 py-4">
                     <h2 id="judul-tren-dampak" class="text-base font-extrabold text-tinta">Tren penyelamatan 6 bulan terakhir</h2>
                     <p class="text-xs text-redup">Berdasarkan berat produk pada pesanan selesai</p>
@@ -82,7 +82,7 @@
                 </div>
             </section>
 
-            <section aria-labelledby="judul-top-produk" class="rounded-xl border border-[#D5DFDF] bg-white">
+            <section aria-labelledby="judul-top-produk" class="min-w-0 rounded-xl border border-[#D5DFDF] bg-white">
                 <div class="border-b border-[#D5DFDF] px-5 py-4">
                     <h2 id="judul-top-produk" class="text-base font-extrabold text-tinta">Produk paling banyak terselamatkan</h2>
                     <p class="text-xs text-redup">5 produk teratas secara akumulatif</p>
