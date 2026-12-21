@@ -5,7 +5,7 @@
 @section('page-subtitle', 'Stok dikunci setelah Anda mengonfirmasi pembuatan pesanan. Selesaikan pembayaran dalam waktu 15 menit.')
 
 @section('content')
-<div class="mx-auto max-w-5xl">
+<div class="max-w-5xl">
     @php $storeCount = count($groupedItems); @endphp
     <form method="POST" action="{{ route('checkout.process') }}"
           data-confirm="Buat pesanan dan kunci stok sekarang?"
