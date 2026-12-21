@@ -1,6 +1,6 @@
 # Status Proyek PanganKita
 
-Sumber status bersama tim. Terakhir diperbarui: 20 Desember 2026, akhir Sprint 2, setelah merge PR #35, #36, #38 dan perbaikan B-06 ke `main` (`54d3b06`). Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
+Sumber status bersama tim. Terakhir diperbarui: 21 Desember 2026, perbaikan keamanan setelah git freeze diperpanjang dosen sampai 23 Desember 2026 pukul 23.59 WIB. Diperbarui setelah setiap batch (aturan: [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md)). Pemilik PBI: [TEAM_RESPONSIBILITIES.md](TEAM_RESPONSIBILITIES.md).
 
 Definisi: **Implementasi** = kode ada; **Test** = test otomatis lulus; **Visual** = diverifikasi di browser dan dibanding mockup (proposal asli dan mockup tidak ada di repo, jadi kesesuaian mockup belum dapat dinilai); **Selesai** = kriteria penerimaan terpenuhi berdasarkan test.
 
@@ -12,7 +12,7 @@ Jadwal mengikuti Jira: dua sprint. Rencana awal empat sprint ada di [docs/PRD.md
 | 1 | 1–22 November 2026 | 01, 02, 04, 05, 07, 11, 13 | Selesai secara fungsional; semua test lulus |
 | 2 | 23 November–20 Desember 2026 | 03, 06, 08, 09, 10, 12, 14, 15 | Berakhir 20 Desember 2026. Semua PBI sudah di `main` dan test lulus. Bug B-06 (PBI-06) diperbaiki 20 Desember 2026. Sisa: uji browser PBI-12 |
 
-Suite penuh terakhir (20 Des 2026, `main` `54d3b06`): **364 lulus, 0 gagal** (2092 assertion). Jumlah test per PBI di tabel bawah dihitung ulang dari daftar PHPUnit pada 20 Des 2026 (data provider dihitung per kasus). Sebelumnya 346 lulus (18 Des, branch `aqil`) dan 312 lulus (`main` setelah PR #23 PBI-12).
+Suite penuh terakhir (21 Des 2026, branch `Arif` di atas `main` `b70d9c3`): **371 lulus, 0 gagal** (2135 assertion), termasuk 7 regression test keamanan di `SecurityHardeningTest`. Sebelumnya 364 lulus (20 Des, `main` `54d3b06`). Jumlah test per PBI di tabel bawah dihitung ulang dari daftar PHPUnit pada 20 Des 2026 (data provider dihitung per kasus). Sebelumnya 346 lulus (18 Des, branch `aqil`) dan 312 lulus (`main` setelah PR #23 PBI-12).
 
 Capaian testing (Modul 3): **15 dari 15 PBI (100%)** sudah punya test otomatis yang lulus. Verifikasi tampilan di browser baru sebagian (Sprint 1 dan PBI-03). E2E Laravel Dusk dipasang 20 Des 2026 (TD-11): 7 test browser untuk masuk dan pendaftaran pembeli lulus di Chrome headless; fitur PBI lain belum punya test Dusk.
 
@@ -36,6 +36,14 @@ Capaian testing (Modul 3): **15 dari 15 PBI (100%)** sudah punya test otomatis y
 | 15 Metrik penyelamatan pangan | 2 | Farha | Ya (`ImpactCalculator`, `Merchant\ImpactController`, `Admin\EnvironmentMetricController`, `config/impact.php`) | Lulus (13 test) | Belum | Selesai (test), tampilan belum diverifikasi; faktor CO₂e menunggu konfirmasi |
 
 ## Riwayat Batch
+
+**Perbaikan keamanan (21 Desember 2026, Arif, branch `Arif`).** Dari pemeriksaan keamanan akhir Sprint 2. Setiap perbaikan diawali regression test yang gagal sebelum perbaikan (`tests/Feature/SecurityHardeningTest.php`).
+- Respons JSON pesanan (`/pesanan`, `/pesanan/{id}`) tidak lagi memuat harga pokok (`cost_price`, `unit_cost`), path dokumen legal toko, serta email dan nomor HP akun pihak lain. Halaman HTML tidak berubah (`OrderController`, PBI-08/11, pemilik Arvi diinformasikan).
+- Log webhook pembayaran tidak lagi mencatat seluruh isi request yang belum terverifikasi, dan `order_id` dari luar dicatat sebagai konteks log, bukan disisipkan ke teks pesan, sehingga tidak bisa dipakai memalsukan baris log (`PaymentController`, `PaymentService`, PBI-09, pemilik Aqil diinformasikan).
+- `POST /daftar-merchant` dibatasi 10 request per menit, sama dengan `/daftar` (PBI-13).
+- `UserSeeder` menolak berjalan di `APP_ENV=production` (S-01). `DatabaseSeeder` dan `ReportDemoSeeder` memanggilnya lebih dulu, jadi rantai seeder demo ikut berhenti.
+- README: cara menjalankan di lokal jadi rujukan utama, akun demo lengkap beserta seeder data contoh, dan bagian keamanan.
+- Test: suite penuh **371 lulus, 0 gagal (2135 assertion)**.
 
 **Perbaikan akhir Sprint 2 (19–20 Desember 2026).**
 - PR #35 (Arvi): `pickup_code` tidak lagi ikut di respons JSON pesanan (PBI-10); pembatalan oleh pembeli punya alasan dan notifikasi sendiri (PBI-11).
@@ -163,7 +171,7 @@ Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test k
 ## Bug dan temuan terbuka
 | ID | Sev. | Ringkasan | Keterangan |
 |---|---|---|---|
-| S-01 | High (keamanan) | Kredensial demo tertanam di source | Kata sandi demo literal ada di `database/seeders/UserSeeder.php` (baris 27) dan tombol "Masuk sebagai demo" di `resources/views/auth/login.blade.php` (baris ~80–88). Bila seeder demo dijalankan di lingkungan bersama/produksi, akun dengan kata sandi yang dapat ditebak aktif dan tombolnya membocorkannya. Sebagian ditangani 19 Nov 2026: kotak akun demo di halaman login kini hanya tampil saat `APP_ENV=local` dan hanya mengisi form. Kata sandi seeder tetap literal; perlu keputusan tim untuk seeder produksi |
+| S-01 | High (keamanan) | Kredensial demo tertanam di source | Kata sandi demo literal ada di `database/seeders/UserSeeder.php` (baris 27) dan tombol "Masuk sebagai demo" di `resources/views/auth/login.blade.php` (baris ~80–88). Bila seeder demo dijalankan di lingkungan bersama/produksi, akun dengan kata sandi yang dapat ditebak aktif dan tombolnya membocorkannya. Sebagian ditangani 19 Nov 2026: kotak akun demo di halaman login kini hanya tampil saat `APP_ENV=local` dan hanya mengisi form. Kata sandi seeder tetap literal. 21 Des 2026: `UserSeeder` menolak berjalan di production (regression test `SecurityHardeningTest`), sehingga akun demo hanya bisa dibuat di lokal/demo |
 | F-01 | Critical → diperbaiki 19 Nov 2026 | `/katalog` dan `/katalog-clearance` crash 500 untuk tamu | Layout kini mendukung tamu (header publik tanpa sidebar). Tamu mendapat HTTP 200; 6 dari 7 test katalog kini lulus. Sisa 1 test gagal karena label "Hemat 50%" tidak ada di view katalog publik (milik PBI-05/07), bukan crash |
 | F-03 | Medium → diperbaiki | 2 test aturan diskon (update/hapus) 403 | `routes/web.php` kini memakai `->parameters(['aturan-diskon' => 'discountRule'])`; `DiscountRuleTest` lulus 10/10 |
 | F-02 | High → diperbaiki (PR #3) | Katalog tidak memfilter merchant `verified` | `PublicCatalogController` kini menyaring `merchants.verification_status = verified`; ada test-nya |

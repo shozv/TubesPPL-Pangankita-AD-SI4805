@@ -36,7 +36,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth');
 
 // PBI-13 — pendaftaran merchant (status awal pending).
 Route::get('/daftar-merchant', [MerchantRegistrationController::class, 'create'])->name('merchant.register')->middleware('guest');
-Route::post('/daftar-merchant', [MerchantRegistrationController::class, 'store'])->middleware('guest');
+Route::post('/daftar-merchant', [MerchantRegistrationController::class, 'store'])->middleware(['guest', 'throttle:10,1']);
 
 // Autentikasi multi-peran (UC-01) — pendaftaran pembeli, langsung aktif.
 Route::get('/daftar', [BuyerRegistrationController::class, 'create'])->name('buyer.register')->middleware('guest');

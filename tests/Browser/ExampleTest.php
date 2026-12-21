@@ -17,7 +17,7 @@ class ExampleTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             $browser->logout()
                 ->visit('/login')
-                ->assertSee('Masuk ke PanganKita');
+                ->assertSee('Masuk ke akunmu');
         });
     }
 }

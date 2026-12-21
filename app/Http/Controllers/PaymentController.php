@@ -85,8 +85,10 @@ class PaymentController extends Controller
     {
         $payload = $request->all();
 
+        // Isi request belum terverifikasi: hanya kolom penanda yang dicatat, sebagai konteks (tidak masuk teks pesan log).
         Log::info('PBI-09: Incoming webhook notification', [
-            'payload' => $payload,
+            'order_id' => $payload['order_id'] ?? null,
+            'transaction_status' => $payload['transaction_status'] ?? null,
         ]);
 
         try {

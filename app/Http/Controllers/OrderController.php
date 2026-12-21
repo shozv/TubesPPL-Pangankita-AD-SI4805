@@ -69,6 +69,8 @@ class OrderController extends Controller
         $semuaCount = Order::where('user_id', $user->id)->count();
 
         if ($request->wantsJson()) {
+            $orders->getCollection()->each(fn (Order $order) => $this->hideInternalFields($order));
+
             return response()->json([
                 'orders'          => $orders,
                 'counts'          => [
@@ -129,6 +131,7 @@ class OrderController extends Controller
             if (! $isOwner) {
                 $order->makeHidden('pickup_code');
             }
+            $this->hideInternalFields($order);
 
             return response()->json([
                 'order' => $order,
@@ -156,5 +159,29 @@ class OrderController extends Controller
 
         return redirect()->route('orders.index', ['tab' => 'dibatalkan'])
             ->with('status', 'Pesanan berhasil dibatalkan. Kuota stok telah dikembalikan ke katalog.');
+    }
+
+    /**
+     * Respons JSON hanya memuat data yang juga tampil di halaman pesanan:
+     * harga pokok, dokumen legal toko, dan kontak akun pihak lain disembunyikan.
+     */
+    private function hideInternalFields(Order $order): void
+    {
+        foreach ($order->items as $item) {
+            $item->makeHidden('unit_cost');
+            $item->batch?->makeHidden('cost_price');
+        }
+
+        $order->merchant?->makeHidden(['legal_doc_path', 'store_photo_path']);
+
+        $accounts = [
+            $order->relationLoaded('user') ? $order->user : null,
+            $order->relationLoaded('pickupVerifier') ? $order->pickupVerifier : null,
+            $order->dispute?->relationLoaded('resolver') ? $order->dispute->resolver : null,
+        ];
+
+        foreach (array_filter($accounts) as $account) {
+            $account->makeHidden(['email', 'phone']);
+        }
     }
 }

@@ -2,9 +2,9 @@
 
 PanganKita adalah platform web untuk mengelola inventaris pangan berdasarkan prinsip FEFO (*First Expired, First Out*) sekaligus menjual stok yang mendekati kedaluwarsa melalui katalog *clearance*. Platform ini membantu merchant mengurangi kerugian modal dan menekan *food waste*, sejalan dengan SDG 2 (*Zero Hunger*) dan SDG 12.3 (*Food Waste Reduction*).
 
-Proyek ini merupakan tugas besar mata kuliah Pengembangan Perangkat Lunak (PPL), Telkom University, dan dikembangkan oleh tim beranggotakan lima orang.
+Proyek ini merupakan tugas besar mata kuliah Pengembangan Perangkat Lunak (PPL), Telkom University, dan dikembangkan oleh Kelompok A-D kelas SI4805 yang beranggotakan lima orang.
 
-**Demo:** https://pangankita.my.id (integrasi pembayaran berjalan pada mode sandbox Midtrans)
+Aplikasi dijalankan di komputer lokal mengikuti langkah [Instalasi](#instalasi). Versi daring juga tersedia di https://pangankita.my.id dengan akun yang sama seperti di [Akun demo](#akun-demo). Data versi daring dikembalikan ke kondisi awal setiap hari pukul 00.15 WIB, dan pembayarannya memakai mode sandbox Midtrans.
 
 ## Daftar isi
 
@@ -15,6 +15,7 @@ Proyek ini merupakan tugas besar mata kuliah Pengembangan Perangkat Lunak (PPL),
 - [Tugas terjadwal](#tugas-terjadwal)
 - [Akun demo](#akun-demo)
 - [Pengujian](#pengujian)
+- [Keamanan](#keamanan)
 - [Struktur proyek](#struktur-proyek)
 - [Dokumentasi](#dokumentasi)
 - [Tim pengembang](#tim-pengembang)
@@ -120,16 +121,25 @@ Setiap command juga dapat dijalankan manual. Untuk keperluan demo, `php artisan 
 
 ## Akun demo
 
-Seeder menyediakan satu akun untuk setiap peran. Kata sandi tercantum di [database/seeders/UserSeeder.php](database/seeders/UserSeeder.php).
+`php artisan migrate:fresh --seed` membuat akun berikut. Semua akun memakai kata sandi `password`. Di lingkungan lokal (`APP_ENV=local`), halaman masuk menampilkan tombol yang mengisi email akun demo secara otomatis.
 
 | Peran | Email | Keterangan |
 |---|---|---|
 | Merchant | `merchant@pangankita.test` | Toko terverifikasi |
 | Merchant | `pending@pangankita.test` | Toko menunggu verifikasi |
+| Merchant | `pasar@pangankita.test` | Pendaftaran menunggu verifikasi admin |
+| Merchant | `sembako@pangankita.test` | Pendaftaran ditolak admin |
 | Pembeli | `buyer@pangankita.test` | |
 | Admin | `admin@pangankita.test` | Pengelola platform |
 
-Akun ini hanya untuk pengembangan lokal. Jangan menjalankan seeder demo di lingkungan bersama atau produksi.
+Untuk mengisi contoh produk, batch, dan riwayat pesanan (dipakai laporan finansial dan katalog *clearance*), jalankan:
+
+```bash
+php artisan db:seed --class=ReportDemoSeeder
+php artisan clearance:process
+```
+
+Akun dan data ini hanya untuk pengembangan dan demo. Jangan menjalankan seeder demo pada basis data yang berisi data asli.
 
 ## Pengujian
 
@@ -152,6 +162,15 @@ php artisan dusk                           # terminal 2
 ```
 
 Tangkapan layar dari test yang gagal disimpan di `tests/Browser/screenshots/`.
+
+## Keamanan
+
+- Hak akses per peran memakai middleware `role:` dan `merchant.verified`. Akses ke pesanan, produk, dan batch dicek kepemilikannya.
+- Semua form memakai token CSRF. Webhook pembayaran hanya diterima bila *signature* Midtrans valid.
+- Dokumen pendaftaran merchant dan bukti *dispute* disimpan di disk privat dengan nama acak, dan tipe filenya divalidasi.
+- Pemeriksaan dependensi dengan `composer audit` dan `npm audit` tidak menemukan kerentanan (20 Desember 2026).
+
+Temuan pemeriksaan keamanan dan perbaikannya tercatat di [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## Struktur proyek
 
