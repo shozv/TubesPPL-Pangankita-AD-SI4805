@@ -1,322 +1,204 @@
 @extends('layouts.app')
 
-@section('title', 'Pesanan Saya — PanganKita')
-@section('page-title', 'Pesanan Saya')
-@section('page-subtitle', 'Riwayat pesanan dan status serah terima di satu tempat · PBI-11')
+@section('title', 'Pesanan saya | PanganKita')
+@section('page-title', 'Pesanan saya')
+@section('page-subtitle', 'Pantau batas waktu pembayaran, status pengambilan, dan riwayat transaksi Anda.')
 
 @section('content')
-<div class="space-y-6">
+@php
+    $tabs = [
+        'aktif' => ['label' => 'Aktif', 'count' => $aktifCount],
+        'selesai' => ['label' => 'Selesai', 'count' => $selesaiCount],
+        'dibatalkan' => ['label' => 'Dibatalkan', 'count' => $dibatalkanCount],
+        'semua' => ['label' => 'Semua', 'count' => $semuaCount],
+    ];
+    $rupiah = fn ($value) => 'Rp' . number_format((float) $value, 0, ',', '.');
+@endphp
 
-    {{-- ═══════════════════════════════════════════════════════════════════════
-         Tab Navigasi Status Pesanan (Mengacu Mockup Proposal Hal 44)
-         ════════════════════════════════════════════════════════════════════ --}}
-    <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
-        <a
-            href="{{ route('orders.index', ['tab' => 'aktif']) }}"
-            class="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors {{ $tab === 'aktif' ? 'bg-emerald-700 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100' }}"
-        >
-            <span>Aktif</span>
-            <span class="rounded-full px-2 py-0.5 text-xs {{ $tab === 'aktif' ? 'bg-emerald-800 text-emerald-100' : 'bg-slate-200 text-slate-700' }}">
-                {{ $aktifCount }}
-            </span>
+<nav aria-label="Status pesanan" class="tab-bar">
+    @foreach ($tabs as $key => $item)
+        <a href="{{ route('orders.index', ['tab' => $key]) }}"
+           @if ($tab === $key) aria-current="page" @endif
+           class="tab-item">
+            <span>{{ $item['label'] }}</span>
+            <span class="chip {{ $tab === $key ? 'chip-brand' : 'chip-netral' }} angka">{{ $item['count'] }}</span>
         </a>
+    @endforeach
+</nav>
 
-        <a
-            href="{{ route('orders.index', ['tab' => 'selesai']) }}"
-            class="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors {{ $tab === 'selesai' ? 'bg-emerald-700 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100' }}"
-        >
-            <span>Selesai</span>
-            <span class="rounded-full px-2 py-0.5 text-xs {{ $tab === 'selesai' ? 'bg-emerald-800 text-emerald-100' : 'bg-slate-200 text-slate-700' }}">
-                {{ $selesaiCount }}
-            </span>
-        </a>
+@if ($orders->isEmpty())
+    <section class="mt-6 rounded-xl border border-[#D5DFDF] bg-white p-10 text-center">
+        @if ((int) $semuaCount === 0)
+            <h2 class="text-lg font-extrabold text-tinta">Belum ada riwayat pesanan</h2>
+            <p class="mx-auto mt-1 max-w-md text-sm text-redup">Pesanan yang Anda buat dari katalog clearance akan muncul di halaman ini.</p>
+        @else
+            <h2 class="text-lg font-extrabold text-tinta">Tidak ada pesanan pada tab ini</h2>
+            <p class="mx-auto mt-1 max-w-md text-sm text-redup">Pilih tab status lain atau mulai belanja di katalog clearance.</p>
+        @endif
+        <a href="{{ route('catalog.clearance') }}" class="tombol-utama mt-5 px-6 text-sm">Lihat katalog clearance</a>
+    </section>
+@else
+    <div class="mt-6 space-y-5">
+        @foreach ($orders as $order)
+            @php
+                $currentUser = auth()->user();
+                $isPending = $order->isPendingPayment();
+                $isPaid = $order->isPaid();
+                $isCompleted = $order->isCompleted();
+                $isCancelled = $order->isCancelled();
+                $isDisputed = $order->isDisputed();
 
-        <a
-            href="{{ route('orders.index', ['tab' => 'dibatalkan']) }}"
-            class="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors {{ $tab === 'dibatalkan' ? 'bg-emerald-700 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100' }}"
-        >
-            <span>Dibatalkan</span>
-            <span class="rounded-full px-2 py-0.5 text-xs {{ $tab === 'dibatalkan' ? 'bg-rose-100 text-rose-800' : 'bg-slate-200 text-slate-700' }}">
-                {{ $dibatalkanCount }}
-            </span>
-        </a>
+                $hasReview = $order->hasReview();
+                $hasDispute = $order->hasDispute();
+                $canReview = $currentUser ? $order->canBeReviewedBy($currentUser) : false;
+                $canDispute = $currentUser ? $order->canBeDisputedBy($currentUser) : false;
 
-        <a
-            href="{{ route('orders.index', ['tab' => 'semua']) }}"
-            class="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors {{ $tab === 'semua' ? 'bg-emerald-700 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100' }}"
-        >
-            <span>Semua</span>
-            <span class="rounded-full px-2 py-0.5 text-xs {{ $tab === 'semua' ? 'bg-emerald-800 text-emerald-100' : 'bg-slate-200 text-slate-700' }}">
-                {{ $semuaCount }}
-            </span>
-        </a>
-    </div>
+                $remMinutes = (int) ceil($order->remainingSeconds() / 60);
 
-    {{-- ═══════════════════════════════════════════════════════════════════════
-         Daftar Kartu Pesanan
-         ════════════════════════════════════════════════════════════════════ --}}
-    @if ($orders->isEmpty())
-        <div class="rounded-xl border border-slate-200 bg-white p-12 text-center">
-            <span aria-hidden="true" class="mx-auto flex size-12 items-center justify-center rounded-full bg-slate-100 text-2xl">📦</span>
-            <h3 class="mt-4 text-base font-semibold text-slate-900">Belum ada pesanan pada tab ini</h3>
-            <p class="mt-1 text-sm text-slate-600">
-                Temukan berbagai bahan pangan berkualitas dengan diskon clearance di katalog kami.
-            </p>
-            <div class="mt-6">
-                <a
-                    href="{{ route('catalog.clearance') }}"
-                    class="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800"
-                >
-                    Lihat Katalog Clearance
-                </a>
-            </div>
-        </div>
-    @else
-        <div class="space-y-5">
-            @foreach ($orders as $order)
-                @php
-                    $currentUser = auth()->user();
-                    $isPending = $order->isPendingPayment();
-                    $isPaid = $order->isPaid();
-                    $isCompleted = $order->isCompleted();
-                    $isCancelled = $order->isCancelled();
-                    $isDisputed = $order->isDisputed();
+                [$statusClass, $statusLabel] = match (true) {
+                    $isPending => ['chip-peringatan', 'Menunggu pembayaran'],
+                    $isPaid => ['chip-brand', 'Lunas, siap diambil'],
+                    $isCompleted => ['chip-netral', 'Selesai'],
+                    $isCancelled => ['chip-kritis', 'Dibatalkan'],
+                    $isDisputed => ['chip-kritis', 'Dalam sengketa'],
+                    default => [null, null],
+                };
+                $totalTone = $isCancelled ? 'text-redup' : ($isCompleted ? 'text-tinta' : 'text-brand-800');
+            @endphp
 
-                    $hasReview = $order->hasReview();
-                    $hasDispute = $order->hasDispute();
-                    $canReview = $currentUser ? $order->canBeReviewedBy($currentUser) : false;
-                    $canDispute = $currentUser ? $order->canBeDisputedBy($currentUser) : false;
-
-                    $remSeconds = $order->remainingSeconds();
-                    $remMinutes = ceil($remSeconds / 60);
-                @endphp
-
-                <article class="overflow-hidden rounded-xl border {{ $isCancelled ? 'border-rose-200 bg-rose-50/20' : 'border-slate-200 bg-white' }} shadow-sm">
-                    {{-- Header Kartu Pesanan --}}
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/60 px-5 py-3">
-                        <div class="flex flex-wrap items-center gap-3">
-                            <span class="font-mono text-sm font-bold text-slate-900">{{ $order->formattedOrderNumber() }}</span>
-                            <span class="text-xs text-slate-500">•</span>
-                            <span class="text-xs font-medium text-slate-700">{{ $order->merchant?->store_name ?? 'Toko Pangan' }}</span>
-                            <span class="text-xs text-slate-500">•</span>
-                            <time class="text-xs text-slate-500" datetime="{{ $order->created_at?->toIso8601String() }}">
-                                {{ $order->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }} WIB
-                            </time>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            @if ($isPending)
-                                <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                                    <span class="size-1.5 rounded-full bg-amber-500"></span>
-                                    Menunggu Pembayaran
-                                </span>
-                            @elseif ($isPaid)
-                                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                                    <span class="size-1.5 rounded-full bg-emerald-600"></span>
-                                    Lunas, siap diambil
-                                </span>
-                            @elseif ($isCompleted)
-                                <span class="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-800">
-                                    Selesai
-                                </span>
-                            @elseif ($isCancelled)
-                                <span class="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">
-                                    Dibatalkan
-                                </span>
-                            @elseif ($isDisputed)
-                                <span class="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">
-                                    Dalam Sengketa
-                                </span>
-                            @endif
-
-                            @if ($hasReview)
-                                <span class="status-chip bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                    ★ {{ $order->review->rating }}/{{ \App\Models\Review::MAX_RATING }} · Diulas
-                                </span>
-                            @endif
-
-                            @if ($hasDispute)
-                                @php
-                                    $disputeChip = match ($order->dispute->status) {
-                                        \App\Models\Dispute::STATUS_RESOLVED => ['class' => 'bg-emerald-100 text-emerald-700', 'label' => 'Dispute: Resolved'],
-                                        \App\Models\Dispute::STATUS_REJECTED => ['class' => 'bg-rose-100 text-rose-700', 'label' => 'Dispute: Rejected'],
-                                        default => ['class' => 'bg-amber-100 text-amber-800', 'label' => 'Dispute: Open'],
-                                    };
-                                @endphp
-                                <span class="status-chip {{ $disputeChip['class'] }}">
-                                    {{ $disputeChip['label'] }}
-                                </span>
-                            @endif
-                        </div>
+            <article class="overflow-hidden rounded-xl border {{ $isCancelled ? 'border-[#F43F5E]' : 'border-[#D5DFDF]' }} bg-white">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#D5DFDF] bg-[#F7FAFA] px-5 py-3.5">
+                    <div class="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+                        <h2 class="font-mono font-extrabold text-tinta">{{ $order->formattedOrderNumber() }}</h2>
+                        <span aria-hidden="true" class="text-redup">·</span>
+                        <span class="font-bold text-tinta">{{ $order->merchant?->store_name ?? 'Toko pangan' }}</span>
+                        <span aria-hidden="true" class="text-redup">·</span>
+                        <time class="angka text-xs text-redup" datetime="{{ $order->created_at?->toIso8601String() }}">
+                            {{ $order->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }} WIB
+                        </time>
                     </div>
 
-                    {{-- Banner Peringatan / Status Khusus (SKF-11 Auto-Cancel & Alasan) --}}
-                    @if ($isPending)
-                        <div class="border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-xs text-amber-900">
-                            <div class="flex items-center justify-between gap-3">
-                                <div class="flex items-center gap-2">
-                                    <span aria-hidden="true" class="font-bold">⏰</span>
-                                    <span>
-                                        Sisa waktu bayar: <strong>~{{ $remMinutes }} menit</strong> (batas: {{ $order->expires_at?->timezone('Asia/Jakarta')->format('H:i') }} WIB) · setelah lewat batas, pesanan dibatalkan otomatis dan stok dikembalikan.
-                                    </span>
-                                </div>
-                                <span class="text-xs font-semibold text-amber-800">PBI-11 Timeout</span>
-                            </div>
-                        </div>
-                    @elseif ($isCancelled)
-                        <div class="border-b border-rose-200 bg-rose-50 px-5 py-2.5 text-xs text-rose-900">
-                            <div class="flex items-start gap-2">
-                                <span aria-hidden="true" class="mt-0.5 font-bold text-rose-600">✕</span>
-                                <div>
-                                    <p class="font-semibold text-rose-950">
-                                        Alasan Pembatalan: {{ $order->cancellationReasonDisplay() }}
-                                    </p>
-                                    @if ($order->isCancelledByBuyer())
-                                        <p class="mt-0.5 text-rose-800">
-                                            Pesanan ini dibatalkan atas permintaan Anda. Stok dari batch produk yang sempat direservasi telah dikembalikan ke katalog clearance.
-                                        </p>
-                                    @else
-                                        <p class="mt-0.5 text-rose-800">
-                                            Stok dari batch produk yang sempat direservasi telah dikembalikan ke katalog clearance secara otomatis (SKF-11).
-                                        </p>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
-                    @endif
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        @if ($statusLabel)
+                            <span class="chip {{ $statusClass }}">{{ $statusLabel }}</span>
+                        @endif
 
-                    @if ($hasDispute)
-                        @php
-                            $disputeStripTone = match ($order->dispute->status) {
-                                \App\Models\Dispute::STATUS_RESOLVED => 'border-emerald-200 bg-emerald-50 text-emerald-950',
-                                \App\Models\Dispute::STATUS_REJECTED => 'border-rose-200 bg-rose-50 text-rose-950',
-                                default => 'border-amber-200 bg-amber-50 text-amber-950',
-                            };
-                        @endphp
-                        <div class="border-b {{ $disputeStripTone }} px-5 py-2.5 text-xs">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <p class="min-w-0 flex-1 truncate">
-                                    @if ($order->dispute->isFinalized())
-                                        <span class="font-semibold">
-                                            Keputusan Admin ({{ $order->dispute->isResolved() ? 'Resolved' : 'Rejected' }}):
-                                        </span>
-                                        <span>{{ $order->dispute->admin_note ?: 'Dispute telah diputuskan.' }}</span>
-                                    @else
-                                        <span class="font-semibold">Dispute Sedang Ditinjau Admin:</span>
-                                        <span>{{ $order->dispute->reason }}</span>
-                                    @endif
-                                </p>
-                                <a
-                                    href="{{ route('orders.show', $order) }}#dispute-pesanan"
-                                    class="shrink-0 font-semibold underline-offset-2 hover:underline"
-                                >
-                                    Lihat detail ›
-                                </a>
-                            </div>
-                        </div>
-                    @endif
-
-                    {{-- Daftar Rincian Item Pesanan --}}
-                    <div class="divide-y divide-slate-100 px-5 py-3">
-                        @foreach ($order->items as $item)
-                            <div class="flex items-center justify-between gap-4 py-2.5">
-                                <div class="min-w-0">
-                                    <p class="truncate text-sm font-medium text-slate-900">
-                                        {{ $item->batch?->product?->name ?? 'Produk Pangan' }}
-                                    </p>
-                                    <p class="text-xs text-slate-500">
-                                        Lot: <span class="font-mono text-slate-700">{{ $item->batch?->lot_number ?? '-' }}</span> ·
-                                        {{ rtrim(rtrim((string) $item->qty, '0'), '.') }} {{ $item->batch?->product?->unit ?? 'unit' }} × Rp{{ number_format($item->unit_price, 0, ',', '.') }}
-                                    </p>
-                                </div>
-                                <div class="text-right">
-                                    <span class="text-sm font-semibold text-slate-900">
-                                        Rp{{ number_format((float) $item->unit_price * (float) $item->qty, 0, ',', '.') }}
-                                    </span>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-
-                    {{-- Footer Kartu Pesanan: Total & Aksi --}}
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/50 px-5 py-3.5">
-                        <div class="text-xs text-slate-600">
-                            Total Tagihan:
-                            <span class="ml-1 text-base font-bold text-emerald-800">
-                                Rp{{ number_format($order->totalAmount(), 0, ',', '.') }}
+                        @if ($hasReview)
+                            <span class="chip chip-brand">
+                                <span aria-hidden="true">★</span> {{ $order->review->rating }}/{{ \App\Models\Review::MAX_RATING }} · Diulas
                             </span>
-                        </div>
+                        @endif
 
-                        <div class="flex flex-wrap items-center gap-2">
-                            <a
-                                href="{{ route('orders.show', $order) }}"
-                                class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                            >
-                                Lihat Rincian
-                            </a>
+                        @if ($hasDispute)
+                            @php
+                                [$disputeClass, $disputeLabel] = match ($order->dispute->status) {
+                                    \App\Models\Dispute::STATUS_RESOLVED => ['chip-brand', 'Dispute: Resolved'],
+                                    \App\Models\Dispute::STATUS_REJECTED => ['chip-kritis', 'Dispute: Rejected'],
+                                    default => ['chip-peringatan', 'Dispute: Open'],
+                                };
+                            @endphp
+                            <span class="chip {{ $disputeClass }}">{{ $disputeLabel }}</span>
+                        @endif
+                    </div>
+                </div>
 
-                            @if ($isPaid)
-                                <a
-                                    href="{{ route('orders.handover.show', $order) }}"
-                                    class="inline-flex items-center rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
-                                >
-                                    Kode QR/OTP
-                                </a>
-                            @endif
+                @if ($isPending)
+                    <div class="border-b border-[#F59E0B] bg-[#FEF3C7] px-5 py-2.5 text-xs text-[#92400E]">
+                        Sisa waktu pembayaran: <strong class="angka font-extrabold">{{ $remMinutes }} menit</strong>
+                        (batas <span class="angka font-bold">{{ $order->expires_at?->timezone('Asia/Jakarta')->format('H:i') }} WIB</span>).
+                        Lewat dari waktu tersebut, pesanan dibatalkan otomatis dan stok dikembalikan ke katalog.
+                    </div>
+                @elseif ($isCancelled)
+                    <div class="border-b border-[#FDA4AF] bg-[#FFE4E6] px-5 py-2.5 text-xs text-[#9F1239]">
+                        <p class="font-extrabold">Alasan pembatalan: {{ $order->cancellationReasonDisplay() }}</p>
+                        @if ($order->isCancelledByBuyer())
+                            <p class="mt-0.5">Pesanan ini dibatalkan atas permintaan Anda. Stok yang sempat direservasi telah dikembalikan ke katalog clearance.</p>
+                        @else
+                            <p class="mt-0.5">Stok yang sempat direservasi telah dikembalikan otomatis ke katalog clearance.</p>
+                        @endif
+                    </div>
+                @endif
 
-                            @if ($canReview)
-                                <a
-                                    href="{{ route('orders.show', $order) }}#ulasan-pesanan"
-                                    class="inline-flex items-center rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
-                                >
-                                    Beri Ulasan
-                                </a>
-                            @endif
-
-                            @if ($canDispute)
-                                <a
-                                    href="{{ route('orders.show', $order) }}#dispute-pesanan"
-                                    class="inline-flex items-center rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
-                                >
-                                    Ajukan Dispute
-                                </a>
-                            @elseif ($hasDispute)
-                                <a
-                                    href="{{ route('orders.show', $order) }}#dispute-pesanan"
-                                    class="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
-                                >
-                                    Lihat Status Dispute
-                                </a>
-                            @endif
-
-                            @if ($isPending)
-                                <a
-                                    href="{{ route('payments.show', $order) }}"
-                                    class="inline-flex items-center rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
-                                >
-                                    Bayar sekarang
-                                </a>
-
-                                <form method="POST" action="{{ route('orders.cancel', $order) }}" onsubmit="return confirm('Yakin ingin membatalkan pesanan ini? Stok akan dikembalikan ke katalog.')">
-                                    @csrf
-                                    <button
-                                        type="submit"
-                                        class="inline-flex items-center rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                                    >
-                                        Batalkan
-                                    </button>
-                                </form>
-                            @endif
+                @if ($hasDispute)
+                    @php
+                        $disputeStripTone = match ($order->dispute->status) {
+                            \App\Models\Dispute::STATUS_RESOLVED => 'border-[#D5DFDF] bg-brand-50 text-tinta',
+                            \App\Models\Dispute::STATUS_REJECTED => 'border-[#FDA4AF] bg-[#FFE4E6] text-[#9F1239]',
+                            default => 'border-[#F59E0B] bg-[#FEF3C7] text-[#92400E]',
+                        };
+                    @endphp
+                    <div class="border-b {{ $disputeStripTone }} px-5 py-2.5 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="min-w-0 flex-1">
+                                @if ($order->dispute->isFinalized())
+                                    <span class="font-extrabold">Keputusan Admin ({{ $order->dispute->isResolved() ? 'Resolved' : 'Rejected' }}):</span>
+                                    <span>{{ $order->dispute->admin_note ?: 'Dispute telah diputuskan.' }}</span>
+                                @else
+                                    <span class="font-extrabold">Dispute Sedang Ditinjau Admin:</span>
+                                    <span>{{ $order->dispute->reason }}</span>
+                                @endif
+                            </p>
+                            <a href="{{ route('orders.show', $order) }}#dispute-pesanan" class="tautan shrink-0 font-bold">Lihat detail</a>
                         </div>
                     </div>
-                </article>
-            @endforeach
+                @endif
 
-            <div class="pt-2">
-                {{ $orders->links() }}
-            </div>
+                <div class="divide-y divide-[#D5DFDF] px-5 py-2">
+                    @foreach ($order->items as $item)
+                        <div class="flex items-center justify-between gap-4 py-3">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-extrabold text-tinta">{{ $item->batch?->product?->name ?? 'Produk pangan' }}</p>
+                                <p class="text-xs text-redup">
+                                    Batch <span class="font-mono text-tinta">{{ $item->batch?->lot_number ?? '-' }}</span> ·
+                                    <span class="angka">{{ rtrim(rtrim((string) $item->qty, '0'), '.') }} {{ $item->batch?->product?->unit ?? 'unit' }} × {{ $rupiah($item->unit_price) }}</span>
+                                </p>
+                            </div>
+                            <span class="angka shrink-0 text-sm font-extrabold text-tinta">{{ $rupiah((float) $item->unit_price * (float) $item->qty) }}</span>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#D5DFDF] bg-[#F7FAFA] px-5 py-3.5">
+                    <p class="text-sm text-redup">
+                        Total tagihan: <strong class="angka ml-1 text-base font-black {{ $totalTone }}">{{ $rupiah($order->totalAmount()) }}</strong>
+                    </p>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="{{ route('orders.show', $order) }}" class="tombol-netral px-4 text-xs">Lihat rincian</a>
+
+                        @if ($isPaid)
+                            <a href="{{ route('orders.handover.show', $order) }}" class="tombol-utama px-4 text-xs">Kode QR/OTP</a>
+                        @endif
+
+                        @if ($canReview)
+                            <a href="{{ route('orders.show', $order) }}#ulasan-pesanan" class="tombol-utama px-4 text-xs">Beri Ulasan</a>
+                        @endif
+
+                        @if ($canDispute)
+                            <a href="{{ route('orders.show', $order) }}#dispute-pesanan" class="tombol-bahaya px-4 text-xs">Ajukan Dispute</a>
+                        @elseif ($hasDispute)
+                            <a href="{{ route('orders.show', $order) }}#dispute-pesanan" class="tombol-netral px-4 text-xs">Lihat Status Dispute</a>
+                        @endif
+
+                        @if ($isPending)
+                            <a href="{{ route('payments.show', $order) }}" class="tombol-utama px-4 text-xs">Bayar sekarang</a>
+
+                            <form method="POST" action="{{ route('orders.cancel', $order) }}"
+                                  data-confirm="Batalkan pesanan {{ $order->formattedOrderNumber() }}?"
+                                  data-confirm-body="Pesanan akan dibatalkan dan stok dikembalikan ke katalog clearance."
+                                  data-confirm-label="Batalkan pesanan" data-confirm-tone="danger">
+                                @csrf
+                                <button type="submit" class="tombol-bahaya px-4 text-xs">Batalkan</button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+            </article>
+        @endforeach
+
+        <div class="pt-2">
+            {{ $orders->links() }}
         </div>
-    @endif
-
-</div>
+    </div>
+@endif
 @endsection
