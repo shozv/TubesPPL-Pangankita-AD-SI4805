@@ -11,7 +11,9 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 /**
@@ -20,6 +22,7 @@ use Tests\TestCase;
  * Strategi pengujian:
  * - JSON pesanan: peran pembeli | merchant pemilik toko; endpoint rincian | daftar.
  *   Data internal (harga pokok, dokumen legal) dan kontak pihak lain tidak boleh ikut, data pesanan tetap ada.
+ * - Log webhook: order_id berisi baris log palsu pada request tanpa tanda tangan valid.
  */
 class SecurityHardeningTest extends TestCase
 {
@@ -140,5 +143,29 @@ class SecurityHardeningTest extends TestCase
             ->assertJsonMissingPath('orders.data.0.items.0.unit_cost')
             ->assertJsonMissingPath('orders.data.0.items.0.batch.cost_price')
             ->assertJsonMissingPath('orders.data.0.merchant.legal_doc_path');
+    }
+
+    public function test_webhook_tanpa_tanda_tangan_valid_tidak_bisa_menyisipkan_baris_log_palsu(): void
+    {
+        config(['services.midtrans.server_key' => 'kunci-server-uji']);
+        $palsu = "1'.\n[2026-12-21 10:00:00] production.CRITICAL: Admin login dari IP asing";
+
+        $logs = [];
+        Event::listen(MessageLogged::class, function (MessageLogged $event) use (&$logs) {
+            $logs[] = $event->message.' '.json_encode($event->context);
+        });
+
+        $this->postJson(route('webhooks.payment'), [
+            'order_id' => $palsu,
+            'status_code' => '200',
+            'gross_amount' => '1000',
+            'signature_key' => 'tanda-tangan-palsu',
+        ])->assertStatus(400);
+
+        $this->assertNotEmpty($logs);
+        foreach ($logs as $line) {
+            $this->assertStringNotContainsString("\n", $line);
+            $this->assertStringNotContainsString('tanda-tangan-palsu', $line);
+        }
     }
 }

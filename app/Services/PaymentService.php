@@ -215,7 +215,7 @@ class PaymentService
             ! isset($payload['gross_amount'])
         ) {
             Log::warning('PBI-09: Parameter tanda tangan webhook tidak lengkap.', [
-                'payload' => $payload,
+                'fields' => array_keys($payload),
             ]);
 
             return false;
@@ -231,7 +231,7 @@ class PaymentService
         $isValid = hash_equals($expectedSignature, (string) $payload['signature_key']);
 
         if (! $isValid) {
-            Log::warning("PBI-09: Tanda tangan webhook TIDAK VALID untuk order '{$payload['order_id']}'.");
+            Log::warning('PBI-09: Tanda tangan webhook TIDAK VALID.', ['order_id' => $payload['order_id']]);
         }
 
         return $isValid;
@@ -255,7 +255,7 @@ class PaymentService
         $order = $this->resolveOrder($rawOrderId);
 
         if (! $order) {
-            Log::error("PBI-09: Pesanan tidak ditemukan untuk webhook order_id '{$rawOrderId}'.");
+            Log::error('PBI-09: Pesanan tidak ditemukan untuk webhook.', ['order_id' => $rawOrderId]);
             throw new \RuntimeException("Pesanan tidak ditemukan untuk referensi '{$rawOrderId}'.");
         }
 
