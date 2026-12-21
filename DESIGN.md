@@ -23,7 +23,7 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 1 (**Diterapkan**). Alasan: pengguna utama be
 | Warna utama | Hijau petrol (`brand-800` #00615F, hover `brand-900` #004A48, latar lembut `brand-50` #E6F2F2) | Diterapkan (PR #37) | Mengikuti mockupFinal; kontras putih di atas #00615F 7.30:1. Sebelumnya emerald (`emerald-700` #047857, 5.48:1), yang masih dipakai halaman yang belum masuk Tahap 2 UI. |
 | Netral | `tinta` #252D2D untuk teks (14.08:1), `redup` #5F6D6D untuk teks sekunder (5.39:1), `garis` #7E8C8C hanya untuk garis (3.49:1, tidak cukup untuk teks), latar `kanvas` #F4F7F7 | Diterapkan (PR #37) | Netral kehijauan yang serasi dengan warna utama dan tetap membuat warna status menonjol. Sebelumnya slate. |
 | Motif identitas | Penanda sisa hari "H-n" dan coret harga normal vs harga clearance | Diterapkan | Inti produk (FEFO dan diskon bertingkat) terlihat di setiap kartu dan tabel. |
-| Logo | Monogram "PK" di kotak emerald | **Rekomendasi** | Placeholder dari mockup awal. Logo final belum dikonfirmasi tim (antislop R-23). |
+| Logo | Monogram "PK" di kotak hijau petrol (`bg-brand-800`) | **Rekomendasi** | Placeholder dari mockup awal. Logo final belum dikonfirmasi tim (antislop R-23). |
 | Gradasi | Satu gradasi `emerald-800 → emerald-700` hanya di hero katalog | Diterapkan | Menandai satu-satunya halaman pemasaran (katalog pembeli). Tidak dipakai di panel kerja. |
 
 ## 2. Palet warna
