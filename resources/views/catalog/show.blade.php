@@ -1,197 +1,147 @@
 @extends('layouts.app')
 
-@section('title', $batch->product->name . ' — Pangan Clearance · PanganKita')
-@section('page-title', $batch->product->name)
-@section('page-subtitle', 'Detail produk pangan clearance · Wajib dikonsumsi sebelum ' . $batch->expiry_date->format('d M Y'))
+@php
+    $daysLeft = $batch->daysLeft();
+    $discountPct = $batch->discountPercentage();
+    $expiryShort = $batch->expiry_date->locale('id')->translatedFormat('d M Y');
+    $expiryLong = $batch->expiry_date->locale('id')->translatedFormat('d F Y');
+    $merchant = $batch->product->merchant;
+    $unit = $batch->product->unit;
+    $remainingLabel = match (true) {
+        $daysLeft <= 0 => 'Berakhir hari ini, ' . $expiryShort,
+        $daysLeft === 1 => 'Berakhir besok, ' . $expiryShort,
+        default => 'Berakhir ' . $expiryShort,
+    };
+    $dayChip = $daysLeft <= 1 ? 'chip-kritis' : ($daysLeft <= 3 ? 'chip-peringatan-padat' : 'chip-netral');
+    $maxQty = (int) $batch->qty_available;
+@endphp
+
+@section('title', $batch->product->name . ' · Pangan Clearance · PanganKita')
+@section('page-title', 'Detail produk')
+@section('page-subtitle', 'Konsumsi sebelum ' . $expiryShort)
 
 @section('content')
-<div class="max-w-4xl mx-auto space-y-6">
+<div class="mx-auto max-w-5xl">
+    <a href="{{ route('catalog.clearance') }}" class="tautan inline-flex min-h-11 items-center text-sm font-bold">
+        Kembali ke Katalog Clearance
+    </a>
 
-    {{-- ═══════════════════════════════════════════════════════════════════════
-         Navigasi balik ke katalog
-         ════════════════════════════════════════════════════════════════════ --}}
-    <div>
-        <a href="{{ route('catalog.clearance') }}"
-           class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-emerald-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded"
-        >
-            <span aria-hidden="true">←</span> Kembali ke Katalog Pangan Clearance
-        </a>
-    </div>
+    <div class="mt-3 space-y-6">
+        <section aria-label="Peringatan batas konsumsi" class="rounded-xl border border-[#F59E0B] bg-[#FEF3C7] p-4 text-sm text-[#92400E]">
+            <h2 class="font-extrabold">Konsumsi sebelum batas tanggal kedaluwarsa</h2>
+            <p class="mt-1 leading-relaxed">
+                Batch ini mendekati akhir masa simpan. Wajib diambil dan dikonsumsi sebelum <strong class="angka font-extrabold">{{ $expiryLong }}</strong> untuk menjaga keamanan pangan.
+            </p>
+        </section>
 
-    {{-- ═══════════════════════════════════════════════════════════════════════
-         SKNF-07 — Banner disclaimer keamanan konsumsi (wajib tampil di detail)
-         ════════════════════════════════════════════════════════════════════ --}}
-    <section
-        class="rounded-xl border border-amber-300 bg-amber-50 p-4 shadow-sm"
-        role="alert"
-        aria-label="Peringatan keamanan konsumsi"
-    >
-        <div class="flex items-start gap-3">
-            <span
-                aria-hidden="true"
-                class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-200 text-amber-900 text-base font-bold"
-            >⚠️</span>
-            <div>
-                <h2 class="text-sm font-bold text-amber-950">
-                    Peringatan Keamanan Konsumsi (SKNF-07)
-                </h2>
-                <p class="mt-1 text-xs leading-relaxed text-amber-900">
-                    Produk ini mendekati masa simpan akhir.
-                    <strong>Wajib segera dikonsumsi sebelum tanggal
-                    {{ $batch->expiry_date->format('d M Y') }}</strong>
-                    demi menjaga keamanan dan mutu pangan Anda.
-                    Tanggal kedaluwarsa yang tertera adalah batas akhir konsumsi yang aman.
-                </p>
-            </div>
-        </div>
-    </section>
-
-    {{-- ═══════════════════════════════════════════════════════════════════════
-         Kartu Detail Produk
-         ════════════════════════════════════════════════════════════════════ --}}
-    <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-0">
-
-            {{-- Gambar produk (placeholder) --}}
-            <div class="flex items-center justify-center bg-emerald-50 border-b md:border-b-0 md:border-r border-slate-100 min-h-56 p-8">
-                <span class="text-7xl" aria-hidden="true">🌾</span>
-            </div>
-
-            {{-- Informasi produk --}}
-            <div class="p-6 flex flex-col justify-between">
-                <div>
-                    {{-- Badge diskon & urgensi --}}
-                    @php
-                        $daysLeft    = $batch->daysLeft();
-                        $discountPct = $batch->discountPercentage();
-                        $urgencyClass = $daysLeft <= 1
-                            ? 'bg-rose-600 text-white font-bold'
-                            : 'bg-amber-100 text-amber-900 font-semibold';
-                        $urgencyLabel = $daysLeft === 0 ? 'Hari Ini!' : "Sisa {$daysLeft} Hari";
-                    @endphp
-
-                    <div class="flex items-center gap-2 mb-3 flex-wrap">
-                        <span class="status-chip bg-rose-100 text-rose-700 font-bold">
-                            🏷 Hemat {{ $discountPct }}%
-                        </span>
-                        <span class="status-chip {{ $urgencyClass }}">
-                            ⏳ {{ $urgencyLabel }}
-                        </span>
-                        @if($batch->product->category)
-                            <span class="status-chip bg-slate-100 text-slate-600">
-                                {{ $batch->product->category->name }}
-                            </span>
+        <div class="overflow-hidden rounded-2xl border border-[#D5DFDF] bg-white">
+            <div class="grid md:grid-cols-[280px_minmax(0,1fr)]">
+                <div class="panel-gelap flex flex-col justify-between bg-brand-800 p-6 text-white">
+                    <div>
+                        @if ($batch->product->category)
+                            <span class="chip bg-white text-brand-900">{{ $batch->product->category->name }}</span>
                         @endif
+                        <p class="mt-6 text-sm font-bold text-brand-300">Sisa masa simpan</p>
+                        <p class="angka mt-1 text-5xl font-black tracking-tight">H-{{ max(0, $daysLeft) }}</p>
+                        <p class="angka mt-1 text-sm text-brand-300">{{ $remainingLabel }}</p>
                     </div>
-
-                    {{-- Nama & toko --}}
-                    <h1 class="text-2xl font-bold text-slate-900 leading-tight">
-                        {{ $batch->product->name }}
-                    </h1>
-                    <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                        <span aria-hidden="true">🏬</span>
-                        Toko:
-                        <span class="font-semibold text-slate-700">
-                            {{ $batch->product->merchant->store_name }}
-                        </span>
-                        @if($batch->product->merchant->city)
-                            <span class="text-slate-400">· {{ $batch->product->merchant->city }}</span>
-                        @endif
-                    </p>
-
-                    {{-- Tabel info batch --}}
-                    <div class="mt-4 rounded-lg bg-slate-50 px-3 py-2.5 text-xs text-slate-600 space-y-1.5">
-                        <div class="flex justify-between">
-                            <span class="text-slate-400">Nomor Lot</span>
-                            <span class="font-mono font-medium text-slate-800">{{ $batch->lot_number }}</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-slate-400">Batas Kedaluwarsa</span>
-                            <span class="font-bold text-rose-700">{{ $batch->expiry_date->format('d M Y') }}</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-slate-400">Stok Tersedia</span>
-                            <span class="font-semibold text-slate-800">
-                                {{ number_format($batch->qty_available, 0) }}
-                                {{ $batch->product->unit }}
-                            </span>
-                        </div>
-                        @if($batch->product->weight_kg_per_unit)
-                            <div class="flex justify-between">
-                                <span class="text-slate-400">Berat per Unit</span>
-                                <span class="font-medium text-slate-800">
-                                    {{ number_format($batch->product->weight_kg_per_unit, 2) }} kg
-                                </span>
-                            </div>
-                        @endif
+                    <div class="mt-8 border-t border-white/20 pt-4">
+                        <p class="text-xs font-bold uppercase tracking-wider text-brand-300">Potongan aktif</p>
+                        <p class="angka mt-0.5 text-2xl font-black">Hemat {{ $discountPct }}%</p>
+                        <p class="mt-1 text-xs text-brand-300">Pengambilan mandiri di toko</p>
                     </div>
+                </div>
 
-                    {{-- Blok harga --}}
-                    <div class="mt-5">
-                        <div class="flex items-baseline gap-2">
-                            <span class="text-xs text-slate-400 line-through">
-                                Rp{{ number_format($batch->normal_price, 0, ',', '.') }}
-                            </span>
-                            <span class="text-xs text-rose-600 font-semibold">
-                                Diskon {{ $discountPct }}%
-                            </span>
+                <div class="flex flex-col justify-between p-6 sm:p-8">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="chip chip-kritis-padat angka">Diskon {{ $discountPct }}%</span>
+                            <span class="chip {{ $dayChip }} angka">{{ $daysLeft <= 0 ? 'Hari terakhir' : 'Sisa ' . $daysLeft . ' hari' }}</span>
+                            <span class="chip chip-brand">Toko terverifikasi</span>
                         </div>
-                        <div class="text-3xl font-extrabold text-emerald-700 mt-0.5">
-                            Rp{{ number_format($batch->clearance_price, 0, ',', '.') }}
-                        </div>
-                        <p class="mt-1 text-xs text-slate-400">
-                            Hemat Rp{{ number_format($batch->normal_price - $batch->clearance_price, 0, ',', '.') }}
-                            per {{ $batch->product->unit }}
+
+                        <h2 class="mt-3 break-words text-2xl font-extrabold leading-tight text-tinta sm:text-3xl">
+                            {{ $batch->product->name }}
+                        </h2>
+                        <p class="mt-1.5 text-sm text-redup">
+                            Mitra penjual: <strong class="font-extrabold text-tinta">{{ $merchant->store_name }}</strong>
+                            @if ($merchant->city)
+                                · {{ $merchant->city }}
+                            @endif
                         </p>
-                    </div>
-                </div>
+                        @if (filled($batch->product->description))
+                            <p class="mt-3 text-sm leading-relaxed text-redup">{{ $batch->product->description }}</p>
+                        @endif
 
-                {{-- Form Tambah ke Keranjang --}}
-                <div class="mt-6 pt-4 border-t border-slate-100">
-                    @if (auth()->user()?->role === 'buyer')
-                        <form method="POST" action="{{ route('cart.add', $batch) }}" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                            @csrf
-                            <div class="flex items-center gap-2">
-                                <label for="qty" class="text-xs font-semibold text-slate-600">Jumlah:</label>
-                                <input
-                                    type="number"
-                                    id="qty"
-                                    name="qty"
-                                    min="1"
-                                    max="{{ (int) $batch->qty_available }}"
-                                    value="1"
-                                    class="w-20 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs text-center font-semibold text-slate-800 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
-                                >
+                        <dl class="mt-5 grid gap-3 rounded-xl border border-[#D5DFDF] bg-[#F7FAFA] p-4 text-sm sm:grid-cols-2">
+                            <div>
+                                <dt class="text-xs font-bold text-redup">Nomor batch</dt>
+                                <dd class="mt-0.5 break-all font-mono font-bold text-tinta">{{ $batch->lot_number }}</dd>
                             </div>
+                            <div>
+                                <dt class="text-xs font-bold text-redup">Batas kedaluwarsa</dt>
+                                <dd class="angka mt-0.5 font-extrabold text-[#9F1239]">{{ $expiryShort }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-bold text-redup">Stok tersedia</dt>
+                                <dd class="angka mt-0.5 font-extrabold text-tinta">{{ number_format($batch->qty_available, 0, ',', '.') }} {{ $unit }}</dd>
+                            </div>
+                            @if ($batch->product->weight_kg_per_unit)
+                                <div>
+                                    <dt class="text-xs font-bold text-redup">Berat bersih per unit</dt>
+                                    <dd class="angka mt-0.5 font-bold text-tinta">{{ number_format($batch->product->weight_kg_per_unit, 2, ',', '.') }} kg</dd>
+                                </div>
+                            @endif
+                        </dl>
 
-                            <button
-                                type="submit"
-                                class="flex-1 rounded-md bg-emerald-700 py-2.5 px-4 text-center text-xs font-semibold text-white hover:bg-emerald-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
-                            >
-                                🛒 Tambah ke Keranjang Belanja
-                            </button>
-                        </form>
-                    @elseif (auth()->guest())
-                        <div class="flex flex-col sm:flex-row gap-3">
-                            <a href="{{ route('login') }}" class="flex-1 rounded-md bg-emerald-700 py-2.5 text-center text-xs font-semibold text-white hover:bg-emerald-800 transition-colors">
-                                Masuk untuk Membeli
-                            </a>
+                        <div class="mt-6">
+                            <div class="flex flex-wrap items-baseline gap-2.5">
+                                <span class="angka text-3xl font-black text-brand-800">Rp{{ number_format($batch->clearance_price, 0, ',', '.') }}</span>
+                                <span class="angka text-base text-redup line-through">Rp{{ number_format($batch->normal_price, 0, ',', '.') }}</span>
+                            </div>
+                            <p class="angka mt-1 text-sm font-semibold text-redup">
+                                Anda menghemat Rp{{ number_format($batch->normal_price - $batch->clearance_price, 0, ',', '.') }} per {{ $unit }}
+                            </p>
                         </div>
-                    @endif
+                    </div>
+
+                    <div class="mt-6 border-t border-[#D5DFDF] pt-5">
+                        @if (auth()->user()?->role === 'buyer')
+                            <form method="POST" action="{{ route('cart.add', $batch) }}" class="flex flex-col gap-3 sm:flex-row sm:items-end">
+                                @csrf
+                                <div>
+                                    <label for="qty" class="block text-sm font-bold text-redup">Jumlah (maks. <span class="angka">{{ $maxQty }}</span>)</label>
+                                    <input
+                                        type="number"
+                                        id="qty"
+                                        name="qty"
+                                        min="1"
+                                        max="{{ $maxQty }}"
+                                        value="1"
+                                        required
+                                        class="kolom angka mt-1 h-11 w-28 px-3 text-center text-base font-extrabold"
+                                    >
+                                </div>
+                                <button type="submit" class="tombol-utama flex-1 px-6 text-sm">
+                                    Tambah ke Keranjang Belanja
+                                </button>
+                            </form>
+                        @elseif (auth()->guest())
+                            <div class="flex flex-wrap items-center gap-3">
+                                <a href="{{ route('login') }}" class="tombol-utama flex-1 px-6 text-sm">Masuk untuk Membeli</a>
+                                <a href="{{ route('buyer.register') }}" class="tombol-garis px-6 text-sm">Daftar pembeli</a>
+                            </div>
+                        @else
+                            <p class="text-sm text-redup">Pembelian hanya tersedia untuk akun pembeli.</p>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    {{-- ═══════════════════════════════════════════════════════════════════════
-         Catatan kebijakan keamanan pangan (SKNF-07)
-         ════════════════════════════════════════════════════════════════════ --}}
-    <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500 leading-relaxed">
-        <strong class="text-slate-700">📋 Kebijakan Keamanan Pangan PanganKita (SKNF-07):</strong>
-        Produk yang telah melampaui tanggal kedaluwarsa secara otomatis ditarik dari katalog
-        dan tidak dapat dibeli (<em>zero-tolerance expired delisting</em>).
-        Data batch tetap tersimpan di dalam sistem untuk keperluan audit dan pelaporan riwayat inventaris.
+        <p class="rounded-xl border border-[#D5DFDF] bg-white px-4 py-3 text-xs leading-relaxed text-redup">
+            <strong class="font-extrabold text-tinta">Ketentuan penarikan otomatis:</strong> produk yang melewati tanggal kedaluwarsa langsung ditarik dari katalog publik dan tidak dapat dipesan. Data batch tetap tersimpan untuk audit dan riwayat inventaris.
+        </p>
     </div>
-
 </div>
 @endsection
