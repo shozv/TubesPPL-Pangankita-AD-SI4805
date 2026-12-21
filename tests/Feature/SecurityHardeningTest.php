@@ -23,6 +23,7 @@ use Tests\TestCase;
  * - JSON pesanan: peran pembeli | merchant pemilik toko; endpoint rincian | daftar.
  *   Data internal (harga pokok, dokumen legal) dan kontak pihak lain tidak boleh ikut, data pesanan tetap ada.
  * - Log webhook: order_id berisi baris log palsu pada request tanpa tanda tangan valid.
+ * - Pendaftaran merchant: request ke-10 (batas) masih diproses, request ke-11 ditolak 429.
  */
 class SecurityHardeningTest extends TestCase
 {
@@ -167,5 +168,14 @@ class SecurityHardeningTest extends TestCase
             $this->assertStringNotContainsString("\n", $line);
             $this->assertStringNotContainsString('tanda-tangan-palsu', $line);
         }
+    }
+
+    public function test_pendaftaran_merchant_dibatasi_sepuluh_request_per_menit(): void
+    {
+        for ($i = 1; $i <= 10; $i++) {
+            $this->post('/daftar-merchant', [])->assertStatus(302);
+        }
+
+        $this->post('/daftar-merchant', [])->assertStatus(429);
     }
 }
