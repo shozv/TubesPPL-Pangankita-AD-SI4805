@@ -1,12 +1,14 @@
 # DESIGN.md: Sistem Desain PanganKita
 
-Arah desain bersama untuk mockup dan UI aplikasi. Sumber utama: mockup HTML di `../mockup/` (di luar repo, satu folder di atas `Pangankita/`), proposal (`Proposal PPL_V01_Kelompok A-D.docx.pdf` §4.5), dan [docs/PRD.md](docs/PRD.md). Dipakai bersama aturan antislop sebagai filter kualitas; antislop tidak menggantikan dokumen ini.
+Arah desain bersama untuk mockup dan UI aplikasi. Sumber utama: mockup HTML final di `../mockupFinal/` (di luar repo, satu folder di atas `Pangankita/`; menggantikan `../mockup/` sejak 21 Desember 2026), proposal (`Proposal PPL_V01_Kelompok A-D.docx.pdf` §4.5), dan [docs/PRD.md](docs/PRD.md). Dipakai bersama aturan antislop sebagai filter kualitas; antislop tidak menggantikan dokumen ini.
 
 Status setiap keputusan:
 - **Diterapkan**: sudah ada di mockup dan menjadi acuan.
 - **Rekomendasi**: usulan yang belum punya dasar keputusan tim; perlu ditinjau sebelum dianggap final.
 
 Data di mockup selalu data contoh. Mockup tidak terhubung ke backend.
+
+**Pembaruan tema (21 Desember 2026, PR #37).** Tema mengikuti `mockupFinal`: font Nunito dan warna utama hijau petrol, menggantikan Inter dan emerald dari mockup awal. Token dipusatkan di `resources/views/partials/head-assets.blade.php` (konfigurasi Tailwind) dan `public/css/pangankita.css`. Untuk warna dan font, baris bagian 1 dan 3 yang bertanda PR #37 yang berlaku; bagian lain yang masih menyebut kelas emerald menggambarkan halaman yang belum diperbarui di Tahap 2 UI.
 
 ## Design Read dan dial
 
@@ -18,8 +20,8 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 1 (**Diterapkan**). Alasan: pengguna utama be
 
 | Unsur | Keputusan | Status | Alasan |
 |---|---|---|---|
-| Warna utama | Emerald (`emerald-700` #047857) | Diterapkan | Mengasosiasikan pangan segar dan keberlanjutan (SDG 2/12.3); kontras putih di atasnya 5.48:1. |
-| Netral | Slate (`slate-50` latar, `slate-200` garis, `slate-600..900` teks) | Diterapkan | Netral dingin membuat warna status menonjol tanpa bersaing. |
+| Warna utama | Hijau petrol (`brand-800` #00615F, hover `brand-900` #004A48, latar lembut `brand-50` #E6F2F2) | Diterapkan (PR #37) | Mengikuti mockupFinal; kontras putih di atas #00615F 7.30:1. Sebelumnya emerald (`emerald-700` #047857, 5.48:1), yang masih dipakai halaman yang belum masuk Tahap 2 UI. |
+| Netral | `tinta` #252D2D untuk teks (14.08:1), `redup` #5F6D6D untuk teks sekunder (5.39:1), `garis` #7E8C8C hanya untuk garis (3.49:1, tidak cukup untuk teks), latar `kanvas` #F4F7F7 | Diterapkan (PR #37) | Netral kehijauan yang serasi dengan warna utama dan tetap membuat warna status menonjol. Sebelumnya slate. |
 | Motif identitas | Penanda sisa hari "H-n" dan coret harga normal vs harga clearance | Diterapkan | Inti produk (FEFO dan diskon bertingkat) terlihat di setiap kartu dan tabel. |
 | Logo | Monogram "PK" di kotak emerald | **Rekomendasi** | Placeholder dari mockup awal. Logo final belum dikonfirmasi tim (antislop R-23). |
 | Gradasi | Satu gradasi `emerald-800 → emerald-700` hanya di hero katalog | Diterapkan | Menandai satu-satunya halaman pemasaran (katalog pembeli). Tidak dipakai di panel kerja. |
@@ -44,7 +46,7 @@ Larangan **Diterapkan**: `text-slate-500` di atas `bg-slate-100` (4.34:1, gagal 
 
 | Keputusan | Status | Alasan |
 |---|---|---|
-| Inter 400/500/600/700, dimuat dari Google Fonts (`@import` di `mock.css`, `display=swap`) | Diterapkan | Terbaca baik di ukuran kecil untuk tabel padat dan angka rupiah; mendukung `tabular-nums` untuk countdown. |
+| Nunito 400 sampai 900, dimuat dari Google Fonts di `head-assets.blade.php` (`display=swap`) | Diterapkan (PR #37) | Mengikuti mockupFinal; angka rupiah dan countdown tetap memakai `tabular-nums`. Sebelumnya Inter. |
 | Fallback `ui-sans-serif, system-ui, Segoe UI` | Diterapkan | Bila Google Fonts tidak terjangkau (luring), tampilan memakai font sistem dan tata letak tetap utuh. |
 | Skala: `text-xs` 12px (meta, label tabel), `text-sm` 14px (isi, form, tabel), `text-base`/`lg` (judul kartu), `text-2xl` (angka statistik, judul halaman publik) | Diterapkan | Kepadatan informasi aplikasi manajemen. |
 | Huruf kapital + `tracking-wide` hanya untuk header tabel dan label kartu statistik | Diterapkan | Fungsional: membedakan label dari nilai. Tidak dipakai untuk judul bagian. |
@@ -154,7 +156,7 @@ Verifikasi: 18 halaman × 3 lebar (1440, 820, 390px) tanpa overflow horizontal (
 
 **Status: Eksperimen**, diterapkan di mockup pada 19 November 2026 atas permintaan tim. Gaya ini **belum** diterapkan ke UI Laravel; setelah ditinjau, tim memutuskan apakah dibawa ke aplikasi. Bila disetujui, bagian ini menggantikan keputusan radius, bayangan, tab, dan hero di bagian 1 sampai 12; bila ditolak, kembalikan dari cadangan mockup.
 
-Referensi yang dipelajari (screenshot dan computed style lewat Chrome headless): halaman fitur Zoho Inventory. Yang diambil hanya bahasa visualnya; logo, nama, teks, ilustrasi, warna merek merah, dan font Zoho **tidak** dipakai. Identitas PanganKita (emerald, Inter, motif H-n, sentence case, titik tengah) tetap.
+Referensi yang dipelajari (screenshot dan computed style lewat Chrome headless): halaman fitur Zoho Inventory. Yang diambil hanya bahasa visualnya; logo, nama, teks, ilustrasi, warna merek merah, dan font Zoho **tidak** dipakai. Identitas PanganKita (warna utama, font, motif H-n, sentence case, titik tengah) tetap.
 
 | Unsur | Gaya referensi | Penerapan di mockup |
 |---|---|---|
