@@ -6,133 +6,139 @@
 @use('App\Services\BatchNumberService')
 
 @push('header-actions')
-    <a href="{{ route('merchant.inventory.index') }}" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Kembali ke inventaris</a>
+    <a href="{{ route('merchant.inventory.index') }}" class="tombol-netral px-4 text-sm">Kembali ke inventaris</a>
 @endpush
 
 @section('content')
     @php
-        $input = fn (string $field) => 'mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm focus:border-emerald-700 '
-            . ($errors->has($field) ? 'border-rose-500' : 'border-slate-300');
+        $input = 'kolom mt-1 h-11 w-full px-3.5 text-sm';
+        $label = 'block text-sm font-bold text-redup';
+        // Tampilan nilai tetap; sengaja bukan input readonly agar readonly hanya muncul di tanggal batch kedaluwarsa.
+        $fixed = 'mt-1 flex min-h-11 items-center break-all rounded border border-[#D5DFDF] bg-[#F7FAFA] px-3.5 text-sm text-tinta';
+        $error = 'mt-1 text-xs text-rose-700';
         $invalid = fn (string $field) => $errors->has($field) ? 'aria-invalid=true aria-describedby=' . $field . '-error' : '';
         $level = $batch->shelfLifeLevel();
         $days = $batch->daysLeft();
         $levelChip = [
-            'normal' => ['Normal', 'bg-slate-100 text-slate-700'],
-            'warning' => ['Warning', 'bg-amber-100 text-amber-800'],
-            'critical' => ['Critical', 'bg-rose-100 text-rose-700'],
-            'expired' => ['Expired', 'bg-slate-800 text-white'],
+            'normal' => ['Normal', 'chip-netral'],
+            'warning' => ['Warning', 'chip-peringatan'],
+            'critical' => ['Critical', 'chip-kritis'],
+            'expired' => ['Expired', 'chip-gelap'],
         ][$level];
+        $statusChip = [
+            'normal' => ['Stok biasa', 'chip-netral'],
+            'warning' => ['Masa peringatan', 'chip-peringatan'],
+            'critical' => ['Masa kritis', 'chip-kritis'],
+            'clearance' => ['Tayang di clearance', 'chip-brand'],
+            'expired' => ['Kedaluwarsa, tidak dijual', 'chip-gelap'],
+            'sold' => ['Terjual habis', 'chip-netral'],
+            'wasted' => ['Dibuang', 'chip-netral'],
+        ][$batch->status] ?? [$batch->status, 'chip-netral'];
     @endphp
 
     @if ($errors->any())
-        <div class="mb-4 border-l-4 border-rose-600 bg-white px-4 py-3 text-sm text-rose-800" role="alert">
+        <div class="mb-4 rounded-lg border border-rose-500 bg-rose-100 px-4 py-3 text-sm font-bold text-rose-800" role="alert">
             Perubahan belum tersimpan. Periksa {{ $errors->count() }} isian bertanda merah.
         </div>
     @endif
 
-    <div class="layout-form-aside grid gap-6">
-        <form method="POST" action="{{ route('merchant.inventory.update', $batch) }}" class="space-y-6">
+    <div class="grid-form-samping grid gap-6">
+        <form method="POST" action="{{ route('merchant.inventory.update', $batch) }}" class="space-y-5">
             @csrf
             @method('PUT')
             <input type="hidden" name="qty_awal" value="{{ old('qty_awal', $batch->qty_available) }}">
 
-            <section class="rounded-xl border border-slate-200 bg-white p-5">
-                <h2 class="text-sm font-semibold text-slate-900">Informasi produk</h2>
+            <section class="rounded-xl border border-[#D5DFDF] bg-white p-5">
+                <h2 class="text-base font-extrabold text-tinta">Identitas batch</h2>
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
                     <div class="sm:col-span-2">
-                        <p class="text-sm font-medium text-slate-700">Produk</p>
-                        <p class="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">{{ $batch->product->name }}</p>
-                        <p class="mt-1 text-xs text-slate-600">Produk tidak bisa dipindah. Bila salah produk, hapus batch ini lalu buat yang baru.</p>
+                        <p class="{{ $label }}">Produk</p>
+                        <p class="{{ $fixed }} font-bold">{{ $batch->product->name }} ({{ $batch->product->unit }})</p>
+                        <p class="mt-1 text-xs text-redup">Produk tidak dapat dipindah. Bila salah memilih produk, hapus batch ini lalu buat batch baru.</p>
                     </div>
                     <div>
-                        <span class="text-sm font-medium text-slate-700">Nomor batch</span>
-                        <p class="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-sm text-slate-800">{{ $batch->lot_number }}</p>
-                        <p class="mt-1 text-xs text-slate-600">
+                        <p class="{{ $label }}">Nomor batch</p>
+                        <p class="{{ $fixed }} font-mono font-bold">{{ $batch->lot_number }}</p>
+                        <p class="mt-1 text-xs text-redup">
                             {{ BatchNumberService::isSystemNumber($batch->lot_number) ? 'Dibuat sistem dan tidak dapat diubah.' : 'Dicatat manual sebelum penomoran otomatis; tetap dipakai dan tidak dapat diubah.' }}
                         </p>
                     </div>
                     <div>
-                        <label class="text-sm font-medium text-slate-700" for="manufacturer_lot">LOT produsen <span class="font-normal text-slate-600">(opsional)</span></label>
-                        <input id="manufacturer_lot" type="text" name="manufacturer_lot" value="{{ old('manufacturer_lot', $batch->manufacturer_lot) }}" placeholder="Sesuai kemasan, mis. L-231" maxlength="50" autocomplete="off" {!! $invalid('manufacturer_lot') !!} class="{{ $input('manufacturer_lot') }} font-mono placeholder:font-sans">
-                        @error('manufacturer_lot') <p id="manufacturer_lot-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
+                        <label class="{{ $label }}" for="manufacturer_lot">LOT produsen (opsional)</label>
+                        <input id="manufacturer_lot" type="text" name="manufacturer_lot" value="{{ old('manufacturer_lot', $batch->manufacturer_lot) }}" placeholder="Sesuai kemasan, contoh: L-231" maxlength="50" autocomplete="off" {!! $invalid('manufacturer_lot') !!} class="{{ $input }} font-mono placeholder:font-sans">
+                        @error('manufacturer_lot') <p id="manufacturer_lot-error" class="{{ $error }}">{{ $message }}</p> @enderror
                     </div>
                 </div>
             </section>
 
-            <section class="rounded-xl border border-slate-200 bg-white p-5">
-                <h2 class="text-sm font-semibold text-slate-900">Jumlah dan harga</h2>
+            <section class="rounded-xl border border-[#D5DFDF] bg-white p-5">
+                <h2 class="text-base font-extrabold text-tinta">Jumlah, harga, &amp; tanggal kedaluwarsa</h2>
                 <div class="mt-4 grid gap-4 sm:grid-cols-3">
                     <div>
-                        <label class="text-sm font-medium text-slate-700" for="qty_available">Kuantitas</label>
-                        <input id="qty_available" type="number" name="qty_available" step="0.01" min="0" inputmode="decimal" value="{{ old('qty_available', rtrim(rtrim($batch->qty_available, '0'), '.')) }}" required aria-describedby="qty-hint" {!! $invalid('qty_available') !!} class="{{ $input('qty_available') }}">
-                        <p id="qty-hint" class="mt-1 text-xs text-slate-600">Isi 0 bila stok habis terjual; status menjadi sold.</p>
-                        @error('qty_available') <p id="qty_available-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
+                        <label class="{{ $label }}" for="qty_available">Kuantitas tersedia</label>
+                        <input id="qty_available" type="number" name="qty_available" step="0.01" min="0" inputmode="decimal" value="{{ old('qty_available', rtrim(rtrim($batch->qty_available, '0'), '.')) }}" required aria-describedby="qty-hint" {!! $invalid('qty_available') !!} class="{{ $input }} angka">
+                        <p id="qty-hint" class="mt-1 text-xs text-redup">Isi 0 bila stok habis terjual; batch ditandai terjual habis.</p>
+                        @error('qty_available') <p id="qty_available-error" class="{{ $error }}">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label class="text-sm font-medium text-slate-700" for="cost_price">Harga pokok / unit (Rp)</label>
-                        <input id="cost_price" type="number" name="cost_price" step="1" min="0" inputmode="numeric" value="{{ old('cost_price', (int) $batch->cost_price) }}" required {!! $invalid('cost_price') !!} class="{{ $input('cost_price') }}">
-                        @error('cost_price') <p id="cost_price-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
+                        <label class="{{ $label }}" for="cost_price">Harga pokok / unit (Rp)</label>
+                        <input id="cost_price" type="number" name="cost_price" step="1" min="0" inputmode="numeric" value="{{ old('cost_price', (int) $batch->cost_price) }}" required {!! $invalid('cost_price') !!} class="{{ $input }} angka">
+                        @error('cost_price') <p id="cost_price-error" class="{{ $error }}">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label class="text-sm font-medium text-slate-700" for="normal_price">Harga jual normal (Rp)</label>
-                        <input id="normal_price" type="number" name="normal_price" step="1" min="0" inputmode="numeric" value="{{ old('normal_price', (int) $batch->normal_price) }}" required {!! $invalid('normal_price') !!} class="{{ $input('normal_price') }}">
-                        @error('normal_price') <p id="normal_price-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
+                        <label class="{{ $label }}" for="normal_price">Harga jual normal (Rp)</label>
+                        <input id="normal_price" type="number" name="normal_price" step="1" min="0" inputmode="numeric" value="{{ old('normal_price', (int) $batch->normal_price) }}" required {!! $invalid('normal_price') !!} class="{{ $input }} angka">
+                        @error('normal_price') <p id="normal_price-error" class="{{ $error }}">{{ $message }}</p> @enderror
                     </div>
-                </div>
-            </section>
-
-            <section class="rounded-xl border border-slate-200 bg-white p-5">
-                <h2 class="text-sm font-semibold text-slate-900">Tanggal</h2>
-                <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label class="text-sm font-medium text-slate-700" for="expiry_date">Tanggal kedaluwarsa</label>
+                    <div class="sm:col-span-2">
+                        <label class="{{ $label }}" for="expiry_date">Tanggal kedaluwarsa</label>
                         @if ($batch->isExpired())
-                            <p class="mt-1 border-l-4 border-amber-600 bg-white px-3 py-2 text-xs text-amber-900">Batch sudah kedaluwarsa. Tanggal hanya dapat dikoreksi lewat persetujuan Admin.</p>
+                            <p class="mt-1 rounded-lg border border-amber-600 bg-amber-50 px-3 py-2 text-xs text-amber-900">Batch sudah kedaluwarsa. Tanggal hanya dapat dikoreksi lewat persetujuan Admin.</p>
                         @endif
                         <input id="expiry_date" type="date" name="expiry_date"
                                value="{{ old('expiry_date', $batch->expiry_date->toDateString()) }}"
                                @if ($batch->isExpired()) readonly @else min="{{ now()->toDateString() }}" @endif required
-                               {!! $invalid('expiry_date') !!} class="{{ $input('expiry_date') }}">
-                        @error('expiry_date') <p id="expiry_date-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
+                               {!! $invalid('expiry_date') !!} class="{{ $input }} angka">
+                        @error('expiry_date') <p id="expiry_date-error" class="{{ $error }}">{{ $message }}</p> @enderror
                     </div>
                 </div>
             </section>
 
-            <div class="flex flex-wrap gap-2">
-                <button type="submit" class="rounded-md bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">Simpan perubahan</button>
-                <a href="{{ route('merchant.inventory.index') }}" class="tap-target rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</a>
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="submit" class="tombol-utama px-7 text-sm">Simpan perubahan</button>
+                <a href="{{ route('merchant.inventory.index') }}" class="tombol-netral px-6 text-sm">Batal</a>
             </div>
         </form>
 
         <aside class="space-y-4">
-            <div class="rounded-xl border border-slate-200 bg-white p-5">
-                <h2 class="text-sm font-semibold text-slate-900">Status saat ini</h2>
-                <dl class="mt-3 space-y-2 text-sm">
-                    <div class="flex justify-between gap-3"><dt class="text-slate-600">Sisa hari</dt><dd class="font-medium tabular-nums text-slate-900">{{ $days < 0 ? 'Lewat ' . abs($days) . ' hari' : 'H-' . $days }}</dd></div>
-                    <div class="flex justify-between gap-3"><dt class="text-slate-600">Tingkat masa simpan</dt><dd><span class="status-chip {{ $levelChip[1] }}">{{ $levelChip[0] }}</span></dd></div>
-                    <div class="flex justify-between gap-3"><dt class="text-slate-600">Status batch</dt><dd class="font-medium text-slate-900">{{ ucfirst($batch->status) }}</dd></div>
+            <section aria-labelledby="judul-status-kini" class="rounded-xl border border-[#D5DFDF] bg-white p-5">
+                <h2 id="judul-status-kini" class="text-base font-extrabold text-tinta">Status batch saat ini</h2>
+                <dl class="mt-3 space-y-2.5 text-sm">
+                    <div class="flex items-center justify-between gap-3"><dt class="text-redup">Sisa hari</dt><dd class="angka font-extrabold text-tinta">{{ $days < 0 ? 'Lewat ' . abs($days) . ' hari' : 'H-' . $days }}</dd></div>
+                    <div class="flex items-center justify-between gap-3"><dt class="text-redup">Tingkat masa simpan</dt><dd><span class="chip {{ $levelChip[1] }}">{{ $levelChip[0] }}</span></dd></div>
+                    <div class="flex items-center justify-between gap-3"><dt class="text-redup">Status batch</dt><dd><span class="chip {{ $statusChip[1] }}">{{ $statusChip[0] }}</span></dd></div>
                     @if ($batch->clearance_price)
-                        <div class="flex justify-between gap-3"><dt class="text-slate-600">Harga clearance</dt><dd class="font-semibold tabular-nums text-emerald-800">Rp{{ number_format((float) $batch->clearance_price, 0, ',', '.') }}</dd></div>
+                        <div class="flex items-center justify-between gap-3"><dt class="text-redup">Harga clearance aktif</dt><dd class="angka font-extrabold text-brand-800">Rp{{ number_format((float) $batch->clearance_price, 0, ',', '.') }}</dd></div>
                     @endif
                 </dl>
-            </div>
+            </section>
 
             @unless ($batch->isExpired())
                 @include('merchant.inventory._shelf-preview')
             @endunless
 
-            <div class="rounded-xl border border-slate-200 bg-white p-5">
-                <h2 class="text-sm font-semibold text-rose-700">Hapus batch</h2>
-                <p class="mt-1 text-sm text-slate-600">Penghapusan permanen. Batch yang sudah punya riwayat pesanan tidak dapat dihapus.</p>
-                <form method="POST" action="{{ route('merchant.inventory.destroy', $batch) }}" class="mt-3"
+            <section aria-labelledby="judul-hapus-batch" class="rounded-xl border border-[#FDA4AF] bg-white p-5">
+                <h2 id="judul-hapus-batch" class="text-base font-extrabold text-[#9F1239]">Hapus batch</h2>
+                <p class="mt-1 text-sm text-redup">Penghapusan bersifat permanen. Batch yang sudah tercatat dalam pesanan pembeli tidak dapat dihapus.</p>
+                <form method="POST" action="{{ route('merchant.inventory.destroy', $batch) }}" class="mt-4"
                       data-confirm="Hapus batch {{ $batch->lot_number }}?"
-                      data-confirm-body="Data batch dihapus permanen dari inventaris."
-                      data-confirm-label="Hapus batch" data-confirm-tone="danger">
+                      data-confirm-body="Data batch ini akan dihapus permanen dari inventaris toko Anda."
+                      data-confirm-label="Ya, hapus batch" data-confirm-tone="danger">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="rounded-md border border-rose-300 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Hapus batch ini</button>
+                    <button type="submit" class="tombol-bahaya px-5 text-sm">Hapus batch ini</button>
                 </form>
-            </div>
+            </section>
         </aside>
     </div>
 @endsection
