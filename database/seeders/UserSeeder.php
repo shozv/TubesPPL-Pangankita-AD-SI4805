@@ -12,6 +12,12 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
+        // Akun demo berkata sandi `password` tidak boleh ada di production. DatabaseSeeder dan
+        // ReportDemoSeeder memanggil seeder ini lebih dulu, sehingga seluruh rantai seeder demo ikut berhenti.
+        if (app()->isProduction()) {
+            throw new \RuntimeException('Seeder akun demo tidak boleh dijalankan di production.');
+        }
+
         $accounts = [
             ['name' => 'Admin PanganKita', 'email' => 'admin@pangankita.test', 'role' => User::ROLE_ADMIN, 'phone' => '081200000000'],
             ['name' => 'Ahmad Arif Fadhil', 'email' => 'merchant@pangankita.test', 'role' => User::ROLE_MERCHANT, 'phone' => '081200000001'],

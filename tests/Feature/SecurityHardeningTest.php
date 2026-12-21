@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
+use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Carbon;
@@ -24,6 +25,7 @@ use Tests\TestCase;
  *   Data internal (harga pokok, dokumen legal) dan kontak pihak lain tidak boleh ikut, data pesanan tetap ada.
  * - Log webhook: order_id berisi baris log palsu pada request tanpa tanda tangan valid.
  * - Pendaftaran merchant: request ke-10 (batas) masih diproses, request ke-11 ditolak 429.
+ * - Seeder akun demo: lingkungan production (ditolak) | testing (berjalan).
  */
 class SecurityHardeningTest extends TestCase
 {
@@ -177,5 +179,26 @@ class SecurityHardeningTest extends TestCase
         }
 
         $this->post('/daftar-merchant', [])->assertStatus(429);
+    }
+
+    public function test_seeder_akun_demo_ditolak_di_production(): void
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+
+        try {
+            $this->app->make(UserSeeder::class)->run();
+            $this->fail('Seeder akun demo seharusnya ditolak di production.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('production', $e->getMessage());
+        }
+
+        $this->assertDatabaseMissing('users', ['email' => 'admin@pangankita.test']);
+    }
+
+    public function test_seeder_akun_demo_tetap_berjalan_di_luar_production(): void
+    {
+        $this->seed(UserSeeder::class);
+
+        $this->assertDatabaseHas('users', ['email' => 'admin@pangankita.test']);
     }
 }
