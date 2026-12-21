@@ -46,8 +46,8 @@ Aplikasi dijalankan di komputer lokal mengikuti langkah [Instalasi](#instalasi).
 | Peran | Halaman yang bisa dibuka | Penjaga |
 |---|---|---|
 | Tamu | Katalog *clearance* dan rincian batch, masuk, daftar pembeli, daftar merchant | `guest` untuk halaman masuk dan daftar |
-| Pembeli | Keranjang, *checkout*, pembayaran, pesanan dan kode serah terima, ulasan dan *dispute*, notifikasi | `role:buyer` |
-| Merchant terverifikasi | Produk, inventaris FEFO, aturan diskon, serah terima, laporan finansial, dampak pangan, notifikasi | `role:merchant` dan `merchant.verified` |
+| Pembeli | Keranjang, *checkout*, pembayaran, pesanan dan kode serah terima, ulasan dan *dispute*, notifikasi | `role:buyer` (keranjang, *checkout*, ulasan, *dispute*); `auth` + cek pemilik di controller (pesanan, pembayaran, serah terima, notifikasi) |
+| Merchant terverifikasi | Produk, inventaris FEFO, aturan diskon, serah terima, laporan finansial, dampak pangan, notifikasi | `role:merchant` dan `merchant.verified`; notifikasi memakai `auth` + cek pemilik di controller |
 | Merchant menunggu atau ditolak | Dasbor status pendaftaran; halaman merchant lain ditolak (403) | `merchant.verified` |
 | Admin | Verifikasi merchant, moderasi *dispute*, metrik lingkungan | `role:admin` |
 
@@ -236,11 +236,7 @@ PanganKita/
 
 ## Alur kerja git
 
-1. Setiap anggota bekerja di branch bernama dirinya (mis. `Arif`, `Dhika`), tidak langsung di `main`.
-2. Pesan commit diawali key Jira, mis. `PANGANKITA-3 PBI-01 ...`; perubahan non-PBI memakai `docs:`, `fix:`, atau `test:`.
-3. Perubahan masuk ke `main` lewat *pull request* yang sudah mendapat minimal satu *approve* dari anggota lain dan lulus `php artisan test`.
-
-Aturan lengkapnya ada di [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md).
+Aturan branch, commit, *pull request*, review, dan syarat merge ada di [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md).
 
 ## Tim pengembang
 
