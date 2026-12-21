@@ -9,6 +9,7 @@ Aplikasi dijalankan di komputer lokal mengikuti langkah [Instalasi](#instalasi).
 ## Daftar isi
 
 - [Fitur](#fitur)
+- [Hak akses](#hak-akses)
 - [Teknologi](#teknologi)
 - [Prasyarat](#prasyarat)
 - [Instalasi](#instalasi)
@@ -18,6 +19,7 @@ Aplikasi dijalankan di komputer lokal mengikuti langkah [Instalasi](#instalasi).
 - [Keamanan](#keamanan)
 - [Struktur proyek](#struktur-proyek)
 - [Dokumentasi](#dokumentasi)
+- [Alur kerja git](#alur-kerja-git)
 - [Tim pengembang](#tim-pengembang)
 
 ## Fitur
@@ -38,6 +40,18 @@ Aplikasi dijalankan di komputer lokal mengikuti langkah [Instalasi](#instalasi).
 ### Admin
 - Verifikasi dokumen pendaftaran merchant (PBI-13).
 - Moderasi *dispute* (PBI-12) dan ringkasan metrik lingkungan tingkat platform (PBI-15).
+
+## Hak akses
+
+| Peran | Halaman yang bisa dibuka | Penjaga |
+|---|---|---|
+| Tamu | Katalog *clearance* dan rincian batch, masuk, daftar pembeli, daftar merchant | `guest` untuk halaman masuk dan daftar |
+| Pembeli | Keranjang, *checkout*, pembayaran, pesanan dan kode serah terima, ulasan dan *dispute*, notifikasi | `role:buyer` |
+| Merchant terverifikasi | Produk, inventaris FEFO, aturan diskon, serah terima, laporan finansial, dampak pangan, notifikasi | `role:merchant` dan `merchant.verified` |
+| Merchant menunggu atau ditolak | Dasbor status pendaftaran; halaman merchant lain ditolak (403) | `merchant.verified` |
+| Admin | Verifikasi merchant, moderasi *dispute*, metrik lingkungan | `role:admin` |
+
+Pesanan, batch, produk, dan berkas privat juga dicek kepemilikannya, sehingga akun hanya bisa membuka datanya sendiri.
 
 ## Teknologi
 
@@ -161,6 +175,8 @@ php artisan serve                          # terminal 1; alamatnya harus sama de
 php artisan dusk                           # terminal 2
 ```
 
+Cakupan saat ini: masuk, pendaftaran pembeli, pencatatan batch dan validasinya (PBI-01), urutan FEFO di inventaris (PBI-02), dan notifikasi H-3 merchant (PBI-03). Data uji sisi merchant dibuat lewat trait `tests/Browser/Concerns/MembuatMerchantUji.php` dan dihapus lagi setelah test selesai.
+
 Tangkapan layar dari test yang gagal disimpan di `tests/Browser/screenshots/`.
 
 ## Keamanan
@@ -217,6 +233,14 @@ PanganKita/
 | [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) | Catatan keputusan teknis |
 | [docs/PRD.md](docs/PRD.md) | Kebutuhan produk, ERD, dan alur bisnis |
 | [docs/backlog/](docs/backlog/README.md) | Kriteria penerimaan setiap PBI |
+
+## Alur kerja git
+
+1. Setiap anggota bekerja di branch bernama dirinya (mis. `Arif`, `Dhika`), tidak langsung di `main`.
+2. Pesan commit diawali key Jira, mis. `PANGANKITA-3 PBI-01 ...`; perubahan non-PBI memakai `docs:`, `fix:`, atau `test:`.
+3. Perubahan masuk ke `main` lewat *pull request* yang sudah mendapat minimal satu *approve* dari anggota lain dan lulus `php artisan test`.
+
+Aturan lengkapnya ada di [CONTRIBUTION_GUIDELINES.md](CONTRIBUTION_GUIDELINES.md).
 
 ## Tim pengembang
 
