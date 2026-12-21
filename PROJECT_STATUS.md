@@ -189,7 +189,7 @@ Tujuan: menutup Sprint 2 dengan bukti test. Plan sekali, implementasi dan test k
 | F-12 | Low | Waktu notifikasi PBI-03 tampil berbahasa Inggris ("1 minute ago", "04 Dec 2026") di UI berbahasa Indonesia | Ditemukan saat verifikasi browser 4 Des 2026. Perlu locale Carbon `id`; ini perubahan teks UI, jadi tentukan mode antislop dulu. Catatan data demo: `DemoSeeder` membuat notifikasi H-7 untuk batch H-6, sehingga badge "H-7" berdampingan dengan judul "tersisa H-6" |
 
 ## Tertunda
-- Keputusan tim: PR #37 (tema UI tahap 1) mengganti font Inter ke Nunito dan warna emerald ke hijau petrol mengikuti `mockupFinal`, berbeda dengan [DESIGN.md](DESIGN.md) dan TD-07. Bila diterima, DESIGN.md dan TD-07 diperbarui.
+- ~~Keputusan tim: PR #37 (tema UI tahap 1) mengganti font Inter ke Nunito dan warna emerald ke hijau petrol mengikuti `mockupFinal`, berbeda dengan [DESIGN.md](DESIGN.md) dan TD-07.~~ Diterima: PR #37 di-merge 21 Desember 2026; DESIGN.md (bagian 1 dan 3) dan TD-07 sudah diperbarui.
 - Uji browser PBI-12 (13 langkah di `docs/backlog/PBI-12-ulasan-dispute.md`).
 - ~~Menjalankan migration FK RESTRICT di MySQL~~: **selesai pada 19 November 2026** di database lokal `pangankita` (MariaDB 10.4.32, XAMPP). Seluruh 18 migration berjalan (`php artisan migrate`, bukan `fresh`); `order_items.batch_id` terverifikasi `RESTRICT`. Berlaku untuk lokal saja; database bersama/produksi tetap butuh persetujuan PM/tim.
 - Verifikasi visual di browser dan pencocokan mockup (inventaris, dashboard, edit batch expired, halaman verifikasi admin); butuh berkas mockup dari proposal.
