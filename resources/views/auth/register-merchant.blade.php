@@ -64,8 +64,8 @@
 
                 <div data-step-progress hidden>
                     <div class="flex items-center justify-between gap-3 text-sm">
-                        <p data-step-info class="font-extrabold text-brand-800" aria-live="polite">Langkah 1 dari 3</p>
-                        <p class="text-redup">Ditinjau Admin sebelum toko aktif</p>
+                        <p data-step-info class="shrink-0 font-extrabold text-brand-800" aria-live="polite">Langkah 1 dari 3</p>
+                        <p class="text-right text-redup">Ditinjau Admin sebelum toko aktif</p>
                     </div>
                     <div class="mb-7 mt-2.5 flex gap-2" aria-hidden="true">
                         <span data-bar class="h-1.5 flex-1 rounded-full bg-brand-800"></span>
