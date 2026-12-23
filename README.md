@@ -98,6 +98,7 @@ Aplikasi menggunakan arsitektur monolit berlapis: Controller → Service → Mod
 
    # Opsional: key sandbox dari dashboard Midtrans (Settings > Access Keys)
    MIDTRANS_SERVER_KEY=
+   MIDTRANS_SIGNATURE_KEY=
    MIDTRANS_CLIENT_KEY=
    MIDTRANS_IS_PRODUCTION=false
    ```

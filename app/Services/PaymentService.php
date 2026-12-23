@@ -199,7 +199,8 @@ class PaymentService
      */
     public function verifyWebhookSignature(array $payload, ?string $serverKey = null): bool
     {
-        $serverKey = $serverKey ?? (string) config('services.midtrans.server_key');
+        // Midtrans dapat menandatangani dengan Signature Secret Key yang terpisah dari server key.
+        $serverKey = $serverKey ?? (string) (config('services.midtrans.signature_key') ?: config('services.midtrans.server_key'));
 
         // Tanpa server key, tanda tangan bisa dibuat siapa saja: tolak semua webhook.
         if ($serverKey === '') {
