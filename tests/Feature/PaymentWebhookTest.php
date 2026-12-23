@@ -21,6 +21,7 @@ use Tests\TestCase;
  *
  * Strategi pengujian (partisi dan kondisi batas):
  * - Tanda tangan: valid | salah | server key kosong (semua webhook ditolak) | kunci contoh lama.
+ * - Signature key terpisah: tanda tangan dengan signature key diterima | dengan server key ditolak.
  * - gross_amount: sama dengan total pesanan | berbeda 1 rupiah (batas) -> ditolak.
  * - Status transaksi: settlement | pending | expire | tidak dikenal.
  * - Status pesanan: pending_payment | paid (webhook duplikat) | cancelled.
@@ -151,6 +152,20 @@ class PaymentWebhookTest extends TestCase
             ->assertStatus(400);
 
         $this->assertSame(Order::STATUS_PENDING_PAYMENT, $order->fresh()->status);
+    }
+
+    public function test_signature_key_terpisah_dipakai_untuk_memeriksa_webhook(): void
+    {
+        config(['services.midtrans.signature_key' => 'kunci-tanda-tangan-uji']);
+        $order = $this->createOrder();
+
+        $this->postJson(route('webhooks.payment'), $this->payload($order, key: self::SERVER_KEY))
+            ->assertStatus(400);
+        $this->assertSame(Order::STATUS_PENDING_PAYMENT, $order->fresh()->status);
+
+        $this->postJson(route('webhooks.payment'), $this->payload($order, key: 'kunci-tanda-tangan-uji'))
+            ->assertOk();
+        $this->assertSame(Order::STATUS_PAID, $order->fresh()->status);
     }
 
     public function test_gross_amount_berbeda_satu_rupiah_dari_total_pesanan_ditolak(): void
